@@ -20,9 +20,10 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
   async function trae(escena, pantalla) {
     const modelos = [...new Set([...nombres.map(k => SQ.ANIMALES[k].modelo || k), ...SQ.TRASTOS])];
     let listos = 0;
-    const [fondo, caras] = await Promise.all([imagen('suelo.webp'), imagen('caras.webp'), document.fonts.load('700 20px Fredoka'), ...modelos.map(async k => { await escena.modelos.carga(k); pantalla.carga(8 + ++listos / modelos.length * 52); })]);
+    const titulo = [...SQ.INICIO.letras, SQ.INICIO.lema, SQ.INICIO.cabeza].flatMap(q => [q.img, q.cierra]).filter(Boolean);
+    const [fondo, caras, ...fotos] = await Promise.all([imagen('suelo.webp'), imagen('caras.webp'), ...titulo.map(n => imagen(`inicio/${n}.webp`)), document.fonts.load('700 20px Fredoka'), ...modelos.map(async k => { await escena.modelos.carga(k); pantalla.carga(8 + ++listos / modelos.length * 52); })]);
     for (const k of nombres) { await cede(0); SQ.E.todos.push(new SQ.Animal(k, { escena, caras })); pantalla.carga(60 + SQ.E.todos.length / nombres.length * 40); }
-    return fondo;
+    return { fondo, letras: Object.fromEntries(titulo.map((n, i) => [n, fotos[i]])) };
   }
   // el retrato de cada animal y el de la zanahoria, para los bocadillos
   function retrata(escena) {
@@ -55,7 +56,8 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
     Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
-    const fondo = await trae(escena, pantalla), lienzo = SQ.creaLienzo({ escena, fondo, retratos: retrata(escena) });
+    const { fondo, letras } = await trae(escena, pantalla), retratos = retrata(escena);
+    const lienzo = SQ.creaLienzo({ escena, fondo, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
     SQ.ponDedo($('caja'), $('aire'), suena);
     SQ.ponBotones({ voz, musica, pantalla, suena, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
@@ -63,7 +65,7 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     $('carga').remove();
     SQ.alInicio();
     lienzo.arranca();
-    const posturas = traePosturas(escena);
+    const posturas = traePosturas(escena).then(lienzo.cargado);
     if (NUCLEO.desarrollo) SQ.dev = { posturas, avanza(dt, veces = 1) { for (let i = 0; i < veces; i++) SQ.mueve(dt); lienzo.pinta(dt); } };   // solo en local: para las pruebas
   }
   (async () => {

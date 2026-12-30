@@ -32,9 +32,9 @@ SQ.abreReto = () => {
 };
 SQ.muestra = escena => { SQ.E.escena = escena; SQ.puertos.pantalla.muestra(escena, SQ.E); };
 SQ.alInicio = () => {
-  for (const a of SQ.E.A) a.b.ve(false);
   if (SQ.E.reto) SQ.puertos.ranking.sube();   // si se sale a medias, el récord también cuenta
   Object.assign(SQ.E, { reto: null, suj: null, vuelos: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
+  SQ.abreCasa();
   SQ.muestra('inicio');
 };
 SQ.acabaReto = () => {

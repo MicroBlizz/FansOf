@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 23 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 27 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
 // Fans of Squish · adaptador · MODELOS: trae y abre las mallas de modelos/<nombre>.bin (comprimidas con gzip). Dentro: 4 bytes con lo que ocupa
 // la ficha, la ficha en JSON (j: articulaciones, x: piezas que cuelgan, cara, m: mallas con el [inicio, bytes] de cada lista) y las listas.
 'use strict';
@@ -446,7 +446,11 @@ SQ.creaEscena = (lienzo, ruta) => {
     cuerpo: (k, w, h) => new SQ.Cuerpo(taller, modelos.de(k), w, h),
     trasto(k) { const t = tablero.trasto(k); sc.add(t); return t; },
     tablero: tablero.monta, anima: tablero.anima, enciende: tablero.enciende, saltaTrasto: tablero.saltaTrasto, charcos: tablero.charcos, agujero: tablero.agujero,
-    mide: taller.mide, pinta: taller.pinta, tiembla: taller.tiembla,
+    lienzo,
+    mide(ancho, alto, nitidez) { cam.clearViewOffset(); taller.mide(ancho, alto, nitidez); },
+    // mira solo a un trozo del mundo, [x, y, ancho, alto], y lo pinta de `ancho` por `alto` píxeles
+    enfoca([x, y, w, h], ancho, alto) { cam.setViewOffset(SQ.W * 100, SQ.H * 100, x * 100, y * 100, w * 100, h * 100); taller.mide(ancho, alto, 1); },
+    pinta: taller.pinta, tiembla: taller.tiembla,
   };
 };
 
@@ -877,6 +881,27 @@ SQ.creaEscena = (lienzo, ruta) => {
     g.restore();
   };
 })();
+
+;
+// Fans of Squish · adaptador · dibujo plano · ENCIMA: lo que va pintado sobre cada animal (zetas, mareo, lágrimas, la nube de «no cabe») y lo
+// que vuela entre ellos. Lo usan el tablero (interfaz/lienzo.js) y la cocina del inicio (inicio/vivos.js).
+'use strict';
+SQ.dibujo.sobreUno = (g, a, t) => {
+  const { dibujo, W } = SQ, [x, y] = a.b.donde();
+  if (a.sueno && !a.mimo) dibujo.zetas(g, x, y, t + a.fila);
+  if (a.estrellas) dibujo.mareo(g, x, y - 0.55, t);
+  if (a.chorros) for (const s of [-1, 1]) dibujo.chorro(g, x + s * 0.20, y - 0.02, s, t + a.fila);
+  if (a.nube > 0.03) dibujo.nube(g, SQ.entre(x + 0.80, 0.75, W - 0.75), Math.max(0.8, y - 1.22), a.nube * (1.05 + Math.sin(t * 7) * 0.03), t);
+};
+SQ.dibujo.vuelan = (g, E) => {
+  const { dibujo } = SQ;
+  for (const q of E.tiros) if (q.t > 0) { const k = q.t / q.d; dibujo.basura(g, SQ.mezcla(q.x0, q.x1, k), SQ.mezcla(q.y0, q.y1, k) - Math.sin(k * Math.PI) * 1.1, k * 9, q.tipo); }
+  for (const q of E.humos) dibujo.humo(g, q.x, q.y, q.t / 0.9);
+  for (const q of E.bums) {   // `k`: más pequeña, para la casa
+    g.save(); g.translate(q.x, q.y); g.scale(q.k || 1, q.k || 1); dibujo.bum(g, 0, 0, q.t); g.restore();
+  }
+  for (const p of E.part) if (p.t > 0) dibujo.corazon(g, p.x + Math.sin(p.t * 4 + p.f) * 0.14, p.y - p.t * p.v, p.k * Math.min(1, p.t * 8), Math.max(0, 1 - p.t / 1.3));
+};
 
 ;
 // Fans of Squish · adaptador · VOCES: los ruiditos de los animales y los efectos, por código. Provisionales: los definitivos los graban ellos.
@@ -1507,33 +1532,25 @@ SQ.ponDedo = (caja, aire, suena) => {
 ;
 // Fans of Squish · adaptador · LIENZO: el tamaño de la pantalla, lo que se pinta en cada cuadro (suelo, 3D y lo de encima) y el bucle.
 'use strict';
-SQ.creaLienzo = ({ escena, fondo, retratos }) => {
+SQ.creaLienzo = ({ escena, fondo, retratos, madriguera }) => {
   const { $, E, W, H, dibujo } = SQ, cs = $('suelo').getContext('2d'), ca = $('aire').getContext('2d');
-  let casilla = 60, dpr = 1, nitidez = 2.2;
+  let casilla = 60, dpr = 1, enCasa = false, cargando = true;
+  const nitidez = { casa: 2.2, tablero: 2.2 };   // cada uno la suya: que el inicio vaya justo no deja borrosos los puzles
+  // en el inicio, el 3D mira solo a la cocina; en lo demás, al tablero entero
+  function enfoca() {
+    if (enCasa) madriguera.mide(casilla, Math.min(dpr, nitidez.casa)); else escena.mide(Math.round(W * casilla), Math.round(H * casilla), Math.min(dpr, nitidez.tablero));
+  }
   function mide() {
     casilla = Math.min(innerWidth / W, innerHeight / H); dpr = Math.min(devicePixelRatio || 1, 2.6);
     const ancho = W * casilla, alto = H * casilla, caja = $('caja');
     caja.style.width = ancho + 'px'; caja.style.height = alto + 'px'; caja.style.setProperty('--u', casilla + 'px');
-    escena.mide(Math.round(ancho), Math.round(alto), Math.min(dpr, nitidez));
+    enfoca();
     for (const c of [$('suelo'), $('aire')]) { c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr); }
-  }
-  function sobreUno(a) {
-    const [x, y] = a.b.donde(), t = E.tau;
-    if (a.sueno && !a.mimo) dibujo.zetas(ca, x, y, t + a.fila);
-    if (a.estrellas) dibujo.mareo(ca, x, y - 0.55, t);
-    if (a.chorros) for (const s of [-1, 1]) dibujo.chorro(ca, x + s * 0.20, y - 0.02, s, t + a.fila);
-    if (a.nube > 0.03) dibujo.nube(ca, SQ.entre(x + 0.80, 0.75, W - 0.75), Math.max(0.8, y - 1.22), a.nube * (1.05 + Math.sin(t * 7) * 0.03), t);
   }
   function bocadillo(a) {
     if (a.boca <= 0.02) return;
     const [cx, cy] = a.b.donde(), izq = cx > 3.4, fiesta = E.escena === 'fiesta', lejos = fiesta ? 1.6 : 1.35;
     dibujo.bocadillo(ca, SQ.entre(cx + (izq ? -lejos : lejos), 0.95, W - 0.95), fiesta ? Math.max(2.45, cy - 0.2) : Math.max(1, cy - 1.15), a.boca * 1.05, SQ.especie(a.k), retratos, izq);
-  }
-  function vuelan() {
-    for (const q of E.tiros) if (q.t > 0) { const k = q.t / q.d; dibujo.basura(ca, SQ.mezcla(q.x0, q.x1, k), SQ.mezcla(q.y0, q.y1, k) - Math.sin(k * Math.PI) * 1.1, k * 9, q.tipo); }
-    for (const q of E.humos) dibujo.humo(ca, q.x, q.y, q.t / 0.9);
-    for (const q of E.bums) dibujo.bum(ca, q.x, q.y, q.t);
-    for (const p of E.part) if (p.t > 0) dibujo.corazon(ca, p.x + Math.sin(p.t * 4 + p.f) * 0.14, p.y - p.t * p.v, p.k * Math.min(1, p.t * 8), Math.max(0, 1 - p.t / 1.3));
   }
   // la mano enseña un movimiento bueno, sin texto: al empezar el primer puzle y, en los cuatro primeros, si te quedas parado
   const tocaGuia = () => E.escena === 'juego' && !E.suj && !E.reto && SQ.libre() && ((E.n === 0 && !E.mano.visto && E.mano.t > 0.7) || (E.n < 4 && E.mano.quieto > 8));
@@ -1549,39 +1566,171 @@ SQ.creaLienzo = ({ escena, fondo, retratos }) => {
     if (k > 0.75) for (const [r, c] of SQ.celdas(a.k, mano.q.sitio)) escena.enciende(r, c, 0.7);
   }
   function pinta(dt) {
-    if (E.escena === 'inicio' || E.escena === 'foto') return;
+    if (E.escena === 'foto') return;
+    if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; enfoca(); if (enCasa) madriguera.entra(); }
+    if (enCasa) { madriguera.pinta(E, dt); return; }
     const e = casilla * dpr;
     cs.setTransform(e, 0, 0, e, 0, 0);
     if (E.tun && E.tun.fase) dibujo.tunel(cs, W, H, E.tun.y, E.tun.tapon); else cs.drawImage(fondo, 0, 0, W, H);
     for (const a of E.A) a.pintaCara();
     escena.pinta();
     ca.setTransform(1, 0, 0, 1, 0, 0); ca.clearRect(0, 0, $('aire').width, $('aire').height); ca.setTransform(e, 0, 0, e, 0, 0);
-    E.A.forEach(sobreUno); vuelan(); E.A.forEach(bocadillo);
+    for (const a of E.A) dibujo.sobreUno(ca, a, E.tau);
+    dibujo.vuelan(ca, E); E.A.forEach(bocadillo);
     if (E.escena === 'fiesta') dibujo.confeti(ca, E.papel, dt, H);
     if (tocaGuia()) guia();
   }
   // si el móvil va justo, baja un poco la nitidez del 3D en vez de ir a tirones
   let cuadros = 0, suma = 0, antes = performance.now();
   function afloja(ms) {
-    if (ms > 200) return;
+    const cual = enCasa ? 'casa' : 'tablero';
+    if (ms > 200 || (enCasa && cargando)) return;   // mientras llegan las posturas va a tirones por eso, no por el móvil
     suma += ms;
     if (++cuadros < 90) return;
     const media = suma / cuadros;
     cuadros = suma = 0;
-    if (media <= 23 || nitidez <= 1.1) return;
-    nitidez = Math.max(1.1, Math.min(nitidez, dpr) * 0.8);
-    escena.mide(Math.round(W * casilla), Math.round(H * casilla), Math.min(dpr, nitidez));
+    if (media <= 23 || nitidez[cual] <= 1.1) return;
+    nitidez[cual] = Math.max(1.1, Math.min(nitidez[cual], dpr) * 0.8);
+    enfoca();
   }
   function bucle(ahora) {
     const dt = Math.min(0.04, (ahora - antes) / 1000);
-    if (E.escena !== 'inicio') afloja(ahora - antes);
+    afloja(ahora - antes);
     antes = ahora;
     if (dt > 0) { SQ.mueve(dt); pinta(dt); }
     requestAnimationFrame(bucle);
   }
   addEventListener('resize', mide);
   mide();
-  return { pinta, arranca: () => requestAnimationFrame(bucle) };
+  return { pinta, cargado() { cargando = false; }, arranca: () => requestAnimationFrame(bucle) };
+};
+
+;
+// Fans of Squish · adaptador · inicio · VIVOS: pinta a los animales de la cocina en su lienzo, encima del dibujo de la casa. El 3D es el mismo
+// del tablero: mientras se está en el inicio mira solo a la cocina, y aquí se copia lo que ve.
+'use strict';
+SQ.creaVivos = (escena, lienzo) => {
+  const g = lienzo.getContext('2d'), [x, y, w, h] = SQ.ventanaCasa();
+  // `casilla`, en píxeles de pantalla
+  function mide(casilla, nitidez) {
+    const [, , ancho, alto] = SQ.INICIO.ventana;
+    lienzo.width = Math.round(ancho * casilla * nitidez); lienzo.height = Math.round(alto * casilla * nitidez);
+    escena.enfoca([x, y, w, h], lienzo.width, lienzo.height);
+  }
+  const seVe = () => { const r = lienzo.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  function pinta(E) {
+    if (!seVe()) return;
+    const e = lienzo.width / w;
+    for (const a of E.A) a.pintaCara();
+    escena.pinta();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lienzo.width, lienzo.height);
+    g.drawImage(escena.lienzo, 0, 0, lienzo.width, lienzo.height);
+    g.setTransform(e, 0, 0, e, -x * e, -y * e);
+    for (const a of E.A) SQ.dibujo.sobreUno(g, a, E.tau);
+    SQ.dibujo.vuelan(g, E);
+  }
+  // del dedo a casillas del mundo
+  const donde = ev => { const r = lienzo.getBoundingClientRect(); return [x + (ev.clientX - r.left) / r.width * w, y + (ev.clientY - r.top) / r.height * h]; };
+  return { mide, pinta, donde };
+};
+
+;
+// Fans of Squish · adaptador · inicio · TÍTULO: las letras sueltas del logo, con el movimiento de dominio/gelatina.js, y la cabeza de
+// CrazyBunny haciendo de punto de la i. `fotos`: las imágenes ya cargadas, por su nombre; así la caída se ve entera.
+'use strict';
+SQ.creaTitulo = (caja, voz, fotos) => {
+  const { letras, lema, cabeza } = SQ.INICIO, { azar } = SQ.puertos;
+  function pieza({ img, x, y, w }, clase) {
+    const i = fotos[img];
+    Object.assign(i, { alt: '', className: clase, draggable: false });
+    Object.assign(i.style, { left: x + '%', top: y + '%', width: w + '%' });
+    caja.append(i);
+    return i;
+  }
+  const deLema = pieza(lema, 'sq-lema'), piezas = letras.map(l => pieza(l, 'sq-letra')), abre = pieza(cabeza, 'sq-cabeza'), cierra = pieza({ ...cabeza, img: cabeza.cierra }, 'sq-cabeza');
+  piezas.forEach((p, i) => { p.dataset.letra = i; }); abre.dataset.letra = cierra.dataset.letra = cabeza.sobre;
+  let L = SQ.creaGelatina(letras.length), falta = 4, parpadeo = 2, ancho = 0;
+  const pon = (q, x, y, g, a) => { q.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${g.toFixed(4)}rad) scale(${(1 + a * 0.55).toFixed(4)},${(1 - a).toFixed(4)})`; };
+  function pinta(tau) {
+    L.forEach((q, i) => { const alto = letras[i].alto * ancho; pon(piezas[i], q.x * alto, q.y * alto, q.g, q.a); });
+    const s = L[cabeza.sobre], alto = letras[cabeza.sobre].alto * ancho;
+    for (const c of [abre, cierra]) pon(c, s.x * alto - s.g * alto * 0.8, (s.y * 1.12 + s.a) * alto, s.g * 1.5 + Math.sin(tau * 1.3) * 0.035, s.a * 0.6);
+    abre.style.opacity = parpadeo > 0 ? 1 : 0; cierra.style.opacity = parpadeo > 0 ? 0 : 1;
+    pon(deLema, 0, Math.sin(tau * 1.2) * ancho * 0.006, Math.sin(tau * 0.9) * 0.012, 0);
+  }
+  return {
+    entra() { L = SQ.creaGelatina(letras.length); falta = 4; },
+    mueve(tau, dt) {
+      ancho = ancho || caja.clientWidth;
+      const n = Math.max(1, Math.round(dt * 120));   // pasos pequeños: el muelle no se dispara aunque el móvil vaya lento
+      for (let i = 0; i < n; i++) SQ.pasaGelatina(L, tau, dt / n);
+      if ((falta -= dt) <= 0) { SQ.sorprende(L, azar); falta = 3 + azar() * 3.5; }
+      if ((parpadeo -= dt) < -0.13) parpadeo = 1.6 + azar() * 3;
+      pinta(tau);
+    },
+    mide() { ancho = 0; },
+    toca(i, lado) { SQ.aprieta(L, i, lado); parpadeo = i === cabeza.sobre ? 0 : parpadeo; falta = Math.max(falta, 2); voz.chof(); },
+  };
+};
+
+;
+// Fans of Squish · adaptador · inicio · MADRIGUERA: junta lo que se mueve en la pantalla de inicio: los animales (vivos.js), el título
+// (titulo.js) y la casa: humo de la olla, farolillos, nubes y los ojos de las habitaciones a oscuras, que miran al dedo y parpadean.
+'use strict';
+// un farolillo de papel encendido, colgado de su cuerda
+SQ.FAROL = `<svg viewBox="0 0 60 116" aria-hidden="true"><defs><radialGradient id="sq-luz" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#fffbd6"/><stop offset=".45" stop-color="#ffdf55"/><stop offset="1" stop-color="#ff9a26"/></radialGradient></defs>
+<path d="M30 0v54" stroke="#5a2a18" stroke-width="4"/><g stroke="#35121a" stroke-width="3" stroke-linejoin="round"><ellipse cx="30" cy="79" rx="26" ry="22" fill="url(#sq-luz)"/><rect x="19" y="52" width="22" height="8" rx="3" fill="#ff5a4d"/><rect x="19" y="97" width="22" height="8" rx="3" fill="#ff5a4d"/></g>
+<path d="M30 60v37M17 63q-8 16 0 32M43 63q8 16 0 32" fill="none" stroke="#e8801c" stroke-width="2.200" stroke-linecap="round"/><path d="M30 106v9" stroke="#ff5a4d" stroke-width="4" stroke-linecap="round"/></svg>`;
+SQ.creaMadriguera = ({ escena, voz, suena, letras }) => {
+  const { $, INICIO } = SQ, casa = $('casa'), { azar } = SQ.puertos;
+  const u = n => `calc(var(--u) * ${n})`;
+  const cosa = (clase, { x, y, w }, dentro = '') => {
+    const q = document.createElement('div');
+    q.className = clase; q.innerHTML = dentro; q.style.left = u(x); q.style.top = u(y);
+    if (w) q.style.width = u(w);
+    casa.insertBefore(q, $('vivos'));
+    return q;
+  };
+  const foto = n => `<img src="${NUCLEO.ruta(`./img/inicio/${n}.webp`)}" alt="">`;
+  INICIO.nubes.forEach(q => cosa('sq-nube', q, foto('nube-' + q.n)));
+  cosa('sq-humo', INICIO.humo, '<i></i><i></i><i></i><i></i>');
+  INICIO.faroles.forEach(q => cosa('sq-farol', q, SQ.FAROL));
+  const ojos = INICIO.ojos.map(q => { const d = cosa('sq-ojos', q, '<i><b></b></i><i><b></b></i>'); d.style.setProperty('--c', q.color); return { d, x: q.x, y: q.y, parp: 1 + azar() * 4, mira: 0 }; });
+  const vivos = SQ.creaVivos(escena, $('vivos')), titulo = SQ.creaTitulo($('logo'), voz, letras);
+  let casilla = 60, dedo = null, tocado = false;
+
+  const enCasa = e => { const r = casa.getBoundingClientRect(); return [(e.clientX - r.left) / casilla, (e.clientY - r.top) / casilla]; };
+  function miran(o, dt) {
+    if ((o.parp -= dt) < 0) { o.parp = 1.5 + azar() * 4.5; o.d.classList.add('sq-cierra-ojos'); setTimeout(() => o.d.classList.remove('sq-cierra-ojos'), 140 + azar() * 160); }
+    if ((o.mira -= dt) > 0) return;
+    o.mira = dedo ? 0.08 : 0.8 + azar() * 1.8;
+    const [dx, dy] = dedo ? [dedo[0] - o.x, dedo[1] - o.y] : [azar() - 0.5, azar() - 0.5], l = Math.hypot(dx, dy) || 1;
+    o.d.style.setProperty('--mx', (dx / l).toFixed(2)); o.d.style.setProperty('--my', (dy / l).toFixed(2));
+  }
+  // al tocar una habitación a oscuras, los ojos se esconden un momento
+  const seEsconden = ([x, y]) => {
+    const o = ojos.find(q => Math.hypot(q.x - x, q.y - y) < 0.6);
+    if (!o) return;
+    o.d.classList.add('sq-escondidos'); voz.pop();
+    setTimeout(() => o.d.classList.remove('sq-escondidos'), 1100);
+  };
+  casa.addEventListener('pointerdown', e => {
+    dedo = enCasa(e); tocado = false; suena();
+    const letra = e.target.dataset.letra;
+    if (letra !== undefined) { const r = e.target.getBoundingClientRect(); titulo.toca(+letra, e.clientX < r.left + r.width / 2 ? 1 : -1); return; }
+    tocado = SQ.tocaCasa(...vivos.donde(e), e.pointerId);
+    if (!tocado) seEsconden(dedo);
+  });
+  casa.addEventListener('pointermove', e => { if (!dedo) return; dedo = enCasa(e); const s = SQ.E.suj; if (s && s.id === e.pointerId) SQ.rozaCasa(...vivos.donde(e)); });
+  // al deslizar la casa, el navegador se queda el dedo y avisa con pointercancel
+  for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, () => { dedo = null; if (SQ.E.escena === 'inicio') SQ.dejaCasa(); });
+  casa.addEventListener('click', e => { if (tocado) { e.stopPropagation(); tocado = false; } }, true);   // si era un animal, no se abre la cocina
+
+  return {
+    mide(c, nitidez) { casilla = c; vivos.mide(c, nitidez); titulo.mide(); },
+    entra: titulo.entra,
+    pinta(E, dt) { titulo.mueve(E.tau, dt); for (const o of ojos) miran(o, dt); vivos.pinta(E); },
+  };
 };
 
 ;
@@ -1607,9 +1756,10 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
   async function trae(escena, pantalla) {
     const modelos = [...new Set([...nombres.map(k => SQ.ANIMALES[k].modelo || k), ...SQ.TRASTOS])];
     let listos = 0;
-    const [fondo, caras] = await Promise.all([imagen('suelo.webp'), imagen('caras.webp'), document.fonts.load('700 20px Fredoka'), ...modelos.map(async k => { await escena.modelos.carga(k); pantalla.carga(8 + ++listos / modelos.length * 52); })]);
+    const titulo = [...SQ.INICIO.letras, SQ.INICIO.lema, SQ.INICIO.cabeza].flatMap(q => [q.img, q.cierra]).filter(Boolean);
+    const [fondo, caras, ...fotos] = await Promise.all([imagen('suelo.webp'), imagen('caras.webp'), ...titulo.map(n => imagen(`inicio/${n}.webp`)), document.fonts.load('700 20px Fredoka'), ...modelos.map(async k => { await escena.modelos.carga(k); pantalla.carga(8 + ++listos / modelos.length * 52); })]);
     for (const k of nombres) { await cede(0); SQ.E.todos.push(new SQ.Animal(k, { escena, caras })); pantalla.carga(60 + SQ.E.todos.length / nombres.length * 40); }
-    return fondo;
+    return { fondo, letras: Object.fromEntries(titulo.map((n, i) => [n, fotos[i]])) };
   }
   // el retrato de cada animal y el de la zanahoria, para los bocadillos
   function retrata(escena) {
@@ -1642,7 +1792,8 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
     Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
-    const fondo = await trae(escena, pantalla), lienzo = SQ.creaLienzo({ escena, fondo, retratos: retrata(escena) });
+    const { fondo, letras } = await trae(escena, pantalla), retratos = retrata(escena);
+    const lienzo = SQ.creaLienzo({ escena, fondo, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
     SQ.ponDedo($('caja'), $('aire'), suena);
     SQ.ponBotones({ voz, musica, pantalla, suena, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
@@ -1650,7 +1801,7 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     $('carga').remove();
     SQ.alInicio();
     lienzo.arranca();
-    const posturas = traePosturas(escena);
+    const posturas = traePosturas(escena).then(lienzo.cargado);
     if (NUCLEO.desarrollo) SQ.dev = { posturas, avanza(dt, veces = 1) { for (let i = 0; i < veces; i++) SQ.mueve(dt); lienzo.pinta(dt); } };   // solo en local: para las pruebas
   }
   (async () => {

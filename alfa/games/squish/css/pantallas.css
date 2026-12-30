@@ -68,12 +68,6 @@
   width: calc(var(--u) * 2.6);
   height: calc(var(--u) * 0.98);
 }
-#sq-cocina {
-  left: 3%;
-  top: 43%;
-  width: 88%;
-  height: 24%;
-}
 #sq-tengo {
   left: calc(var(--u) * 0.16);
   top: calc(var(--u) * 0.2);
@@ -126,10 +120,6 @@
 }
 #sq-fin-titulo {
   top: calc(var(--u) * 2.1);
-}
-#sq-letrero-cocina {
-  left: 42%;
-  top: 60.5%;
 }
 /* ---- ranking */
 #sq-podio {

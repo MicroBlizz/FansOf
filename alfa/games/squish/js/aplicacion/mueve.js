@@ -26,8 +26,8 @@
     if (E.escena === 'juego' && !E.suj && SQ.libre()) { E.mano.quieto += dt; E.mano.t += dt; } else E.mano.t = 0;
   }
   const fijos = E => E.lio || E.tun || E.vuelos.length;   // en un lío, en el túnel o volando, el cuerpo va clavado a su sitio
-  function cuerpo(a, E, dt) {
-    const N = Math.max(1, Math.round(dt * 200)), feliz = a.contento > 0, asusta = a.susto > 0 || a.nocabe, redondea = v => Math.round(v * 20) / 20;
+  SQ.mueveCuerpo = (a, dt) => {
+    const { E } = SQ, N = Math.max(1, Math.round(dt * 200)), feliz = a.contento > 0, asusta = a.susto > 0 || a.nocabe, redondea = v => Math.round(v * 20) / 20;
     if (fijos(E)) a.b.pon(a.x, a.y, 0); else for (let i = 0; i < N; i++) a.b.paso(dt / N, a.x, a.y, 0, a.tira);
     a.b.pinta({ rojo: redondea(a.rojo), hollin: redondea(Math.max(a.hollin, a.sucio * 0.45)), nitidez: redondea(a.nitidez) });
     const brinca = a.brinco > 0 ? Math.abs(Math.sin(a.brinco / 0.4 * Math.PI)) * 0.45 : 0, baila = feliz ? Math.abs(Math.sin(E.tau * 6.5 + a.fila * 0.7)) * 0.35 : 0;
@@ -35,12 +35,13 @@
       dt, tau: E.tau, alza: a.alza, mira: a.mira, mimo: a.mimo, lado: a.lado, baila: feliz, tiembla: asusta || a.tiembla, susto: asusta, tapa: a.nocabe,
       vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s, sy: a.sy, gy: a.gy, bota: a.salto + brinca + baila,
     });
-  }
+  };
   const viven = (lista, dt, dura) => lista.filter(q => (q.t += dt) < (dura || q.d));
-  function efectos(E, dt) {
+  SQ.mueveEfectos = dt => {
+    const { E } = SQ;
     for (const q of E.charcos) q.t += dt;
     E.part = viven(E.part, dt, 1.3); E.tiros = viven(E.tiros, dt); E.humos = viven(E.humos, dt, 0.9); E.bums = viven(E.bums, dt, 1.15);
-  }
+  };
   function tiembla(E, dt) {
     SQ.puertos.escena.tiembla(E.tiembla);
     E.tiembla *= Math.pow(0.02, dt);
@@ -49,13 +50,14 @@
   SQ.mueve = dt => {
     const { E } = SQ, { voz, escena } = SQ.puertos;
     E.tau += dt;
-    if (E.escena === 'inicio' || E.escena === 'foto') return;
+    if (E.escena === 'inicio') { SQ.sigueCasa(dt); return; }
+    if (E.escena === 'foto') return;
     SQ.sigueLio(dt); SQ.sigueVuelos(dt); SQ.sigueTunel(dt);
     tablero(E, dt); entrada(E, dt); SQ.sigueFiesta(dt); espera(E, dt);
     for (const a of E.A) SQ.siente(a, dt);
     voz.ronronea(E.suj && E.suj.modo !== 'lleva' ? E.suj.a.mimo : 0, E.suj ? E.suj.a.d : '');
-    for (const a of E.A) cuerpo(a, E, dt);
-    efectos(E, dt);
+    for (const a of E.A) SQ.mueveCuerpo(a, dt);
+    SQ.mueveEfectos(dt);
     escena.charcos(E.charcos); escena.agujero(E.tun); escena.anima(dt, E.tab);
     tiembla(E, dt);
   };

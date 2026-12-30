@@ -272,36 +272,6 @@ body {
     opacity: 1;
   }
 }
-#sq-inicio {
-  background: #4a2416;
-  pointer-events: auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  scrollbar-width: none;
-}
-#sq-inicio::-webkit-scrollbar {
-  display: none;
-}
-#sq-casa {
-  position: relative;
-  padding-bottom: calc(var(--u) * 2.9);
-}
-#sq-casa > img {
-  width: 100%;
-  display: block;
-}
-#sq-casa > #sq-logo {
-  position: absolute;
-  left: 26%;
-  width: 58%;
-  top: calc(var(--u) * 0.45);
-}
-.sq-sala {
-  position: absolute;
-  background: none;
-  border-radius: 40%;
-}
 .sq-letrero {
   position: absolute;
   transform: translateX(-50%);

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 21 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 26 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
 // Fans of Squish · DATOS · ANIMALES: cada pieza con sus casillas [fila, columna], lo que ocupa, su dibujo y su voz. Dos piezas de la misma
 // `especie` comparten manía; `cara` es de quién toma la cara y `modelo`, su cuerpo si no se llama como ella. `gestos`, otras posturas con la misma forma.
 'use strict';
@@ -161,6 +161,48 @@ SQ.OJOS = SQ.congela({
     { cx: 320.905, cy: 475.01, ang: 7, d: 'M-98 -13.799999999999999C-99.96000000000001 -103.04 99.96000000000001 -103.04 98 -13.799999999999999C99.96000000000001 69 53.900000000000006 92 0 92C-53.900000000000006 92 -99.96000000000001 69 -98 -13.799999999999999Z', mx: 23.52, my: 14.72, t: 'iris' },
     { cx: 679.095, cy: 475.01, ang: -7, d: 'M-98 -13.799999999999999C-99.96000000000001 -103.04 99.96000000000001 -103.04 98 -13.799999999999999C99.96000000000001 69 53.900000000000006 92 0 92C-53.900000000000006 92 -99.96000000000001 69 -98 -13.799999999999999Z', mx: 23.52, my: 14.72, t: 'iris' },
   ],
+});
+
+;
+// Fans of Squish · DATOS · INICIO: dónde está cada cosa en el dibujo de la Madriguera (img/inicio.webp). Todo en casillas de pantalla: 6 de
+// ancho, desde arriba a la izquierda.
+'use strict';
+SQ.INICIO = SQ.congela({
+  tamano: 0.7,                 // cuánto mide aquí un animal respecto al tablero
+  ventana: [0, 3, 6, 5.8],    // el trozo de la casa donde pueden estar: [x, y, ancho, alto]
+  maximo: 4,                    // cuántos hay a la vez (o uno menos)
+  // dónde puede estar cada uno, quién cabe y, si el sitio la pide, qué trastada hace. Los fijos salen siempre; del resto, uno o dos
+  sitios: [
+    { x: 2.74, y: 7.12, fijo: true, quienes: ['fox', 'cow', 'coon', 'perro1', 'conejoZ', 'bunny'] },
+    { x: 4.1, y: 6.8, fijo: true, quienes: ['bunny', 'conejoC', 'conejoQ', 'perro2', 'beaver'] },
+    { x: 1.22, y: 5.98, quienes: ['sq1', 'sq2', 'meer'], trastada: 'cocina' },
+    { x: 1.4, y: 4.8, quienes: ['meer', 'vaca'], trastada: 'trepa' },
+    { x: 3.35, y: 4.95, quienes: ['sq1', 'sq2', 'vaca'], trastada: 'resbala' },
+  ],
+  // la vuelta entera: baja del huerto por el tobogán amarillo, da un bote hasta la mesa y se va por el rojo
+  toboganes: [
+    [[3.38, 4.85], [3.05, 5.25], [2.9, 5.85]],
+    [[4.3, 7.3], [4.95, 7.45], [5.2, 7.85], [5.2, 8.25]],
+  ],
+  // lo que hace cada especie; `todas` vale para cualquiera
+  trastadas: {
+    todas: ['duerme', 'baila', 'salta'],
+    bunny: ['rebota'], beaver: ['explota'], fox: ['desaparece'], coon: ['tira'], cow: ['pisa'], perro: ['persigue'], sq: [], meer: [], vaca: [],
+  },
+  ojos: [
+    { x: 3.98, y: 3.72, color: '#ffe27a' }, { x: 4.78, y: 8.52, color: '#ffc65c' }, { x: 2.04, y: 9.88, color: '#ffc65c' }, { x: 4.78, y: 11.4, color: '#9dffb0' },
+  ],
+  faroles: [{ x: 2.77, y: 5.3 }, { x: 4.12, y: 5.9 }],   // de dónde cuelgan
+  nubes: [{ x: 0.3, y: 0.05, w: 1.5, n: 1 }, { x: 3.2, y: 0.35, w: 0.9, n: 2 }],
+  humo: { x: 1.22, y: 5.75 },
+  // las piezas del título, en % de su caja; `alto`, lo que mide respecto al ancho de la caja
+  letras: [
+    { img: 'letra-1', x: 0, y: 33.7, w: 23.52, alto: 0.280 }, { img: 'letra-2', x: 20.09, y: 45.65, w: 22.7, alto: 0.296 },
+    { img: 'letra-3', x: 37, y: 47.17, w: 22.81, alto: 0.204 }, { img: 'letra-4', x: 55.56, y: 43.26, w: 10.64, alto: 0.213 },
+    { img: 'letra-5', x: 60.52, y: 47.39, w: 19.15, alto: 0.212 }, { img: 'letra-6', x: 75.65, y: 28.48, w: 24.35, alto: 0.312 },
+  ],
+  lema: { img: 'fans-of', x: 7.45, y: 6.3, w: 43.26 },
+  cabeza: { img: 'conejo', cierra: 'conejo-cierra', x: 51.42, y: 0, w: 21.39, sobre: 3 },   // va subida a la letra número `sobre`
 });
 
 ;
@@ -419,6 +461,91 @@ SQ.progreso = (leido, total, reglas) => {
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
   };
 };
+
+;
+// Fans of Squish · dominio · VISITA: quién está en la cocina al entrar, dónde y qué trastada hace. Puro: el azar llega de fuera.
+'use strict';
+(() => {
+  const elige = (lista, azar) => lista[Math.min(lista.length - 1, Math.floor(azar() * lista.length))];
+  const prefiere = (lista, vale) => { const buenos = lista.filter(vale); return buenos.length ? buenos : lista; };
+  function baraja(lista, azar) {
+    const q = [...lista];
+    for (let i = q.length - 1; i > 0; i--) { const j = Math.min(i, Math.floor(azar() * (i + 1))); [q[i], q[j]] = [q[j], q[i]]; }
+    return q;
+  }
+  // los sitios de esta vez: los fijos y, del resto, los que falten
+  function sitios({ sitios: todos, maximo }, azar) {
+    const cuantos = azar() < 0.7 ? maximo : maximo - 1, fijos = todos.filter(s => s.fijo);
+    return [...fijos, ...baraja(todos.filter(s => !s.fijo), azar).slice(0, cuantos - fijos.length)];
+  }
+  function trastada({ trastadas }, sitio, especie, usadas, azar) {
+    if (sitio.trastada) return sitio.trastada;
+    const suyas = trastadas[especie] || [];
+    return elige(prefiere([...suyas, ...suyas, ...trastadas.todas], t => !usadas.includes(t)), azar);   // las suyas salen el doble
+  }
+  // `antes`: lo que devolvió la vez anterior. No repite especie ni, si puede, animal ni trastada
+  SQ.visita = (casa, antes, azar) => {
+    const sale = [], eran = antes.map(q => q.k), usadas = antes.map(q => q.trastada);
+    for (const sitio of sitios(casa, azar)) {
+      const libres = sitio.quienes.filter(k => !sale.some(q => SQ.especie(q.k) === SQ.especie(k)));
+      if (!libres.length) continue;
+      const k = elige(prefiere(libres, q => !eran.includes(q)), azar), que = trastada(casa, sitio, SQ.especie(k), usadas, azar);
+      usadas.push(que);
+      sale.push({ k, x: sitio.x, y: sitio.y, trastada: que });
+    }
+    return sale;
+  };
+})();
+
+;
+// Fans of Squish · dominio · GELATINA: las letras del título. Cada una cae, rebota, se aplasta y empuja a las de al lado. Puro: el reloj y el
+// azar llegan de fuera. Medidas en alturas de letra: x, y, lo que se ha movido; a, cuánto está aplastada (1 sería del todo); g, inclinación.
+'use strict';
+(() => {
+  const TOPE = 0.42, FUERZA = { x: 150, a: 210, g: 130 }, FRENO = { x: 9, a: 8.5, g: 8 }, PESO = 26;
+  const muelle = (q, eje, meta, dt) => { const v = 'v' + eje; q[v] += ((meta - q[eje]) * FUERZA[eje] - q[v] * FRENO[eje]) * dt; q[eje] += q[v] * dt; };
+  SQ.creaGelatina = (cuantas, cae = true) => Array.from({ length: cuantas }, (_, i) => ({
+    x: 0, y: cae ? -3.4 : 0, a: 0, g: 0, vx: 0, vy: 0, va: 0, vg: 0, espera: cae ? 0.15 + i * 0.13 : 0,
+  }));
+  // al llegar al suelo se aplasta y rebota un poco
+  function vuela(q, dt) {
+    if (q.y === 0 && q.vy === 0) return false;
+    q.vy += PESO * dt; q.y += q.vy * dt;
+    if (q.y < 0) return false;
+    const golpe = q.vy;
+    q.y = 0; q.vy = golpe > 2.4 ? -golpe * 0.3 : 0; q.va += golpe * 0.62;
+    return golpe > 2.4;
+  }
+  // avanza `dt` segundos; devuelve las que acaban de caer
+  SQ.pasaGelatina = (L, tau, dt) => {
+    const caen = [];
+    L.forEach((q, i) => {
+      if (q.espera > 0) { q.espera -= dt; return; }
+      if (vuela(q, dt)) caen.push(i);
+      const gorda = j => (L[j] && L[j].y > -0.3 ? L[j].a : 0);                        // la de al lado, aplastada, ocupa más y empuja
+      muelle(q, 'x', (gorda(i - 1) - gorda(i + 1)) * 0.22, dt);
+      muelle(q, 'a', 0.022 * Math.sin(tau * 1.9 + i * 0.75), dt);                     // respira
+      muelle(q, 'g', q.x * 0.35 + 0.012 * Math.sin(tau * 1.1 + i * 1.7), dt);
+      q.a = SQ.entre(q.a, -TOPE, TOPE);
+    });
+    return caen;
+  };
+  SQ.aprieta = (L, i, lado) => {
+    L[i].va += 5.4; L[i].vg += lado * 1.6;
+    for (const [j, s] of [[i - 1, -1], [i + 1, 1]]) if (L[j]) { L[j].vx += s * 1.1; L[j].va -= 1.2; }
+  };
+  const SORPRESAS = {
+    salta(L, i) { L[i].vy = -5; L[i].va -= 3.4; },
+    empuja(L, i, lado) { L[i].vx += lado * 2.6; L[i].vg += lado * 2; if (L[i + lado]) { L[i + lado].va += 2.6; L[i + lado].vx += lado * 1.6; } },
+    ola(L) { L.forEach((q, i) => { q.espera = 0.001 + i * 0.07; q.vy = -3.6; q.y = Math.min(q.y, -0.001); }); },
+  };
+  // cada pocos segundos, una da la sorpresa
+  SQ.sorprende = (L, azar) => {
+    const r = azar(), cual = r < 0.5 ? 'salta' : r < 0.85 ? 'empuja' : 'ola';
+    SORPRESAS[cual](L, Math.min(L.length - 1, Math.floor(azar() * L.length)), azar() < 0.5 ? -1 : 1);
+    return cual;
+  };
+})();
 
 ;
 // Fans of Squish · aplicación · ESTADO: lo que está pasando ahora (SQ.E) y las preguntas que se le hacen. Los animales son objetos de
@@ -706,9 +833,9 @@ SQ.abreReto = () => {
 };
 SQ.muestra = escena => { SQ.E.escena = escena; SQ.puertos.pantalla.muestra(escena, SQ.E); };
 SQ.alInicio = () => {
-  for (const a of SQ.E.A) a.b.ve(false);
   if (SQ.E.reto) SQ.puertos.ranking.sube();   // si se sale a medias, el récord también cuenta
   Object.assign(SQ.E, { reto: null, suj: null, vuelos: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
+  SQ.abreCasa();
   SQ.muestra('inicio');
 };
 SQ.acabaReto = () => {
@@ -1124,8 +1251,8 @@ SQ.arrastra = (x, y) => {
     if (E.escena === 'juego' && !E.suj && SQ.libre()) { E.mano.quieto += dt; E.mano.t += dt; } else E.mano.t = 0;
   }
   const fijos = E => E.lio || E.tun || E.vuelos.length;   // en un lío, en el túnel o volando, el cuerpo va clavado a su sitio
-  function cuerpo(a, E, dt) {
-    const N = Math.max(1, Math.round(dt * 200)), feliz = a.contento > 0, asusta = a.susto > 0 || a.nocabe, redondea = v => Math.round(v * 20) / 20;
+  SQ.mueveCuerpo = (a, dt) => {
+    const { E } = SQ, N = Math.max(1, Math.round(dt * 200)), feliz = a.contento > 0, asusta = a.susto > 0 || a.nocabe, redondea = v => Math.round(v * 20) / 20;
     if (fijos(E)) a.b.pon(a.x, a.y, 0); else for (let i = 0; i < N; i++) a.b.paso(dt / N, a.x, a.y, 0, a.tira);
     a.b.pinta({ rojo: redondea(a.rojo), hollin: redondea(Math.max(a.hollin, a.sucio * 0.45)), nitidez: redondea(a.nitidez) });
     const brinca = a.brinco > 0 ? Math.abs(Math.sin(a.brinco / 0.4 * Math.PI)) * 0.45 : 0, baila = feliz ? Math.abs(Math.sin(E.tau * 6.5 + a.fila * 0.7)) * 0.35 : 0;
@@ -1133,12 +1260,13 @@ SQ.arrastra = (x, y) => {
       dt, tau: E.tau, alza: a.alza, mira: a.mira, mimo: a.mimo, lado: a.lado, baila: feliz, tiembla: asusta || a.tiembla, susto: asusta, tapa: a.nocabe,
       vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s, sy: a.sy, gy: a.gy, bota: a.salto + brinca + baila,
     });
-  }
+  };
   const viven = (lista, dt, dura) => lista.filter(q => (q.t += dt) < (dura || q.d));
-  function efectos(E, dt) {
+  SQ.mueveEfectos = dt => {
+    const { E } = SQ;
     for (const q of E.charcos) q.t += dt;
     E.part = viven(E.part, dt, 1.3); E.tiros = viven(E.tiros, dt); E.humos = viven(E.humos, dt, 0.9); E.bums = viven(E.bums, dt, 1.15);
-  }
+  };
   function tiembla(E, dt) {
     SQ.puertos.escena.tiembla(E.tiembla);
     E.tiembla *= Math.pow(0.02, dt);
@@ -1147,14 +1275,164 @@ SQ.arrastra = (x, y) => {
   SQ.mueve = dt => {
     const { E } = SQ, { voz, escena } = SQ.puertos;
     E.tau += dt;
-    if (E.escena === 'inicio' || E.escena === 'foto') return;
+    if (E.escena === 'inicio') { SQ.sigueCasa(dt); return; }
+    if (E.escena === 'foto') return;
     SQ.sigueLio(dt); SQ.sigueVuelos(dt); SQ.sigueTunel(dt);
     tablero(E, dt); entrada(E, dt); SQ.sigueFiesta(dt); espera(E, dt);
     for (const a of E.A) SQ.siente(a, dt);
     voz.ronronea(E.suj && E.suj.modo !== 'lleva' ? E.suj.a.mimo : 0, E.suj ? E.suj.a.d : '');
-    for (const a of E.A) cuerpo(a, E, dt);
-    efectos(E, dt);
+    for (const a of E.A) SQ.mueveCuerpo(a, dt);
+    SQ.mueveEfectos(dt);
     escena.charcos(E.charcos); escena.agujero(E.tun); escena.anima(dt, E.tab);
     tiembla(E, dt);
   };
+})();
+
+;
+// Fans of Squish · aplicación · TRASTADAS: lo que hace cada animal en la cocina del inicio. `t`, segundos que lleva; `c`, sus cosas:
+// { x, y, t, antes (el t del cuadro anterior) }. Antes de cada paso el animal vuelve a estar normal (a.limpio()).
+'use strict';
+(() => {
+  const { entre, suave, TAU } = SQ;
+  const pasa = (c, cuando) => c.antes < cuando && c.t >= cuando;                  // solo el cuadro en que toca
+  const vuelta = (c, dura) => { const n = Math.floor(c.t / dura); return { t: c.t - n * dura, antes: c.antes - n * dura, n }; };
+  const rampa = (t, de, a) => suave(entre((t - de) / (a - de), 0, 1));
+  const otros = a => SQ.E.A.filter(b => b !== a);
+
+  // se encoge, salta y al caer se aplasta. `alto` en casillas; avisa al tocar el suelo
+  function bote(a, q, de, alto, alCaer) {
+    const t = q.t - de, aire = 0.34 + alto * 0.22;
+    if (t < 0 || t > 0.6 + aire) return;
+    if (t < 0.22) { a.sy = 1 - 0.22 * rampa(t, 0, 0.22); return; }
+    const k = (t - 0.22) / aire;
+    if (k < 1) { a.salto = 4 * alto * k * (1 - k); a.sy = 1.12; return; }
+    if (pasa({ t, antes: q.antes - de }, 0.22 + aire)) { a.b.golpe(a.x, a.y, 2.4); if (alCaer) alCaer(); }
+    a.sy = 1 - 0.26 * Math.exp(-(t - 0.22 - aire) * 9) * Math.cos((t - 0.22 - aire) * 26);
+  }
+  function explota(a, q) {
+    const { E } = SQ;
+    if (q.t < 3) return;
+    if (q.t < 5) { const k = rampa(q.t, 3, 5); a.rojo = k; a.s = 1 + 0.24 * k; a.tiembla = k > 0.4; a.cara = 'enfado'; return; }
+    if (pasa(q, 5)) {
+      E.bums.push({ x: a.x, y: a.y, t: 0, k: 0.62 });
+      for (const b of otros(a)) { b.susto = 1; b.brinco = 0.38; }
+    }
+    a.hollin = 1 - rampa(q.t, 7, 8.6); a.cara = q.t < 7.6 ? 'mareo' : ''; a.estrellas = q.t > 5.5 && q.t < 7.6;
+  }
+  function tira(a, q) {
+    const { E } = SQ, victima = otros(a)[q.n % Math.max(1, otros(a).length)];
+    if (!victima) return;
+    a.gy = 0.22 * Math.sin(rampa(q.t, 1.6, 2.1) * TAU);
+    if (pasa(q, 1.9)) E.tiros.push({ x0: a.x, y0: a.y - 0.3, x1: victima.x, y1: victima.y, t: 0, d: 0.55, tipo: q.n % 3 });
+    if (pasa(q, 2.45)) { victima.susto = 0.9; victima.b.golpe(victima.x, victima.y, 2.6); a.contento = 0.8; }
+  }
+  // se hace invisible, solo quedan los ojos, y aparece un poco más allá
+  function desaparece(a, q, c) {
+    a.nitidez = 1 - rampa(q.t, 2, 2.6) + rampa(q.t, 4.6, 5.1);
+    if (a.nitidez < 0.5) a.cara = 'fantasma';
+    const de = q.n % 2 ? 0.35 : -0.35;
+    a.x = c.x + SQ.mezcla(de, -de, rampa(q.t, 2.8, 4.2));
+  }
+  function persigue(a, q) {
+    if (q.t < 1.6) return;
+    if (q.t < 3.4) { a.gy = TAU * 2 * rampa(q.t, 1.6, 3.4); a.salto = 0.12 * Math.abs(Math.sin(q.t * 14)); return; }
+    a.estrellas = q.t < 5; a.cara = a.estrellas ? 'mareo' : '';
+  }
+  function punto(camino, k) {
+    const q = entre(k, 0, 0.9999) * (camino.length - 1), i = Math.floor(q);
+    return [0, 1].map(e => SQ.mezcla(camino[i][e], camino[i + 1][e], q - i));
+  }
+  // baja por un tobogán, da un bote hasta el otro, baja y vuelve a salir arriba
+  function resbala(a, c) {
+    const q = vuelta(c, 6), { toboganes: [uno, dos] } = SQ.INICIO, acelera = k => k * k * 0.35 + k * 0.65;
+    const baja = entre((q.t - 1) / 1.1, 0, 1), bota = entre((q.t - 2.1) / 0.75, 0, 1), sigue = entre((q.t - 2.85) / 1.2, 0, 1);
+    const fin = uno[uno.length - 1], sitio = sigue > 0 ? punto(dos, acelera(sigue)) : bota > 0 ? [0, 1].map(e => SQ.mezcla(fin[e], dos[0][e], bota)) : punto(uno, acelera(baja));
+    [a.x, a.y] = SQ.enLaCasa(...sitio);
+    a.salto = 6 * bota * (1 - bota); a.sy = bota > 0 && bota < 1 ? 1.1 : 1;
+    a.s = Math.max(0.001, Math.min(rampa(q.t, 0, 0.35), 1 - rampa(q.t, 4, 4.3)));
+    if (baja > 0 && q.t < 4.3) { a.cara = 'mimo'; a.gy = 0.22 * Math.sin(q.t * 9) - (bota > 0 && bota < 1 ? TAU * suave(bota) : 0); }
+    if (q.t < 0.1) a.b.pon(a.x, a.y, 0);
+    if (pasa(q, 2.1) || pasa(q, 2.85)) a.b.golpe(a.x, a.y, 2.2);
+  }
+  SQ.TRASTADAS = {
+    duerme(a, c) { if (c.despierto > 0) return; a.sueno = 1; a.sy = 1 + 0.045 * Math.sin(c.t * 1.9); },
+    baila(a, c) { const q = vuelta(c, 5); if (q.t < 2.6) { a.contento = 0.1; a.gy = 0.2 * Math.sin(q.t * 6.5); } },
+    salta(a, c) { bote(a, vuelta(c, 2.8), 1.2, 0.9); },
+    rebota(a, c) {
+      const q = vuelta(c, 4.4), lado = q.n % 2 ? 1 : -1;
+      for (const [de, alto] of [[0.8, 0.7], [1.8, 1], [2.8, 0.7]]) bote(a, q, de, alto);
+      a.x = c.x + lado * SQ.mezcla(-0.3, 0.3, rampa(q.t, 1, 3.4));
+    },
+    pisa(a, c) { bote(a, vuelta(c, 5), 2, 0.8, () => { for (const b of otros(a)) b.brinco = 0.38; SQ.vecinos(a, 2); }); },
+    explota: (a, c) => explota(a, vuelta(c, 10)),
+    tira: (a, c) => tira(a, vuelta(c, 4.2)),
+    desaparece: (a, c) => desaparece(a, vuelta(c, 6), c),
+    persigue: (a, c) => persigue(a, vuelta(c, 6)),
+    // asomado a la olla: se mete, sale con un bote y se relame
+    cocina(a, c) { const q = vuelta(c, 4); bote(a, q, 1.4, 0.45); if (q.t > 2.2 && q.t < 3.2) a.cara = 'mimo'; if (pasa(q, 2.2)) SQ.corazones(a, 2); },
+    trepa(a, c) {
+      const q = vuelta(c, 7), k = rampa(q.t, 0.6, 2.6) - rampa(q.t, 4.4, 6), sube = (q.t > 0.6 && q.t < 2.6) || (q.t > 4.4 && q.t < 6);
+      a.y = c.y - k * 0.95; a.x = c.x - k * 0.12;
+      if (sube) a.gy = 0.16 * Math.sin(q.t * 11);
+    },
+    resbala,
+  };
+})();
+
+;
+// Fans of Squish · aplicación · CASA: los animales que hay en la cocina del inicio. Cada vez que se entra son otros (dominio/visita.js) y hacen
+// otra trastada (trastadas.js). Se les puede tocar y acariciar.
+'use strict';
+(() => {
+  let visita = [];
+  // de casillas de la pantalla de inicio a casillas del mundo 3D, y al revés
+  const [vx, vy, vw, vh] = SQ.INICIO.ventana, cx = vx + vw / 2, cy = vy + vh / 2, K = SQ.INICIO.tamano;
+  SQ.enLaCasa = (x, y) => [SQ.W / 2 + (x - cx) / K, SQ.H / 2 + (y - cy) / K];
+  SQ.ventanaCasa = () => [...SQ.enLaCasa(vx, vy), vw / K, vh / K];
+
+  SQ.abreCasa = () => {
+    const { E } = SQ, { azar } = SQ.puertos;
+    visita = SQ.visita(SQ.INICIO, visita, azar);
+    Object.assign(E, { part: [], bums: [], tiros: [], humos: [], lio: null, tun: null, cola: [] });
+    E.tab.oculto = true; E.tiembla = 0;
+    SQ.puertos.escena.tiembla(0);   // si se sale en pleno temblor, la cámara vuelve a su sitio
+    for (const q of E.charcos) { q.t = 9; q.a = null; }
+    for (const a of E.todos) a.b.ve(false);
+    E.A = visita.map(({ k, x, y, trastada }) => {
+      const a = E.todos.find(b => b.k === k);
+      a.gesto();
+      a.en = SQ.enLaCasa(x, y); a.reset();
+      a.casa = { x: a.en[0], y: a.en[1], t: azar() * 1.2, antes: 0, trastada, despierto: 0, toque: 9 };
+      return a;
+    });
+  };
+  function vive(a, dt) {
+    const c = a.casa;
+    SQ.siente(a, dt);
+    a.limpio(); a.sueno = 0;
+    c.despierto = Math.max(0, c.despierto - dt); c.toque += dt;
+    c.antes = c.t;
+    if (!SQ.E.suj || SQ.E.suj.a !== a) c.t += dt;   // mientras se le acaricia, espera
+    SQ.TRASTADAS[c.trastada](a, c, dt);
+    if (c.toque < 1) a.sy *= 1 - 0.34 * Math.exp(-c.toque * 5) * Math.cos(c.toque * 22);   // el apretón
+    SQ.mueveCuerpo(a, dt);
+  }
+  SQ.sigueCasa = dt => {
+    const { E } = SQ, { escena, voz } = SQ.puertos;
+    for (const a of E.A) vive(a, dt);
+    voz.ronronea(E.suj ? E.suj.a.mimo : 0, E.suj ? E.suj.a.d : '');
+    SQ.mueveEfectos(dt);
+    escena.charcos(E.charcos); escena.agujero(null); escena.anima(dt, E.tab);
+  };
+  // devuelve true si había alguien debajo del dedo
+  SQ.tocaCasa = (x, y, id) => {
+    const { E } = SQ, { voz, ahora } = SQ.puertos, a = E.suj ? null : SQ.encima(x, y);
+    if (!a || a.s < 0.5) return false;
+    E.suj = { a, id, x, y, t: ahora(), modo: 'mimo', roce: 0, habla: 0.6 };
+    a.b.golpe(x, y, 2.6); a.casa.toque = 0; a.casa.despierto = 5; a.contento = 0.9; a.mimo = 0.8;
+    voz.habla(a.k, 'mimo'); SQ.corazones(a, 3);
+    return true;
+  };
+  SQ.rozaCasa = (x, y) => { const s = SQ.E.suj; s.roce += Math.hypot(x - s.x, y - s.y); s.x = x; s.y = y; };
+  SQ.dejaCasa = () => { SQ.E.suj = null; };
 })();

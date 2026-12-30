@@ -21,6 +21,10 @@ SQ.creaEscena = (lienzo, ruta) => {
     cuerpo: (k, w, h) => new SQ.Cuerpo(taller, modelos.de(k), w, h),
     trasto(k) { const t = tablero.trasto(k); sc.add(t); return t; },
     tablero: tablero.monta, anima: tablero.anima, enciende: tablero.enciende, saltaTrasto: tablero.saltaTrasto, charcos: tablero.charcos, agujero: tablero.agujero,
-    mide: taller.mide, pinta: taller.pinta, tiembla: taller.tiembla,
+    lienzo,
+    mide(ancho, alto, nitidez) { cam.clearViewOffset(); taller.mide(ancho, alto, nitidez); },
+    // mira solo a un trozo del mundo, [x, y, ancho, alto], y lo pinta de `ancho` por `alto` píxeles
+    enfoca([x, y, w, h], ancho, alto) { cam.setViewOffset(SQ.W * 100, SQ.H * 100, x * 100, y * 100, w * 100, h * 100); taller.mide(ancho, alto, 1); },
+    pinta: taller.pinta, tiembla: taller.tiembla,
   };
 };

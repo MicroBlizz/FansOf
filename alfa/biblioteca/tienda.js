@@ -156,7 +156,7 @@ function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta qu
   const guia = document.getElementById('fi-guia');   // CÓMO SE JUEGA: solo en los juegos con página de texto (la tarjeta lleva a.guia hacia juegos/<id>/, lo comprueba tests/web/paginas-juegos.test.mjs)
   guia.hidden = !d.guia;
   if (d.guia) guia.href = d.guia;
-  const compartir = document.getElementById('fi-compartir'), conCompartir = COMPARTIR_FICHA.sale({ alfa: NUCLEO.alfa, soloAlfa: s.hasAttribute('data-alfa') });
+  const compartir = document.getElementById('fi-compartir'), conCompartir = COMPARTIR_FICHA.sale({ alfa: NUCLEO.alfa });
   compartir.hidden = !conCompartir;
   document.getElementById('fi-par').classList.toggle('con-compartir', conCompartir);
   if (conCompartir) compartir.innerHTML = `${COMPARTIR_FICHA.ICONO}<span>${esc(t('COMPARTIR'))}</span>`;
@@ -197,11 +197,13 @@ function segunHash() {
 window.addEventListener('popstate', segunHash);
 document.getElementById('fi-compartir').onclick = async () => {
   if (!ficha.id) return;
-  const nombre = document.getElementById('fi-nombre').textContent;
-  const fin = await COMPARTIR_FICHA.comparte({ title: nombre, text: nombre, url: COMPARTIR_FICHA.enlace(ficha.id) },
-    { menu: navigator.share && (d => navigator.share(d)), copiar: texto => navigator.clipboard.writeText(texto) });
-  if (fin === 'copiado') avisar(t('Enlace copiado'), true);
-  if (fin === 'sin-copiar') avisar(t('No se ha podido copiar. El enlace es {url}', { url: COMPARTIR_FICHA.enlace(ficha.id) }));
+  const soloAlfa = document.getElementById(ficha.id).hasAttribute('data-alfa');
+  const datos = COMPARTIR_FICHA.datos({ id: ficha.id, nombre: document.getElementById('fi-nombre').textContent, soloAlfa, aviso: t('solo para probadores') });
+  const fin = await COMPARTIR_FICHA.comparte(datos, { menu: navigator.share && (d => navigator.share(d)), copiar: texto => navigator.clipboard.writeText(texto) });
+  const probadores = soloAlfa ? ' ' + t('Solo lo pueden abrir los probadores.') : '';
+  if (fin === 'menu' && soloAlfa) avisar(probadores.trim(), true);
+  if (fin === 'copiado') avisar(t('Enlace copiado') + (soloAlfa ? '.' + probadores : ''), true);
+  if (fin === 'sin-copiar') avisar(t('No se ha podido copiar. El enlace es {url}', { url: datos.url }) + probadores);
 };
 document.getElementById('fi-volver').onclick = () => cerrarFicha();
 // capturas a pantalla completa: ✕ para cerrar (o tocar fuera), flechas o deslizar para pasar, y la cuenta «1 / 2»

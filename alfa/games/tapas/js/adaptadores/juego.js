@@ -68,13 +68,26 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
       if (que === 'pronto') falla('Pronto');
       if (que === 'tarde') abajo(tr('Tarde'), '#23395b', 24, 0.7);
       if (que !== 'corta' && que !== 'tarde') continue;
-      capa.salpica(...camara.aPantalla(t.m.position), t.t.color); vuelo.corta(t, dx, dy); sonido.toca('tajo');
-      if (!j) continue;
-      dedo.cortes++;
-      if (jugando()) { reparte(partida.cortaMarca(j)); reparte(partida.tajo(dedo.cortes), { x: dedo.x, y: dedo.y }); }
-      else { practica.corta(); AL_PASAR.acierto(j); }
+      parteComida(t, dx, dy);
+      if (j) cobraCorte(j, dedo);
     }
   }
+  function parteComida(t, dx, dy) { capa.salpica(...camara.aPantalla(t.m.position), t.t.color); vuelo.corta(t, dx, dy); sonido.toca('tajo'); }
+  function cobraCorte(j, dedo) {
+    dedo.cortes++;
+    if (jugando()) { reparte(partida.cortaMarca(j)); reparte(partida.tajo(dedo.cortes), { x: dedo.x, y: dedo.y }); }
+    else { practica.corta(); AL_PASAR.acierto(j); }
+  }
+  const espejado = FT.creaDedosEspejo({
+    R, carril, cortes, ahora: () => pulso, recien: () => redoble.recien(pulso), adorna: (x, y) => parteAdornos(x, y, x, y, 0, 1),
+    golpea: m => { const r = golpe.da(m); camara.golpe(); return r; },
+    alGolpe(j, r) { if (jugando()) reparte(partida.acierta(j, pulso, r.toca ? r.cerca : 0)); else { practica.toca(); AL_PASAR.acierto(j); } },
+    alCorte(j, dedo) {
+      const comida = vuelo.enteras.find(o => o.bola === j.bola);
+      if (comida) parteComida(comida, 0, 1);
+      cobraCorte(j, dedo);
+    },
+  });
   // has cortado la guindilla: adiós al combo y el boquerón se ríe echando fuego
   function pica() {
     partida.quema(); pintaPuntos(); vibra([60, 40, 60]); sonido.toca('uy'); vacila(false);
@@ -117,9 +130,9 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (fase === 'gracia') { if (!espejo) return 'golpe'; golpeDeGracia({ x0: x, y0: y }); return null; }
     const m = camara.aMesa(x, y);
     if (jugando() && redoble.estado.activo) { zapatea(m); return null; }
-    const j = carril.juzga(pulso, espejo ? false : null);
+    if (espejo) return espejado.baja(x, y, dedo, m);
+    const j = carril.juzga(pulso);
     if (practica && practica.estado.paso) return null;
-    if (espejo && !j.n && cortes.toca(pulso)) return '¡Desliza!';   // aquí empieza un tajo: el cuchillo no cae
     const r = golpe.da(m); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
     if (!j.n) return redoble.recien(pulso) ? null : j.error < 0 ? 'Pronto' : 'Tarde';   // quien sigue zapateando no falla
     j.bola.n = j.n;
@@ -132,6 +145,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function alDeslizar(dedo, x, y) {
     if (fase === 'gracia') { if (!espejo) rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
+    if (espejo) espejado.desliza(dedo, camara.aMesa(x, y));
     const dx = x - dedo.x, dy = dedo.y - y;
     const tapas = alcanza(dedo.x, dedo.y, x, y, 1);
     if (espejo) parteMarcas(tapas.filter(o => o.bola), dx, dy, dedo);
@@ -203,7 +217,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const turno = guion.turno(b), reparto = FT.repartoDe(nivel.id, turno, vuelo.tapas);
     if (!espejo) vuelo.lanza(false, reparto); else if (reparto.guindilla) vuelo.lanza(false, reparto, turno % 2 ? 1 : -1);
   }
-  const quienCorta = a => (practica ? { nivel: 'practica', turno: Math.floor(a.b / 4), grupo: null } : { nivel: nivel.id, turno: guion.marcas.turno(a.b), grupo: guion.marcas.grupo(a.b) });
+  const quienCorta = a => (practica ? { nivel: 'practica', turno: Math.floor(a.b / 4) } : { nivel: nivel.id, turno: guion.marcas.turno(a.b) });
   function pulsoDeCancion(b) {
     const modo = guion.modo(b);
     if (modo !== postura.modo) postura.ponModo(modo);
@@ -225,7 +239,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
 
   // ---- empezar y acabar
   function limpia() {
-    redoble = FT.creaRedoble([], 0); cuenta(); rendicion.limpia(); gracia.limpia(); vuelo.limpia(); particulas.limpiaMarcas(); postura.descansa(); capa.limpia(); carril.limpia(); recortes.limpia();
+    redoble = FT.creaRedoble([], 0); cuenta(); rendicion.limpia(); gracia.limpia(); vuelo.limpia(); particulas.limpiaMarcas(); postura.descansa(); capa.limpia(); carril.limpia(); espejado.limpia(); recortes.limpia();
     pulso = -1; ultimoPulso = -99; practica = null;
   }
   function empieza() {
@@ -282,6 +296,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     pantallas.sigue(activo() && sonido.parado);
     if (!activo() || sonido.parado) return;
     if (jugando()) pasaRedoble();
+    espejado.paso();
     pierdeBolas(carril.pasa(pulso, dt));
     const b = Math.floor(pulso);
     if (b !== ultimoPulso) { ultimoPulso = b; pasaPulso(b); }

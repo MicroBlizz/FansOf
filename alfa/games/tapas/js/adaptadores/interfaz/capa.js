@@ -125,7 +125,7 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0, espejo = false) => {   // finCue
     pintaPractica(practica, baja = 0) {   // baja: sitio que hay que dejar arriba
       const s = practica.estado, x = tam.ancho / 2, { hechos, total } = practica.faltan;
       if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34 + baja, 24, '#fff', '#d3261c', 1);
-      const textos = espejo ? [tr('Toca cuando los cuchillos se junten en el centro'), tr('Desliza por la comida cuando las aceitunas se junten')] : [tr('Toca al pez cuando la bola llegue al círculo'), tr('Desliza el dedo para partir la tapa')];
+      const textos = espejo ? [tr('Toca cuando los cuchillos se junten en el centro'), tr('Corta la comida o toca cuando las aceitunas se junten')] : [tr('Toca al pez cuando la bola llegue al círculo'), tr('Desliza el dedo para partir la tapa')];
       pildora(textos[s.paso ? 1 : 0], x, 34 + baja, 22, '#fff', '#d3261c', 1);
       for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68 + baja, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
     },

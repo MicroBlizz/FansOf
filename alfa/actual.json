@@ -1,8 +1,8 @@
 {
- "build": 2164,
- "hash": "356c0e4",
- "fecha": "2026-12-30T03:34:22Z",
- "mensaje": "Pop: la práctica de combos ya no habla de amigos que aún no tienes (tarea 1046 del tablero)",
+ "build": 2165,
+ "hash": "ab7b184",
+ "fecha": "2026-12-30T09:29:39Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

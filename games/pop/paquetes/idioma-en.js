@@ -410,7 +410,7 @@ IDIOMA.add({
   "Hora real": "Real time",
   "Borrar la feria": "Delete the fair",
   "Ya tienes todos los escondidos": "You already have all the hidden ones",
-  "En el próximo nivel normal (no tutorial ni duelo) sale": "In the next normal level (not a tutorial or duel) comes out",
+  "En el próximo nivel normal desde {m} {n} (no tutorial ni duelo) sale": "In the next normal level from {m} {n} on (not a tutorial or duel) comes out",
   "perlas": "pearls",
   "de prueba (solo en este navegador)": "test ones (only in this browser)",
   "de verdad (servidor)": "real ones (server)",
@@ -670,6 +670,18 @@ IDIOMA.add({
 // Fans of Pop · Inglés: los primeros pasos de una partida nueva (tarea #140, js/comun/pantallas/primeros-pasos-juego.js y PP_CFG.primeros).
 'use strict';
 IDIOMA.add({
+  // el equipo llega al ganar al jefe del Jardín (tarea 1046, js/comun/coleccion/llegada-juego.js)
+  "¡Eso se abre al ganar al jefe del Jardín! Sigue jugando.": "That opens when you beat the Garden boss! Keep playing.",
+  "Jefe Jardín": "Garden boss",
+  "Llega al ganar al jefe del Jardín": "Arrives when you beat the Garden boss",
+  "Tu equipo se abre al ganar al jefe del Jardín.": "Your team opens when you beat the Garden boss.",
+  "¡Llegan compañeros!": "Buddies are here!",
+  "¡Llega un compañero!": "A buddy is here!",
+  "¡Ya tienes equipo! Toca MI EQUIPO.": "You have a team now! Tap MY TEAM.",
+  "Aquí está tu equipo. ¡Te ayuda en los niveles!": "Here's your team. They help you in levels!",
+  "Llega tu equipo": "Your team arrives",
+  "Gana al jefe del Jardín.": "Beat the Garden boss.",
+  "Toca MI EQUIPO cuando llegue tu equipo.": "Tap MY TEAM when your team arrives.",
   "¡Eso se abre al pasar el nivel {n}! Sigue jugando.": "That opens when you beat level {n}! Keep playing.",
   "¡Nuevo: DUELOS! Toma una lupa de regalo.": "New: DUELS! Here's a free magnifier.",
   "¡Nueva: la hucha! Toma 30 monedas.": "New: the piggy bank! Have 30 coins.",
@@ -680,6 +692,14 @@ IDIOMA.add({
   "¡Nueva: la RAID entre todos! Toma una bomba de regalo.": "New: the RAID for everyone! Have a bomb as a gift.",
   "¡Nuevo: tu PERFIL! Toma 30 monedas.": "New: your PROFILE! Have 30 coins.",
   "¡Pide corazones a tus amigos! Toma 30 monedas.": "Ask your friends for hearts! Have 30 coins.",
+  // el primer jefe es el tutorial del duelo (tarea 1046, js/comun/nim/primer-jefe.js) y sus prácticas deslizando
+  "Pierde quien toca la última. ¡Desliza por estas!": "Whoever touches the last one loses. Swipe these!",
+  "¡Muy bien! Ahora desliza por estas.": "Well done! Now swipe across these.",
+  "¡Ahora tú! Deja la última al rival.": "Your turn! Leave the last one to your rival.",
+  "¡Desliza por las marcadas!": "Swipe across the marked ones!",
+  "Aquí no pierdes corazones.": "You don't lose hearts here.",
+  "Te marco la jugada buena: ¡desliza por estas!": "I'll mark the good move: swipe these!",
+  "Vamos a fallar adrede. Desliza por estas.": "Let's slip up on purpose. Swipe these.",
 });
 
 ;
@@ -707,7 +727,6 @@ IDIOMA.add({
   "Arriba ves los toques que te quedan.": "Up top you see the taps you have left.",
   "¡Un compañero! Te ayuda al llenar su barrita.": "A buddy! It helps you when its bar fills up.",
   "¡Combo! Haz pop en 3 o más de golpe.": "Combo! Pop 3 or more at once.",
-  "Nivel difícil: muy pocos toques. ¡Piensa bien!": "Hard level: very few taps. Think carefully!",
   "¡Nivel jefe! El CEO casi nunca falla.": "Boss level! The CEO almost never slips up.",
   "Por turnos, pop en una fila. ¡Pierde quien haga la última!": "Take turns, pop in one row. Whoever pops the last one loses!",
   "Por turnos en una fila. ¡La última pierde!": "Take turns in one row. The last one loses!",
@@ -931,7 +950,6 @@ IDIOMA.add({
   "Ayudas": "Boosters",
   "Monedas": "Coins",
   "Racha": "Streak",
-  "Niveles difíciles": "Hard levels",
   "Nivel jefe": "Boss level",
   "La nata": "Cream",
   "La helada": "Frozen",
@@ -1064,7 +1082,6 @@ IDIOMA.add({
   "Llega al nivel 4 y mira abajo.": "Reach level 4 and look down.",
   "Gana un nivel nuevo y juega otro.": "Win a new level and play another.",
   "Gana un nivel que aún no hayas pasado.": "Win a level you haven't beaten yet.",
-  "Cada 5 niveles hay uno más duro. ¡Llega a uno!": "Every 5 levels there's a harder one. Reach one!",
   "Llega al último nivel de un mundo.": "Reach the last level of a world.",
   "Llega a la Pastelería.": "Reach the Bakery.",
   "Llega a la Heladería.": "Reach the Ice Cream Parlor.",
@@ -1075,17 +1092,17 @@ IDIOMA.add({
   "Llega al Fondo del mar.": "Reach Under the Sea.",
   "Llega al Jardín de cerezos.": "Reach the Cherry Blossom Garden.",
   "Llega al Espacio.": "Reach Space.",
-  "Pasa el nivel 3 y juega con tu equipo.": "Beat level 3 and play with your team.",
+  "Gana al jefe del Jardín y juega con tu equipo.": "Beat the Garden boss and play with your team.",
   "A veces una burbuja brilla. ¡Mira bien!": "Sometimes a bubble shines. Look closely!",
-  "Rescata a tu primer compañero.": "Rescue your first buddy.",
+  "Rescata a un compañero en un nivel.": "Rescue a buddy in a level.",
   "Juega un nivel con amigos en tu equipo.": "Play a level with buddies on your team.",
   "Rescata a uno más con el equipo lleno.": "Rescue one more with a full team.",
-  "Llega al nivel 5. ¡Hay un duelo!": "Reach level 5. There's a duel!",
-  "Juega un duelo desde el nivel 15.": "Play a duel from level 15 on.",
-  "Juega un duelo desde el nivel 10.": "Play a duel from level 10 on.",
+  "Juega el nivel 5 en Difícil. ¡Duelo!": "Play level 5 on Hard. Duel!",
+  "Duelo en Difícil (nivel 15) o en DUELOS.": "A duel on Hard (level 15) or in DUELS.",
+  "Jefe del mundo 2, o duelo en Difícil.": "World 2 boss, or a duel on Hard.",
   "Pelea con el jefe del final de un mundo.": "Fight the boss at the end of a world.",
   "Pelea con el jefe del Espacio.": "Fight the Space boss.",
-  "Pelea con cualquier jefe.": "Fight any boss.",
+  "Pelea con un jefe desde la Pastelería.": "Fight a boss from the Bakery on.",
   "Pelea con un jefe del Valle Arcoíris.": "Fight a Rainbow Valley boss.",
   "Pelea con el jefe de la Playa.": "Fight the Beach boss.",
   "Pelea con el jefe del Reino de las nubes.": "Fight the Cloud Kingdom boss.",
@@ -2290,7 +2307,7 @@ IDIOMA.add({
   "¡Practica los combos! Toca la manita: pop en 3 o más.": "Practice combos! Tap the hand: pop 3 or more.",
   "¡Otra vez, seguido! Así se hace un COMBO.": "Again, right away! That's how you make a COMBO.",
   "¡Muy bien! Desde COMBO x3 ganas monedas.": "Great! From COMBO x3 you earn coins.",
-  "Tus amigos también lo suben al saltar. ¡Una más!": "Your friends raise it too when they jump. One more!",
+  "Más combo, más monedas. ¡Una más!": "Bigger combo, more coins. One more!",
   "¡Genial! Ahora encadena combos en el nivel.": "Awesome! Now chain combos in the level.",
   "puntos": "points",
   "COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.": "COMBO x3 = 1 point, x4 = 2… It starts from zero every Monday.",
@@ -2536,6 +2553,10 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.22
+  "<b>UN COMIENZO MÁS TRANQUILO</b>: en Fácil solo hay duelos con los jefes, y Lola te guía en el primero.": "<b>A CALMER START</b>: in Easy, only bosses are duels, and Lola guides you through the first.",
+  "<b>TU EQUIPO</b>: gana al jefe del Jardín y llegan El Becario, CrazyBunny y el Cofre.": "<b>YOUR TEAM</b>: beat the Garden boss and The Intern, CrazyBunny and the Chest arrive.",
+  "Microblizz ha dejado un solo jefe por mundo y Phony ha preguntado si se puede hacer lo mismo en la oficina.": "Microblizz left just one boss per world, and Phony asked if the office could do the same.",
   // 0.6.21
   "<b>LA PORTADA, TAMBIÉN A LO ANCHO</b>: en el ordenador y en la tableta tumbada, la portada ya llena la pantalla, con el menú a un lado y el pop-it grande para trastear.": "<b>THE TITLE SCREEN GOES WIDE TOO</b>: on a computer or a tablet held sideways, the title screen now fills the screen, with the menu on one side and a big pop-it to play with.",
   "Microblizz ha estirado la portada y Phony ha pedido que le estiren también el fin de semana.": "Microblizz stretched the title screen, and Phony asked them to stretch the weekend too.",

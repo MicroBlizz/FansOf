@@ -12,6 +12,7 @@ FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
   $('inicio').hidden = false;
   $('inicio').onclick = sal;
   const HAZ = {
+    cerrarGuia: () => $('guia-salir').click(),
     cerrarOpciones: () => $('opciones-cerrar').click(),
     cerrarResenas: () => $('cerrar').click(),
     seguir: () => pon(false),
@@ -22,7 +23,7 @@ FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
   };
   hook('atras', () => {
     const { fase, activo } = estado();
-    const que = FT.queHaceAtras({ parado: sonido.parado && !$('sigue').hidden, opciones: !$('opciones').hidden, resenas: !$('resenas').hidden, pausa: pausado, jugando: activo, fase, fin: !$('fin').hidden, niveles: !$('niveles').hidden });
+    const que = FT.queHaceAtras({ parado: sonido.parado && !$('sigue').hidden, guia: !$('guia').hidden, opciones: !$('opciones').hidden, resenas: !$('resenas').hidden, pausa: pausado, jugando: activo, fase, fin: !$('fin').hidden, niveles: !$('niveles').hidden });
     HAZ[que]();
     return que;
   });

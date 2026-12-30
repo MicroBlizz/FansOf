@@ -157,7 +157,7 @@ function ppMapaNiveles(c, v, t) {
 }
 function ppMapaNivel(c, v, i, [x, y], t) {
   const g = v.inicio + i, aqui = i === v.va;
-  const n = { i, g, x, y, aqui, hecho: i < v.va, jefe: ppEsJefe(g), dificil: ppEsDificil(g) };
+  const n = { i, g, x, y, aqui, hecho: i < v.va, jefe: ppEsJefe(g), dificil: ppEsDificil(g, v.dif) };
   n.r = (n.jefe ? 60 : 46) * (aqui ? 1 + Math.sin(t * 5) * 0.06 : 1);
   n.oro = PP_DORADO.es(g, v.dif);   // el nivel dorado sorpresa de hoy (js/comun/camino/dorado-juego.js, tarea 966)
   ppMapaBurbuja(c, v, n, t);

@@ -31,6 +31,12 @@ FT.creaPartida = (R, carril, guion) => {
     falla(repetido = false) { s.fallos++; s.combo = 0; if (repetido) s.repetidos++; },
     pierdeBola(cuantas = 1) { const tenia = s.combo > 0; s.combo = 0; s.escapadas += cuantas; return tenia; },
     quema() { s.guindillas++; s.combo = 0; },   // la guindilla trampa: se pierde el combo
+    // barra en espejo: la comida de una marca pequeña, cortada a compás. Vale lo del ritmo y lo de la tapa, y es un solo acierto
+    cortaMarca(j) {
+      s.tapas++;
+      if (j.n === 2) s.oles++; else s.bien++;
+      return suma((j.n === 2 ? R.puntos.clavado : R.puntos.bien) + R.puntos.tapa, [{ tipo: 'acierto', n: j.n }]);
+    },
     cortaTapa() { s.tapas++; return suma(R.puntos.tapa, []); },
     golpeRedoble() { s.puntos += R.puntos.redoble; },   // zapateado: suma, sin tocar combo ni ritmo
     cortaAdornos(n) { s.puntos += R.puntos.adorno * n; },

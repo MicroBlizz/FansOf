@@ -57,13 +57,17 @@ const PP_PRACTICA = (() => {
     // las frases van antes de entrar: así Lola está ocupada y los demás consejos del nivel esperan (no se pierden)
     PP_LOLA.cola.push(...p.pasos.map(s => frase(p, s.frase)));
     ppEntraEn(R.nivelDe(p, fondo), tr(p.titulo));
-    const T = PP_P.T; T.mano = true; T.pista = R.marca(p.pasos, 0); T.hechos = 0; T.guia = p;
+    const T = PP_P.T; T.mano = true; T.hechos = 0; T.guia = p; senalaPaso(T);
     if (p.ayuda) pintaBotones();   // con la manita en su botón, si empieza por él
     muestraSaltar(saltar);
   }
+  // la manita del paso: en una casilla o deslizando por varias
+  function senalaPaso(T) { T.pista = R.marca(T.guia.pasos, T.hechos); T.desliza = R.desliza(T.guia.pasos, T.hechos); }
+  // deslizando como el nivel al que lleva
+  const comoSuNivel = (p, d) => R.variante(p, d.nim && d.nim.regla);
   function antes(d, seguir) {
     const t = toca(d); if (!t) return false;
-    inicia(t.p, seguir, t.saltar, fondoDe(d), d);
+    inicia(comoSuNivel(t.p, d), seguir, t.saltar, fondoDe(d), d);
     return true;
   }
   // el botón «Saltar» (desde la segunda vez): entra directo en el nivel. Se esconde al salir de la sala
@@ -97,21 +101,22 @@ const PP_PRACTICA = (() => {
     T.hechos++;
     const m = R.monedasDe(T.guia, T.combo);   // lo que promete Lola (la de combos: «desde x3 ganas monedas»), de verdad y solo esta vez
     if (m) { SAVE.monedas += m; ppGuarda(); ppFlota('+' + m, null, 'monedas', '#ffb000'); }
-    T.pista = R.marca(T.guia.pasos, T.hechos);
+    senalaPaso(T);
     if (T.guia.ayuda) pintaBotones();
     if (T.hechos >= T.guia.pasos.length) { T.mano = false; pasaAlNivel(T, ESPERA); }
   }
   /* las de las ayudas: los botones */
   const enAyuda = T => !!T && !!T.d.practica && !!T.guia;
   const senala = (T, k) => enAyuda(T) && R.boton(T.guia.pasos, T.hechos) === k;
-  const bloqueaBoton = (T, k) => enAyuda(T) && !senala(T, k);
+  const bloqueaBoton = (T, k) => enAyuda(T) && !senala(T, k) && !(k === 'listo' && T.nim && T.nim.regla === 'tramo');   // deslizando no hay ¡LISTO!
+  const vale = (T, celdas) => !T.guia || R.vale(T.guia.pasos, T.hechos, celdas);
   function pulsado(T) { if (enAyuda(T)) { ppLolaToque(); tras(T); } }   // Lola pasa a su frase siguiente, como al tocar una burbuja
   function pintaBotones() { ppBarraAyudas(); ppNimBoton(); }
   function resuelto(T) { if (!T.d.practica) return false; pasaAlNivel(T, ESPERA); return true; }
   // la abre a mano (panel DEV): al acabar entra en su primer nivel enlazado
   function abre(id) {
-    const p = PP_PRACTICAS_DATOS.porId(id) || A.porId(id), n = p.ayuda ? { ...p.desde, dif: 0 } : R.primerNivel(p), g = ppInicioMundo(n.mundo) + n.l - 1, dif = DIF[n.dif], d = ppNivel(g, dif);
-    inicia(p, () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false, fondoDe(d), null);
+    const p = PP_PRACTICAS_DATOS.porId(id) || A.porId(id), n = p.ayuda ? { ...A.desdeDe(p, 0), dif: 0 } : R.primerNivel(p), g = ppInicioMundo(n.mundo) + n.l - 1, dif = DIF[n.dif], d = ppNivel(g, dif);
+    inicia(comoSuNivel(p, d), () => ppEntraEn(d, ppTituloNivel(d, g, dif)), false, fondoDe(d), null);
   }
-  return Object.freeze({ antes, bloquea, tras, resuelto, abre, senala, bloqueaBoton, pulsado });
+  return Object.freeze({ antes, bloquea, tras, resuelto, abre, senala, bloqueaBoton, pulsado, vale });
 })();

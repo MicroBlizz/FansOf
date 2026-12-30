@@ -28,9 +28,9 @@ FT.creaPantallas = (raiz, objetos, logos) => {
   function aviso(texto) { $('aviso').textContent = texto; $('aviso').hidden = false; }
   return {
     aviso,
-    engancha({ jugar, practicar, otra, cambiar, repetir, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
+    engancha({ jugar, como, otra, cambiar, repetir, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
       $('jugar').onclick = () => conEspera($('jugar'), jugar);
-      $('como').onclick = () => conEspera($('como'), practicar);
+      $('como').onclick = () => conEspera($('como'), como);
       $('otra').onclick = () => conEspera($('otra'), otra);
       $('cambiar').onclick = cambiar;
       $('repetir').onclick = () => conEspera($('repetir'), repetir);
@@ -77,7 +77,8 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('sello').hidden = !bar;
       if (bar) logos.listo.then(() => { $('sello').src = logos.de(bar.logo); });
     },
-    cuenta(s, record, esNuevo, premio, cuchilloNuevo, bar) {
+    // aPrueba: esta partida no va al ranking, y se dice
+    cuenta(s, record, esNuevo, premio, cuchilloNuevo, bar, aPrueba = false) {
       this.titulo(bar);
       $('nuevo').hidden = !cuchilloNuevo;
       if (cuchilloNuevo) $('nuevo').textContent = tr('¡Cuchillo nuevo: {nombre}!', { nombre: tr(cuchilloNuevo.nombre) });
@@ -85,7 +86,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('apodo').textContent = tr(FT.apodoDe(s.puntos));
       $('total').textContent = numero(s.puntos);
       $('lineas').replaceChildren(...[[tr('Tapas cortadas'), s.tapas], [tr('Olés clavados'), s.oles], [tr('Mejor combo'), s.mejor], [tr('Fallos'), s.fallos], ...($('ritmo').hidden ? [] : [[tr('A ritmo'), FT.ritmoDe(s, AJUSTES.reglas) + ' %']]),
-        [tr('Boquerón pillado'), s.pillado ? tr('¡Sí!') : tr('Hoy no')], [tr('Récord'), numero(record) + (esNuevo ? ' ' + tr('(nuevo)') : '')]].map(linea));
+        [tr('Boquerón pillado'), s.pillado ? tr('¡Sí!') : tr('Hoy no')], [tr('Récord'), numero(record) + (esNuevo ? ' ' + tr('(nuevo)') : '')], ...(aPrueba ? [[tr('Ranking'), tr('A prueba, no cuenta')]] : [])].map(linea));
       $('fin').hidden = false; $('marca').hidden = true;
     },
   };

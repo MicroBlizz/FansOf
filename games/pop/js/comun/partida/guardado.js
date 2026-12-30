@@ -37,6 +37,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   historiaFin: false,   // el final de la Torre del CEO ya contado, de antes de los pisos por región: solo la región 1 (tarea 514)
   historiaFines: [],    // los finales de la Torre ya contados, por número de región (js/comun/mundos/historia-juego.js, tarea 619)
   misticos: null,    // la carga de los místicos y el mítico entre niveles (tarea 835, js/comun/misticos/misticos.js): { carga: { id: victorias } }
+  llegada: null,     // los compañeros del jefe del Jardín aún sin enseñar (js/comun/coleccion/llegada-juego.js, tarea 1046)
   cole: null,        // la colección de compañeros (tarea #142, js/comun/coleccion/coleccion-juego.js), creada la primera vez
   pops: null,        // la biblioteca de pops (tarea 708, js/comun/pops/pops-juego.js): { tiene, brillo, reventados, puesta, cofres, vistos }; null = aún sin abrir
   amigosLola: '' });   // el último día (AAAA-MM-DD de España) en que se abrió el regalo de Lola de la pestaña Amigos (tarea #145, js/comun/amigos/pantalla-amigos.js)

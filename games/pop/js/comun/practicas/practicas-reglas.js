@@ -38,15 +38,21 @@ const PP_PRACTICAS_R = (() => {
     const t = p.tablero;
     const lo = t.lo ? { dif: 2, lo: true, reg: t.reg || null } : {};   // pesadilla: el «Lights Out» del motor (ppTocaLO), con la regla de su mundo; su `opt` son los toques de la práctica
     return { g: 0, mundo: 0, l: 0, lado: t.lado, mask: Uint8Array.from(t.mask), need: [...t.need], esp: t.esp ? Uint8Array.from(t.esp) : null, opt: t.lo ? p.pasos.map(s => s.casilla) : [],
-      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...(p.ayuda ? { ayuda: p.ayuda } : {}), ...(t.nim ? { nim: { rival: 'ceo', fallo: 0 } } : {}), ...(fondo ? { fondo } : {}), ...lo };
+      limite: t.limite, amigos: 0, tutorial: true, practica: true, ...(p.ayuda ? { ayuda: p.ayuda } : {}), ...(t.nim ? { nim: { rival: 'ceo', fallo: 0, ...(t.regla ? { regla: t.regla, vista: Infinity } : {}) } } : {}), ...(fondo ? { fondo } : {}), ...lo };
   }
+  // si el nivel al que lleva se juega deslizando ('tramo'), la práctica también: la misma (id), con su tablero, pasos y frases de `tramo`
+  const variante = (p, regla) => (regla === 'tramo' && p.tramo ? Object.freeze({ ...p, ...p.tramo }) : p);
+  // las burbujas por las que hay que deslizar tras `hechos` pasos (null: este paso no es de deslizar)
+  const desliza = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].desliza ?? null : null);
+  // ¿vale soltar estas? Justo las del paso, ni más ni menos
+  const vale = (pasos, hechos, celdas) => { const d = desliza(pasos, hechos); return !!d && d.length === celdas.length && d.every(i => celdas.includes(i)); };
   // la casilla que marca la manita tras `hechos` pasos (null: ya se han hecho todos, o toca pulsar un botón)
-  const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla ?? null : null);
+  const marca = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].casilla ?? desliza(pasos, hechos)?.[0] ?? null : null);
   // el botón que toca pulsar (las prácticas de las ayudas, practicas-ayudas.js), o null
   const boton = (pasos, hechos) => (hechos < pasos.length ? pasos[hechos].boton ?? null : null);
-  // solo vale tocar la casilla de la manita (así los pasos, el combo y lo que dice Lola no se descuadran); acabados los pasos, ya no vale ninguna
-  const bloquea = (pasos, hechos, i) => marca(pasos, hechos) === null || i !== marca(pasos, hechos);
+  // solo vale tocar la casilla de la manita (o las del paso de deslizar; así los pasos, el combo y lo que dice Lola no se descuadran); acabados los pasos, ya no vale ninguna
+  const bloquea = (pasos, hechos, i) => (desliza(pasos, hechos) ? !desliza(pasos, hechos).includes(i) : marca(pasos, hechos) === null || i !== marca(pasos, hechos));
   // las monedas de un paso: solo las prácticas que lo dicen (`monedas`, la de combos) pagan algo
   const monedasDe = (p, combo) => (p.monedas ? p.monedas(combo) : 0);
-  return Object.freeze({ PREFIJO, entradaDe, sale, primerNivel, nivelDe, marca, boton, bloquea, monedasDe });
+  return Object.freeze({ PREFIJO, entradaDe, sale, primerNivel, nivelDe, variante, desliza, vale, marca, boton, bloquea, monedasDe });
 })();

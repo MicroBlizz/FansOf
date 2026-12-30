@@ -49,12 +49,12 @@ const PP_CFG = {
   saltarJefe: { perlas: 40, fallos: 3, jefazos: { 19: 60 } },   // precio fijo y desde el 3.er fallo en ese jefe (js/comun/camino/saltar-jefe.js)
   // PRIMEROS PASOS (tarea #140; Pepins, 19-11-2026): en una partida nueva cada cosa se abre al GANAR su nivel (1 = el primero) y Lola la
   // estrena con un regalito pequeño (monedas o una ayuda, nunca perlas). La tienda y las opciones, siempre. `texto`: lo que dice Lola al
-  // estrenarla (sin texto, la estrena su propia ventana: el regalo diario y la oferta; el equipo, el primer rescate). Reglas: js/comun/pantallas/primeros-pasos.js
+  // estrenarla (sin texto, la estrena su propia ventana: el regalo diario y la oferta; el equipo, la llegada de coleccion/llegada-juego.js). Reglas: js/comun/pantallas/primeros-pasos.js
   // CUENTA (tarea #155; Pepins, 20-11-2026): Lola invita a crearla al ganar el nivel `primera` y, si dijeron «más tarde», una vez más en `recuerdo`.
   cuenta: { primera: 5, recuerdo: 10 },
   primeros: {
     cosas: {
-      equipo:  { nivel: 3, lugar: 'juego' },
+      equipo:  { tras: 'jefeJardin', lugar: 'juego' },   // no va por nivel: se abre al ganar o saltar al jefe del Jardín (tarea 1046)
       regalo:  { nivel: 3, lugar: 'lateral' },
       duelos:  { nivel: 5, lugar: 'portada', regalo: { ayudas: { pista: 1 } }, texto: '¡Nuevo: DUELOS! Toma una lupa de regalo.' },
       hucha:   { nivel: 6, lugar: 'lateral', regalo: { monedas: 30 }, texto: '¡Nueva: la hucha! Toma 30 monedas.' },
@@ -77,7 +77,7 @@ const PP_CFG = {
     formas: [['###', '###', '###'], ['.##.', '####', '####', '.##.'], ['..#..', '.###.', '#####', '.###.', '..#..']],
     sobra: 3,
     victoriaCorta: 2,
-    despues: { combo: 3, monedas: 3, racha: 5, escondidos: 4, retosMapa: 4 },
+    despues: { combo: 3, monedas: 3, racha: 5, retosMapa: 4 },
   },
   // los paquetes de perlas con euros. PRECIOS FINALES (Pepins, 24-11-2026, tarea #245, ADR 213): `id` = el producto en Play Console y
   // en servidor/90 cuando se den de alta; cambiar uno después obliga a cambiarlo también en Play. Hasta entonces, la ventana de core dice

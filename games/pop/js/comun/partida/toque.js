@@ -7,7 +7,7 @@ function ppToque(i) {
   const T = PP_P.T; if (!T || T.hecho || T.parado) return;
   if (PP_PRACTICA.bloquea(T, i)) return;   // en una práctica guiada solo vale la burbuja de la manita
   T.tocado = true;   // desde aquí Lola no habla hasta que acabe el nivel (js/comun/pantallas/lola.js)
-  if (T.nim) { ppNimToque(i); PP_PRACTICA.tras(T); return; }
+  if (T.nim) { ppNimToque(i); if (T.nim.regla !== 'tramo') PP_PRACTICA.tras(T); return; }   // deslizando, la práctica avanza al soltar
   if (ppEscAntesDeToque(T, i)) return;   // la burbuja arcoíris de un compañero nuevo: se abre la ventana de su duelo (js/comun/coleccion/escondidos-juego.js)
   if (ppHabAntesDeToque(T, i)) return;   // Volteo de Pesadilla y la foto para Marcha atrás (js/comun/mundos/habilidades-pesadilla.js)
   if (PP_AYUDA.modo) { ppAplicaAyuda(i); return; }   // martillo o bomba

@@ -6,7 +6,6 @@ IDIOMA.add({
   "Arriba ves los toques que te quedan.": "Up top you see the taps you have left.",
   "¡Un compañero! Te ayuda al llenar su barrita.": "A buddy! It helps you when its bar fills up.",
   "¡Combo! Haz pop en 3 o más de golpe.": "Combo! Pop 3 or more at once.",
-  "Nivel difícil: muy pocos toques. ¡Piensa bien!": "Hard level: very few taps. Think carefully!",
   "¡Nivel jefe! El CEO casi nunca falla.": "Boss level! The CEO almost never slips up.",
   "Por turnos, pop en una fila. ¡Pierde quien haga la última!": "Take turns, pop in one row. Whoever pops the last one loses!",
   "Por turnos en una fila. ¡La última pierde!": "Take turns in one row. The last one loses!",

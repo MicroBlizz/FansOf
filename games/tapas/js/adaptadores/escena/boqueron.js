@@ -1,11 +1,10 @@
 // Fans Of Tapas · adaptador · BOQUERÓN: la malla del pez (cuerpo, mandíbula, aletas), sus piezas pegadas (ojos, párpados, aletas del pecho, clavel, castañuelas y
 // abanico) y sus pinturas. Solo las formas: quien lo mueve es movimiento.js.
 'use strict';
-FT.creaBoqueron = (taller, espina, L) => {
+FT.creaBoqueron = (taller, espina, L, castanuela = FT.creaCastanuela(taller)) => {
   const { PI, cl, lerp } = FT,
     { sc, cv, mesh, M, rnd } = taller,
-    { hh, ww, SM } = espina,
-    castanuela = FT.creaCastanuela(taller);
+    { hh, ww, SM } = espina;
   const defs = [];
   const def = (geo, src, mat) => {
     const m = mesh(geo, mat);

@@ -29,7 +29,6 @@ IDIOMA.add({
   "Ayudas": "Boosters",
   "Monedas": "Coins",
   "Racha": "Streak",
-  "Niveles difíciles": "Hard levels",
   "Nivel jefe": "Boss level",
   "La nata": "Cream",
   "La helada": "Frozen",

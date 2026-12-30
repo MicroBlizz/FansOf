@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-9.js (construir, ADR 276): 13 archivos; la tabla de líneas va en games/pop/paquetes/juego-9.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-9.js (construir, ADR 276): 14 archivos; la tabla de líneas va en games/pop/paquetes/juego-9.js.lineas.json
 // Fans of Pop · CÓMO SE CONSIGUEN LOS COMPAÑEROS EN EL JUEGO (aplicación; tarea #142, ADR 157, nodo n7). El rescate de un nivel (solo la primera vez en tu vida, sin elegir a quién dejar), el cofre de estrellas, el primer jefe
 // (MechaVaca), los duelos contra la máquina (Patito, Zorrito y Hurón) y el compañero de un premio del pase o de la Feria (ppDaPremio,
 // js/comun/tienda/ofertas.js). Cada uno se anuncia con un aviso flotante («¡Nuevo compañero: X!» o «+1 X repetido»). Las reglas (quién sale, qué
@@ -41,10 +41,11 @@ const ppViaPremioHtml = (id, px) => `<span class="pp-precio">${ppViaDibujoHtml(i
 // `nuevo`: el nivel era nuevo en el camino; `presos`: los atrapados del nivel. Los rescatados quedan en T.rescates
 function ppViasAlGanar(T, nuevo, presos) {
   if (presos.length) T.rescates = presos.map(id => (T.rescateCopia ? ppViaCopia(id) : ppViaRescata(id)));
+  ppLlegada();   // el jefe del Jardín trae al equipo (llegada-juego.js): antes que MechaVaca, para que tengan sitio
   for (let k = 0; k < ((T.premio && T.premio.cofresAbiertos) || 0); k++) ppViaGana(PP_COLE.deCofre(ppCole(), Math.random));
   const jefe = nuevo && T.d.jefe ? PP_COLE.deJefe(ppCole()) : null;
   if (jefe) ppViaGana(jefe);
-  if (T.nim) ppViaDuelo(!!T.d.jefe);   // un nivel con duelo (difícil o jefe) es una victoria contra la máquina
+  if (T.nim) ppViaDuelo(!!T.d.jefe);   // un nivel con duelo (jefe, o difícil fuera de fácil) es una victoria contra la máquina
   if (typeof PP_MIS !== 'undefined') PP_MIS.alGanar();   // los místicos y el mítico se recargan con cada victoria (js/comun/misticos/misticos.js)
 }
 // un atrapado rescatado: a la colección (solo la primera vez en tu vida) y a su equipo si hay sitio. { id, nuevo, enEquipo }
@@ -78,7 +79,7 @@ function ppVentanaRescateCole(rescates) {
   const fuera = rescates.find(x => !x.enEquipo);
   if (fuera) ppRescateEquipoLleno(panel, fuera);
   t.appendChild(ppBoton(tr('¡SIGUIENTE!'), 'pp-btn', ppPrimerosSiguiente));
-  ppTutorial('escondidos');   // Lola, la primera vez (en una partida nueva, el Becario del Jardín 3): hay más en las burbujas arcoíris (tarea #354)
+  ppTutorial('escondidos');   // Lola, la primera vez que rescatas: hay más en las burbujas arcoíris (tarea #354)
 }
 // el aviso de «Equipo lleno» con el botón que lleva a Mi equipo (se va al camino y abre la pestaña de su modo)
 function ppRescateEquipoLleno(panel, fuera) {
@@ -155,7 +156,7 @@ const PP_CONSEJO_VISTA = (() => {
   // lo pone dentro del panel de la ventana de derrota `t`
   function pon(t) {
     const c = consejo(PP_P && PP_P.T), panel = t && t.querySelector('.pp-vic-panel');
-    if (!c || !panel) return;
+    if (!c || !panel || !ppPrimerosVe('equipo')) return;   // con el equipo cerrado no hay a quién llevar
     const caja = document.createElement('div');
     caja.className = 'pp-consejo';
     const sitio = c.tipo === 'conseguir' ? `<p class="pp-consejo-donde">${ppEsc(donde(c.id))}</p>` : '';
@@ -168,6 +169,52 @@ const PP_CONSEJO_VISTA = (() => {
   }
   return Object.freeze({ pon });
 })();
+
+;
+// Fans of Pop · LA LLEGADA DEL EQUIPO en el juego (aplicación y pantalla; tarea 1046): al ganar al jefe del Jardín (en cualquier dificultad) o
+// al saltarlo con perlas llegan Becario, CrazyBunny y Cofre (los que falten; reglas en llegada-reglas.js) y se abre el equipo. Se entregan al
+// ganar (ppViasAlGanar) o, saltando o en una partida que ya lo había pasado, al llegar al camino (ppAlLlegarAlCamino). La ventana con la
+// explicación de Lola sale en el camino; con los consejos apagados solo quedan los avisos de compañero nuevo. Lo pendiente de ver: SAVE.llegada.
+'use strict';
+PP_TUTO.llegada = [{ t: '¡Ya tienes equipo! Toca MI EQUIPO.', encima: true }];
+PP_TUTO.llegadaEquipo = [{ t: 'Aquí está tu equipo. ¡Te ayuda en los niveles!', encima: true }];
+// entrega lo que falte, si ya toca; solo la primera vez deja algo que enseñar
+function ppLlegada() {
+  if (!ppAvanceJardin(PP_P)) return;
+  const r = PP_LLEGADA.entrega(ppCole()), abre = !(SAVE.estrenos || {}).equipo;
+  if (!abre && !r.llegan.length) return;
+  SAVE.estrenos = { ...SAVE.estrenos, equipo: 2 };   // abierto para siempre, aunque se empiece el camino de nuevo
+  for (const id of r.llegan) SAVE.vistos[id] = true;
+  if (r.llegan.length) SAVE.llegada = [...r.llegan];
+  else if (SAVE.primeros === 'nueva') SAVE.llegada = [...PP_LLEGADA.IDS];   // se abre el equipo y ya los tenía: se le enseñan igual
+  // en una partida nueva, lo ganado antes esperaba en el álbum: ahora entra en su equipo (Niveles, Duelos o Pesadilla) si hay sitio
+  const antes = abre && SAVE.primeros === 'nueva' ? Object.keys(r.estado.tiene).filter(id => !r.llegan.includes(id)) : [];
+  ppColeGuarda(antes.reduce(ppColeMete, r.estado));
+}
+// al llegar al camino. true si ha abierto su ventana (no debe salir otra)
+function ppLlegadaAlLlegar() {
+  ppLlegada();
+  const ids = SAVE.llegada;
+  if (!ids) return false;
+  SAVE.llegada = null; ppGuarda();
+  if (SAVE.sinConsejos) {
+    for (const id of ids) ppViaAviso(id, { nuevo: true, sobra: 0 });
+    ppTutorial('llegada');   // callada: la agenda lo apunta como página nueva
+    return false;
+  }
+  ppVentanaLlegada(ids);
+  return true;
+}
+function ppVentanaLlegada(ids) {
+  const t = ppAbre(`<h2>${tr(ids.length > 1 ? '¡Llegan compañeros!' : '¡Llega un compañero!')}</h2>`, true);
+  const fila = document.createElement('div'); fila.className = 'pp-fila-slimes';
+  for (const id of ids) fila.appendChild(ppFichaSlime(id, true));
+  t.appendChild(fila);
+  t.appendChild(ppBoton(tr('MI EQUIPO'), 'pp-btn', () => { ppAlCamino(); PP_ALB.modo = 'N'; PP_ALB.alCerrar = ppAlLlegarAlCamino; ppTutorial('llegadaEquipo'); ppVentanaCompaneros('equipo'); }));   // Lola antes: que no se le adelanten los gorros
+  t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-volver', ppAlCamino));
+  play('ppRescate');
+  ppTutorial('llegada');
+}
 
 ;
 // Fans of Pop · LO QUE SE APRENDE DE LA BURBUJA ARCOÍRIS (aplicación; tarea #329, ADR 205). Cada vez que sale la burbuja de un compañero
@@ -216,7 +263,7 @@ const PP_ESC_DATOS = (() => {
 // tornasolada. Desde la tarea #329 (ADR 205) hay que tocarla LA PRIMERA: si trae un repetido, se da con su aviso (ppViaGana,
 // js/comun/coleccion/companeros-vias.js); si trae uno nuevo, se abre la ventana del duelo (js/comun/coleccion/escondidos-duelo.js); cualquier otra primera acción
 // (otra burbuja, martillo o bomba) hace que se escape con su «puf». Tampoco sale en los niveles de tutorial (la manita señala otra)
-// ni en los primeros niveles gratis.
+// ni en los primeros niveles gratis, ni antes del nivel PP_ESC.DESDE (Pastelería 5).
 // Las reglas son puras (js/comun/coleccion/escondidos.js); aquí van el azar (Math.random), la partida guardada y el dibujo.
 //
 // Lo guardado vive en SAVE.brillo = { sin, pend }, fuera de SAVE.cole (PP_COLE.lee solo conserva sus campos y ppColeGuarda pone un
@@ -237,7 +284,8 @@ function ppEscGuardado() {
 // ni un nivel de tutorial, ni los primeros niveles gratis de una partida nueva (ahí no se pierden corazones: js/comun/pantallas/primeros-pasos-juego.js),
 // ni antes de abrir el equipo (repetir el 1 o el 2 ya ganados ya no es gratis, tarea 406), ni mientras un escenario de pruebas está en curso (js/dev/escenarios-juego.js,
 // `enCurso`: el banco, el smoke y el comparador; con su partida de usar y tirar todos serían nuevos y la ventana del duelo taparía el tablero, tareas 404 y 400)
-const ppEscEnNivel = d => !!d && !d.nim && !d.lo && d.dif !== 2 && !d.tutorial && !ppPrimerosGratis() && ppPrimerosVe('equipo') && !PP_AUTOMATICO.enCurso();
+// ni antes de donde empieza (PP_ESC.alcanza): ahí no corre la garantía ni se gasta una tirada pendiente
+const ppEscEnNivel = d => !!d && !d.nim && !d.lo && d.dif !== 2 && !d.tutorial && PP_ESC.alcanza(d) && !ppPrimerosGratis() && ppPrimerosVe('equipo') && !PP_AUTOMATICO.enCurso();
 // de noche = el modo Difícil del mundo (se pinta de noche: ppPintaFondo con `dif`); de día, el camino
 const ppEscMomento = d => (d.dif ? 'noche' : 'dia');
 // un azar repetible: da los números guardados en orden (para que volver a entrar elija lo mismo)

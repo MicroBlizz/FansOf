@@ -4,12 +4,13 @@
 // · ppAvanceGana(d, g): apunta una victoria con PP_AVANCE.gana y devuelve { nuevo, saltado?, abre }.
 // · ppMundoAbierto(): el mundo que cuentan los lectores de «por dónde vas» (cámara, regiones, Memoria, historia…): el más alto abierto en cualquier
 //   dificultad (PP_AVANCE.abierto). ppMundoAlcanzado(m): ¿el mundo m ya se ha alcanzado? Mismo criterio.
+// · ppAvanceJardin(src): ¿pasado ya el jefe del Jardín? (abre el equipo, coleccion/llegada-juego.js)
 // · ppAvancePrimeros(): los niveles ganados que miran los primeros pasos; pasado el tramo, los nuevos de cualquier dificultad.
 // · ppHayCamino() / ppNivelPortada(): la portada («Vas por el nivel N» y SEGUIR) y las Opciones (EMPEZAR DE NUEVO), con el mismo criterio.
 // · ppAvancePosicion(src): el mundo y nivel (base 0) que se mandan a los amigos: el mundo más alto abierto y el avance más largo en él.
 // · ppAvanceSaltaJefe(m) / ppAvanceAplica(e): saltar el jefe con perlas (js/comun/camino/saltar-jefe-juego.js).
 'use strict';
-const ppAvanceCfg = () => ({ niveles: PP_MUNDOS.map(m => m.niveles), tramo: Math.max(...Object.values(PP_CFG.primeros.cosas).map(c => c.nivel)) });
+const ppAvanceCfg = () => ({ niveles: PP_MUNDOS.map(m => m.niveles), tramo: Math.max(...Object.values(PP_CFG.primeros.cosas).map(c => c.nivel || 0)) });   // lo que se abre por un hecho (el equipo) no cuenta
 // el estado que entiende PP_AVANCE, ya puesto al día (migra solo añade). Con caché por partida (el mapa lo pide varias veces por fotograma):
 // vale mientras sea el mismo objeto `src` y sus campos (nivel, abierto y las referencias de fac, dif, pes y pendientes) no cambien. Se invalida solo cuando
 // cambia alguno de ellos (ppAvanceAplica pone referencias nuevas, ppSigueCamino/ppNuevaRuta crean otro PP_P). Quien edite dif/pes/fac EN SITIO debe llamar a ppAvanceOlvida().
@@ -43,6 +44,8 @@ function ppMundoAbierto() {
   const f = ppAvanceFuente();
   return f ? PP_AVANCE.abierto(ppAvanceEstado(f)) : 0;
 }
+// ¿la partida `src` ya ha ganado (en cualquier dificultad) o saltado al jefe del Jardín? Es lo que abre el mundo 2
+const ppAvanceJardin = src => !!src && PP_AVANCE.abierto(ppAvanceEstado(src)) >= 1;
 const ppMundoAlcanzado = m => m <= ppMundoAbierto();
 // el nivel global donde empieza el mundo abierto (lo que pide la Memoria: qué mundos se ven)
 const ppNivelAbierto = () => PP_AVANCE.inicio(ppAvanceCfg(), ppMundoAbierto());

@@ -11,7 +11,7 @@ const PP_CORTINILLA = Object.freeze((() => {
   const PASOS = [1.09, 1.5, 1.98], PASO_DUR = 0.26, VS = { desde: 0.7, pico: 0.93, asienta: 1.09, escala: 1.35 };
   const tramo = (t, [a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
   const lerp = (a, b, k) => a + (b - a) * k;
-  // La cortinilla es de los niveles con duelo (los jefes y los difíciles): en Pesadilla siguen la regla del «Lights Out», sin duelo, y no sale
+  // La cortinilla es de los niveles con duelo (los jefes y, en difícil, los niveles difíciles): en Pesadilla siguen la regla del «Lights Out», sin duelo, y no sale
   const salePara = d => !!(d && d.nim && !d.practica);   // la práctica de una ayuda de duelo entra directa (tarea 1005)
   const tipoDe = d => (d.jefe ? 'jefe' : 'duelo');   // el rótulo: «¡NIVEL JEFE!» o «¡DUELO!»
   const rivalDe = d => d.nim.rival;   // 'ceo' o 'ceoespacial'

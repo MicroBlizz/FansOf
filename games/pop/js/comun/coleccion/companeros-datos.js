@@ -63,13 +63,13 @@ const PP_COMP = (() => {
   });
   // la ficha de cada uno: rareza (c, r, e, l), página, habilidad y cómo se consigue (`via`)
   const i = (rar, pag, hab, via) => f({ rar, pag, hab, via: f(via) });
-  const RESC = { t: 'rescate' };
+  const RESC = { t: 'rescate' }, JARDIN = { t: 'jardin' };   // jardin: llegan al ganar al jefe del Jardín (llegada-reglas.js)
   const ESC = { t: 'escondido' };   // salen en la burbuja brillante de su mundo y momento (js/comun/coleccion/escondidos.js, ADR 199, tarea #294)
   const INFO = f({
     lola: i('c', 'siempre', 'chivato', { t: 'serie' }),
-    becario: i('c', 'siempre', 'horas', RESC),
-    bunny: i('r', 'siempre', 'saltito', RESC),
-    cofre: i('r', 'siempre', 'gordo', RESC),
+    becario: i('c', 'siempre', 'horas', JARDIN),
+    bunny: i('r', 'siempre', 'saltito', JARDIN),
+    cofre: i('r', 'siempre', 'gordo', JARDIN),
     ceo: i('e', 'siempre', 'lluvia', RESC),
     copito: i('c', 'siempre', 'hielo', RESC),
     medusa: i('c', 'siempre', 'concha', RESC),

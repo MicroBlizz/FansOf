@@ -60,6 +60,10 @@
 .rp-cuerpo:has(.rp-captura.grande) { flex-direction: column; }
 .rp-juego { font-weight: 800; padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--g, var(--acento)) 25%, var(--panel)); }
 .rp-tecnico > summary { font-size: 13px; }
+/* la nota de voz: en su bloque, debajo del texto escrito */
+.rp-audio { display: grid; gap: 4px; justify-items: start; padding-left: 10px; border-left: 3px solid color-mix(in srgb, var(--g, var(--acento)) 45%, var(--linea)); }
+.rp-audio audio { width: 100%; max-width: 420px; }
+.rp-transcripcion { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 #vista-panel button.rp-tablero { border-color: #0284c7; background: #0284c7; color: #fff; }
 #vista-panel .rp-comentario { width: 100%; min-height: 44px; border: 1.5px solid var(--linea); border-radius: 12px; padding: 8px 12px; font: inherit; color: var(--texto); background: var(--panel); }
 #vista-panel button.rp-tablero { min-height: 44px; border-radius: 12px; font-weight: 700; border-width: 2px; }

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 76 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 77 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -1317,7 +1317,7 @@ if (typeof module !== 'undefined') module.exports = PP_SALTO;
 // la hucha…) se abre al GANAR su nivel y Lola la estrena una sola vez; los niveles 1 a 3 van seguidos y sin perder corazones (la primera vez); la
 // barra de ayudas sale desde el 4 y algunas explicaciones de Lola esperan a su nivel. En los niveles 1 y 2, la victoria corta (tarea 684). Una partida VIEJA (de antes de esto) lo ve todo
 // como siempre. Funciones puras y datos congelados: sin reloj, azar, SAVE, red ni dibujo. La tabla está en PP_CFG.primeros (js/comun/partida/ajustes.js).
-// `p` es la situación de la partida: { nueva: si va con los primeros pasos, nivel: cuántos niveles del camino lleva ganados (PP_P.nivel) }.
+// `p` es la situación de la partida: { nueva: si va con los primeros pasos, nivel: cuántos niveles del camino lleva ganados (PP_P.nivel), jefeJardin: si ya ha pasado al jefe del Jardín }.
 // Los niveles de la tabla cuentan desde 1 («se abre al ganar el nivel 3»); `g` es el nivel global desde 0, como en js/comun/mundos/niveles.js.
 'use strict';
 const PP_PRIMEROS = Object.freeze((() => {
@@ -1325,9 +1325,14 @@ const PP_PRIMEROS = Object.freeze((() => {
   const ganados = p => (natural(p && p.nivel) ? p.nivel : 0);
   const conPasos = p => !!(p && p.nueva);
   // el nivel al ganar el cual se abre `cosa` (0 si no está en la tabla: abierta siempre)
-  const nivelDe = (cfg, cosa) => { const c = cfg.cosas[cosa]; return c ? c.nivel : 0; };
+  const nivelDe = (cfg, cosa) => { const c = cfg.cosas[cosa]; return (c && c.nivel) || 0; };
+  // las que no van por nivel dicen en `tras` qué hecho de la partida (`p`) las abre
+  const condicion = (cfg, cosa) => { const c = cfg.cosas[cosa]; return (c && c.tras) || null; };
   // ¿se ve ya `cosa`? En una partida vieja, todo
-  const abierto = (cfg, cosa, p) => !conPasos(p) || ganados(p) >= nivelDe(cfg, cosa);
+  const abierto = (cfg, cosa, p) => {
+    const tras = condicion(cfg, cosa);
+    return !conPasos(p) || (tras ? !!p[tras] : ganados(p) >= nivelDe(cfg, cosa));
+  };
   // la primera cosa ya abierta que aún no se ha estrenado (en orden de nivel), o null. `vistos`: { cosa: true } de las ya estrenadas;
   // `hay(cosa)`: si existe en esta copia del juego (el Perfil y los corazones entre amigos van con su propio flag)
   function estreno(cfg, p, vistos = {}, hay = () => true) {
@@ -1370,7 +1375,7 @@ const PP_PRIMEROS = Object.freeze((() => {
   // ¿la victoria del nivel g es la corta (estrellas, monedas y SIGUIENTE)? En los primeros y solo la primera vez (`nuevo`: esta victoria
   // ha hecho avanzar el camino); repetir uno ya ganado da la completa, con su «A por 3 estrellas» (tarea 684)
   const victoriaCorta = (cfg, p, g, dif, nuevo) => camino(p, g, dif) && g < cfg.victoriaCorta && !!nuevo;
-  return { nivelDe, abierto, asoma, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
+  return { nivelDe, condicion, abierto, asoma, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_PRIMEROS;
 
@@ -1780,8 +1785,10 @@ const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.e
 // el mundo del camino ahora; sin partida abierta, el guardado o el primero
 const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: el más alto abierto en cualquier dificultad (tarea 809)
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
-// (en una práctica guiada, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/practicas/practica-juego.js)
-const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
+// (en una práctica guiada, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/practicas/practica-juego.js. Tampoco en el jefe
+// que es el tutorial del duelo, js/comun/nim/primer-jefe.js)
+// Con el equipo aún cerrado (antes del jefe del Jardín) tampoco actúa nadie (tarea 1046)
+const ppEquipoNivel = d => (!ppPrimerosVe('equipo') || (d && (d.practica || PP_PRIMER_JEFE.es(d))) ? [] : ppEquipoDe(ppModoDeNivel(d)));
 // lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
 function ppFx(d) {
   const fx = { pista: 0, equipo: ppEquipoNivel(d) };
@@ -1797,7 +1804,7 @@ const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id
 function ppEntra(g = ppNivelPorDefecto(), dif = false) {
   if (g >= PP_TOTAL_NIVELES) return;
   const base = ppNivel(g, dif), primera = ppEsPrimeraVez(g, dif);
-  if (!ppHayCorazon()) { ppVentanaSinCorazones(); return; }
+  if (!ppHayCorazon() && !PP_PRIMER_JEFE.es(base)) { ppVentanaSinCorazones(); return; }   // el jefe tutorial no cuesta corazón: se entra sin ellos
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
   if (PP_PRACTICA.antes(d, () => ppEntraEn(d, titulo))) return;   // si toca, una práctica guiada antes: la de combos o una de las nuevas (js/comun/practicas/practica-juego.js)
@@ -1811,6 +1818,7 @@ function ppEntraEn(d, titulo) {
   if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
   const dif = d.dif;
   ppCortCancela();
+  d = PP_PRIMER_JEFE.marca(d);   // el primer jefe de fácil sin ganar: el tutorial del duelo (d.guiado)
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
   PP_P.carga = PP_SALTOS.alEmpezar();   // la barra rosa de los amigos que saltan empieza vacía en cada nivel (tarea 494)
   PP_P.pulsar = PP_PULSAR.alEmpezar();   // nueva dificultad: el estado de cada amigo en este nivel (js/comun/partida/pulsar.js)
@@ -1820,7 +1828,8 @@ function ppEntraEn(d, titulo) {
   PP_TRAMOS_PARTIDA.empieza(T);   // el intento de este nivel del camino, para la monitorización (js/comun/partida/tramos-juego.js)
   PP_ZOOM.empieza(T);   // 7x7 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/comun/coleccion/escondidos-juego.js)
-  if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
+  PP_PRIMER_JEFE.empieza(T);
+  if (d.nim) ppNimEmpieza(T);   // jefe, o nivel difícil fuera de fácil: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
   ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
   if (ppPulsarActivo(d)) T.marcas = null;   // con la nueva dificultad, Lola no marca sola ni de más: marca al tocarla
@@ -1876,6 +1885,7 @@ const ppComboExplica = d => !d.nim && (d.mundo > 0 || d.l > 3);
 // y según el nivel: primer duelo, jefe, equipo, monedas
 function ppTutorialesNivel(d) {
   if (d.practica) return;   // una práctica guiada trae su propia Lola; estos salen al entrar en el nivel de verdad
+  if (d.guiado) { PP_PRIMER_JEFE.tutoriales(PP_P.T); return; }   // el jefe tutorial: solo sus frases
   ppPulsarGrande(d);   // tarea 699
   const regla = d.nim && d.nim.regla;   // duelos nuevos (nim/duelo-cruz.js): su regla y la barra; el truco de las filas, solo en filas
   if (d.nim && d.nim.mania && d.nim.mania !== 'nada') ppTutorial('mania_' + d.nim.mania);   // la manía del jefe va primero (tarea 152)
@@ -1883,7 +1893,6 @@ function ppTutorialesNivel(d) {
   if (regla === 'tramo') ppTutorial('dueloTramo'); else if (regla === 'cruz') ppTutorial('dueloCruz');
   if (d.nim && (!regla || regla === 'filas')) { ppTutorial('nimNivel'); ppTutorial('trucoNim'); }   // su texto es el de las filas
   if (regla) ppTutorial('dueloBarra');
-  else if (d.dificil) ppTutorial('dificil');
   if (d.jefe) ppTutorial('jefe');
   if (ppPrimerosVe('equipo') && ppEquipoNivel(d).length) ppTutorial('amigo');
   if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396
@@ -1979,7 +1988,7 @@ function ppToque(i) {
   const T = PP_P.T; if (!T || T.hecho || T.parado) return;
   if (PP_PRACTICA.bloquea(T, i)) return;   // en una práctica guiada solo vale la burbuja de la manita
   T.tocado = true;   // desde aquí Lola no habla hasta que acabe el nivel (js/comun/pantallas/lola.js)
-  if (T.nim) { ppNimToque(i); PP_PRACTICA.tras(T); return; }
+  if (T.nim) { ppNimToque(i); if (T.nim.regla !== 'tramo') PP_PRACTICA.tras(T); return; }   // deslizando, la práctica avanza al soltar
   if (ppEscAntesDeToque(T, i)) return;   // la burbuja arcoíris de un compañero nuevo: se abre la ventana de su duelo (js/comun/coleccion/escondidos-juego.js)
   if (ppHabAntesDeToque(T, i)) return;   // Volteo de Pesadilla y la foto para Marcha atrás (js/comun/mundos/habilidades-pesadilla.js)
   if (PP_AYUDA.modo) { ppAplicaAyuda(i); return; }   // martillo o bomba
@@ -2777,7 +2786,7 @@ function ppPesPinta(c, T, t) {
 // seguidos), Prohibido el paso (dCierra), Regalito (dRegalo) y Cañonazo (dCanon); las tres últimas solo en duelos por filas. Su lógica, pura, en js/comun/nim/duelo-mesa.js.
 'use strict';
 // el equipo de Duelos
-const ppHabDEquipo = () => (PP_P && PP_P.T && PP_P.T.d && PP_P.T.d.practica ? [] : ppEquipoDe('D'));   // en una práctica guiada el equipo no actúa (tarea 1005): descuadraría sus pasos
+const ppHabDEquipo = () => (PP_P && PP_P.T && PP_P.T.d && (PP_P.T.d.practica || PP_P.T.d.guiado) ? [] : ppEquipoDe('D'));   // en una práctica guiada o el jefe tutorial el equipo no actúa (tarea 1005): descuadraría sus pasos
 const ppHabDQuien = k => PP_HAB.conHab(ppHabDEquipo(), ppFxDe, k)[0] || null;
 const ppHabDTiene = k => ppHabDQuien(k) !== null;
 const ppHabDSuma = k => PP_HAB.suma(ppHabDEquipo(), ppFxDe, k);
@@ -3114,7 +3123,7 @@ const PP_HAB_D3 = (() => {
 
 ;
 // Fans of Pop · NIVELES DUELO (Daniel, 30-10-2026: el pop-it en solitario le parecía demasiado fácil y eligió la mezcla): los
-// niveles difíciles y los jefes del camino son un duelo Nim contra el rival del mundo (PP_RIVALES y ppNivelNim en niveles.js),
+// jefes del camino (y, en difícil y pesadilla, los niveles difíciles) son un duelo Nim contra el rival del mundo (PP_RIVALES y ppNivelNim en niveles.js),
 // sobre la forma de tablero del nivel. Por turnos, cada uno revienta las que quiera de UNA fila y pulsa ¡LISTO!; pierde quien
 // revienta la última. Empieza quien tiene la posición ganadora (siempre tú, o el rival primero si la de salida es perdedora),
 // así que con juego perfecto siempre se puede ganar. El rival juega perfecto (ppNimJugada, aquí; también la usa el duelo contra el CEO, js/modos/duelo/duelo.js) salvo cuando se
@@ -3171,7 +3180,7 @@ function ppNimToque(i) {
   ppNimBoton();
 }
 function ppNimListo() {
-  const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length || PP_PRACTICA.bloqueaBoton(T, 'listo')) return;
+  const T = PP_P && PP_P.T, N = T && T.nim; if (!N || N.fin || N.turno !== 'yo' || !N.esta.length || PP_PRACTICA.bloqueaBoton(T, 'listo')) return;   // (deslizando, sin botón: nunca la bloquea)
   if (PP_DM.activo(N)) { PP_DM.juegaYo(T, N.esta); return; }   // con manía, la jugada entera al motor (js/comun/nim/duelo-manias-juego.js)
   // un error: empezabas ganando y le dejas al rival una posición en la que gana él
   // (con el Turbo armado, vuelves a jugar y el error se mira al acabar la segunda; con una fila cerrada, solo cuentan las jugadas que el rival puede hacer; el error ya no quita estrellas: solo avisa; tarea 798)
@@ -3223,7 +3232,7 @@ function ppNimRivalPop(T, i, ultima) {
   T.up[i] = 0; T.pops++;
   ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, true); return; }   // el rival ha reventado la última: ganas
-  if (ultima) setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); } }, 500);
+  if (ultima) setTimeout(() => { if (PP_P && PP_P.T === T && !N.fin) { N.turno = 'yo'; N.fila = null; N.rivalEsta = null; ppNimFoto(T); ppNimBoton(); ppBarraAyudas(); PP_PRIMER_JEFE.turno(T); } }, 500);
 }
 function ppNimFin(T, gano, soloVentana = false) {
   const N = T.nim;
@@ -3235,12 +3244,13 @@ function ppNimFin(T, gano, soloVentana = false) {
     ppMarcaDentro(false);
     if (gano) { SAVE.dueloNivel = (SAVE.dueloNivel || 0) + 1; ppGuarda(); T.hecho = true; T.toques = 0; PP_P.salas++; setTimeout(() => { if (PP_P && PP_P.T === T) ppSalaHecha(); }, 900); return; }
     T.hecho = true; PP_TRAMOS_PARTIDA.pierde(T);   // js/comun/partida/tramos-juego.js
-    ppPierdeVida(); ppApuntaFallo(T.d); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();
+    if (!ppPrimerosGratis()) ppPierdeVida(); ppApuntaFallo(T.d); play('ppDano'); ppVibra([30, 40, 30]); ppFxDano(); ppGuardaCamino();
   }
   setTimeout(() => { if (PP_P && PP_P.T === T && N.fin === 'pierde') ppNimVentanaDerrota(T, N); }, soloVentana ? 0 : 900);
 }
 // la ventana de «te ha ganado» del duelo; también a donde vuelve el NO de confirmar deshacer con perlas (tarea 438)
 function ppNimVentanaDerrota(T, N) {
+  if (T.d.guiado) { PP_PRIMER_JEFE.derrota(T); return; }
   const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(ppSlimeDe(N.rival).nombre) })}</h2><p class="pp-sub">${ppInfinitas() ? `${tr('Te ha tocado la última burbuja.')} ${PP_INFINITAS.frase()}` : `${tr('Te ha tocado la última burbuja.')} ${ppQuedanTexto()}`}</p>`);
   // como el +5 movimientos de Candy Crush: deshacer tu última jugada y recuperar el corazón
   const n = ppTengo('deshacer'), b = ppBoton('', 'pp-btn', () => ppConfirmaAyuda('deshacer', ppEsc(tr('DESHACER Y SEGUIR')), () => ppNimDeshacer(true), () => { if (PP_P && PP_P.T === T && N.fin === 'pierde') ppNimVentanaDerrota(T, N); else ppCierra(); },
@@ -3369,7 +3379,8 @@ function ppDcSegmento(n, a, b, diagonal = false) {
 function ppDcArrastraEmpieza(T, i) {
   const N = T.nim;
   if (!(N.dm ? N.motor.encamino(T.up, [i]) : N.motor.legal(T.up, [i]))) return;   // con manía basta con que empiece una jugada (mínimo 2)
-  N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(true); ppLolaToque(); play('select');
+  N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(!T.d.practica); play('select');
+  if (!T.d.practica && !T.jefeGuia) ppLolaToque();   // en la práctica y el jefe tutorial, la frase se quita al soltar una jugada que vale
 }
 // el dedo pasa por la celda i: el tramo va de la primera a esta si es legal (si no, se queda como estaba)
 function ppDcArrastra(T, i) {
@@ -3383,12 +3394,19 @@ function ppDcSuelta(T) {
   N.arrastre = null;
   if (N.turno !== 'yo' || N.fin) return;
   if (PP_DM.activo(N)) { PP_DM.juegaYo(T, a.celdas); return; }   // con manía: el motor la mira, la aplica y dice qué pasa (js/comun/nim/duelo-manias-juego.js)
-  if (!N.motor.legal(T.up, a.celdas)) return;
+  if (!N.motor.legal(T.up, a.celdas) || !ppDcVale(T, a.celdas)) return;
   if (N.antes === null || N.antes === undefined) N.antes = N.motor.gana(T.up);   // la de la primera jugada del turno (con Turbo no se recalcula; ppNimListo la borra al pasar el turno)
   for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
   ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
   ppNimListo();
+}
+// ¿vale soltar estas? En una práctica guiada, solo las de la manita; en el jefe tutorial, lo que diga primer-jefe.js. Si no, no gasta nada
+function ppDcVale(T, celdas) {
+  if (!T.d.practica) return PP_PRIMER_JEFE.suelta(T, celdas);
+  if (PP_PRACTICA.vale(T, celdas)) return true;
+  ppFlota(tr(PP_PRIMER_JEFE_R.AVISO), null, 'medio', '#ff6ec7');
+  return false;
 }
 // el gesto se ha cancelado: el tramo a medias se descarta sin reventar nada
 function ppDcCancela(T) { T.nim.arrastre = null; }
@@ -3452,8 +3470,82 @@ function ppDcPista(T) {
   if (!celdas.length) ppDcLolaMarca(N, [], tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'));
   else if (N.esta.length) ppDcLolaMarca(N, celdas, tr('Lola: «Haz pop en estas también»'));
   else ppDcMarcaGanadora(T);
+  PP_PRACTICA.pulsado(T);   // en la práctica de la pista, al siguiente paso
   ppBarraAyudas();
 }
+
+;
+// Fans of Pop · EL PRIMER JEFE ES EL TUTORIAL DEL DUELO, en el juego (aplicación; tarea 1046 del tablero). Las reglas, en
+// js/comun/nim/primer-jefe-reglas.js. El nivel guiado es el jefe de verdad (tablero, rival, premio y estrellas), marcado con d.guiado al entrar:
+// así dura hasta que se sale de él aunque al ganarlo ya tenga récord. Con d.guiado no actúa ningún compañero, no hay ayudas y perder o salir
+// no cuesta corazón ni racha. La manita, las frases y el bloqueo del primer intento (SAVE.tuto.jefeGuiado) se apagan con los consejos.
+// · es(d) · marca(d) · empieza(T) · tutoriales(T) · turno(T) · suelta(T, celdas) · pinta(c, T, g, t) · mano(c, g, celdas, t) · derrota(T)
+'use strict';
+const PP_PRIMER_JEFE = (() => {
+  const R = PP_PRIMER_JEFE_R;
+  const es = d => !!d && (d.guiado || R.esGuiado(d, SAVE.mejor));
+  const marca = d => (es(d) ? Object.assign({}, d, { guiado: true }) : d);
+  function empieza(T) { if (T.d.guiado) T.jefeGuia = { primero: !SAVE.tuto.jefeGuiado, dicho: 0, clave: '', celdas: null }; }
+  // el número de tu turno: una foto por cada turno tuyo (js/comun/tienda/potenciadores.js, ppNimFoto)
+  const numero = T => (T.nim.fotos || []).length;
+  // ¿se guía este turno? Con los consejos apagados, nunca
+  const activa = T => !!T.jefeGuia && !SAVE.sinConsejos && !!T.nim && !T.nim.fin && T.nim.turno === 'yo' && R.guiaEn(numero(T));
+  function celdas(T) {
+    const G = T.jefeGuia, clave = T.up.join('');
+    if (G.clave !== clave) { G.clave = clave; G.celdas = R.jugada(T.nim.motor, T.up); }
+    return G.celdas;
+  }
+  // la frase de este turno: se queda hasta que sueltas tu jugada (toque), y la barra de estrellas espera con ella
+  function turno(T) {
+    const G = T.jefeGuia;
+    if (!G || SAVE.sinConsejos || T.nim.fin || T.nim.turno !== 'yo') return;
+    const hechos = numero(T), n = R.guiaEn(hechos) && !celdas(T) ? R.TURNOS + 1 : hechos;   // sin jugada que gane no hay burbujas marcadas: la frase de jugar solo
+    const t = R.frase(n);
+    if (!t || G.dicho >= n) return;
+    G.dicho = n;
+    PP_LOLA.cola.push({ t: tr(t), ya: true, toque: true });
+    if (!PP_LOLA.actual && !ppCortActiva()) ppLolaSiguiente();
+  }
+  // en lugar de los consejos de siempre del nivel: su regla y el de «jefe» quedan sabidos; la barra y las ayudas esperan al jefe siguiente
+  function tutoriales(T) {
+    if (SAVE.sinConsejos) { ppTutorial('dueloTramo'); ppTutorial('jefe'); return; }   // apuntados como páginas nuevas de la agenda
+    SAVE.tuto.dueloTramo = SAVE.tuto.jefe = true; ppGuarda();
+    turno(T);
+  }
+  // al soltar el dedo: false si no vale (primer intento y no es la enseñada): no gasta nada
+  function suelta(T, elegidas) {
+    if (!T.jefeGuia) return true;
+    if (activa(T)) {
+      if (!R.vale(celdas(T), elegidas, T.jefeGuia.primero)) { ppFlota(tr(R.AVISO), null, 'medio', '#ff6ec7'); return false; }
+      if (!SAVE.tuto.jefeGuiado) { SAVE.tuto.jefeGuiado = true; ppGuarda(); }
+    }
+    ppLolaToque();
+    return true;
+  }
+  // la manita que desliza de la primera a la última burbuja, en bucle; con una sola, la toca
+  function mano(c, g, lista, t) {
+    if (lista.length === 1) { const [x, y] = ppCentro(g, lista[0]); ppMano(c, x, y, t); return; }
+    const [x, y] = R.punto(lista.map(i => ppCentro(g, i)), t);
+    ppMano(c, x, y, 0);   // sin el vaivén de arriba abajo: se desliza
+  }
+  // las burbujas de la jugada, con aros como los de la pista de Lola, y la manita encima (lo llama ppPintaTablero)
+  function pinta(c, T, g, t) {
+    if (!activa(T) || ppCortActiva()) return;
+    const lista = celdas(T); if (!lista) return;
+    c.save(); c.lineWidth = 6; c.strokeStyle = '#3a8ee6'; c.globalAlpha = 0.55 + Math.sin(t * 7) * 0.35;
+    for (const i of lista) { const [x, y] = ppCentro(g, i); c.beginPath(); c.arc(x, y, g.celda * (0.46 + Math.sin(t * 7) * 0.03), 0, Math.PI * 2); c.stroke(); }
+    c.restore();
+    if (!T.nim.arrastre) mano(c, g, lista, t);   // con el dedo puesto, se aparta
+  }
+  // perdido el guiado: se dice que no cuesta nada y se repite, sin vender Deshacer (lo llama ppNimVentanaDerrota)
+  function derrota(T) {
+    const t = ppAbre(`<h2>${tr('¡{n} te ha ganado!', { n: tr(ppSlimeDe(T.nim.rival).nombre) })}</h2><p class="pp-sub">${tr('Te ha tocado la última burbuja.')} ${tr('Aquí no pierdes corazones.')}</p>`);
+    t.appendChild(ppBoton(tr('¡OTRA VEZ!'), 'pp-btn', ppOtraVez));
+    ppBotonSaltarJefe(t, T.d);
+    t.appendChild(ppBoton(tr('Al camino'), 'pp-btn2 pp-azul', ppAlCamino));
+  }
+  return Object.freeze({ es, marca, empieza, tutoriales, turno, suelta, mano, pinta, derrota });
+})();
 
 ;
 // Fans of Pop · DUELOS NUEVOS (dibujo; tarea 486, ADR 266): la línea en juego (fila, columna o tramo que llevas, la cruz de la primera
@@ -6804,7 +6896,7 @@ const PP_TABLERO_VIDA = (() => {
   function empieza(T) {
     Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false, veces: 0, manitas: 0 });
     if (!enNivel(T)) return;
-    const id = (PP_RESCATES[T.d.mundo] || [])[0];
+    const id = (PP_RESCATES[T.d.mundo] || [])[0] || (T.d.mundo === 0 ? PP_LLEGADA.IDS[0] : null);   // en el Jardín, el primero que llega
     if (id && ppCole().tiene[id]) est.comp = id;
     PP_ASOMA.empieza(est.comp);   // el que se asoma grande, si ya están sus dibujos de Yoshi (js/comun/dibujo/companero-asoma.js, tarea 764)
     ppTutorial('cositas');

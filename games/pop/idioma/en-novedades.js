@@ -1,6 +1,10 @@
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.22
+  "<b>UN COMIENZO MÁS TRANQUILO</b>: en Fácil solo hay duelos con los jefes, y Lola te guía en el primero.": "<b>A CALMER START</b>: in Easy, only bosses are duels, and Lola guides you through the first.",
+  "<b>TU EQUIPO</b>: gana al jefe del Jardín y llegan El Becario, CrazyBunny y el Cofre.": "<b>YOUR TEAM</b>: beat the Garden boss and The Intern, CrazyBunny and the Chest arrive.",
+  "Microblizz ha dejado un solo jefe por mundo y Phony ha preguntado si se puede hacer lo mismo en la oficina.": "Microblizz left just one boss per world, and Phony asked if the office could do the same.",
   // 0.6.21
   "<b>LA PORTADA, TAMBIÉN A LO ANCHO</b>: en el ordenador y en la tableta tumbada, la portada ya llena la pantalla, con el menú a un lado y el pop-it grande para trastear.": "<b>THE TITLE SCREEN GOES WIDE TOO</b>: on a computer or a tablet held sideways, the title screen now fills the screen, with the menu on one side and a big pop-it to play with.",
   "Microblizz ha estirado la portada y Phony ha pedido que le estiren también el fin de semana.": "Microblizz stretched the title screen, and Phony asked them to stretch the weekend too.",

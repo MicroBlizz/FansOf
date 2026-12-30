@@ -22,6 +22,7 @@ AJUSTES.reglas = FT.congela({
   combo: { paso: 8, maximo: 5 },   // cada 8 aciertos el multiplicador sube uno, hasta x5; y el pez hace una pirueta
   pillar: { combo: 24, desde: 13.4, margen: 0.045 },   // solo se le corta con 24 de combo, al final de una frase y clavándolo
   premio: { bien: 0.7, fallo: 0.25, notas: [0.35, 0.6, 0.85], abre: 2 },   // lo que vale un Bien, lo que resta un fallo, la nota de cada jamón y cuántos abren el siguiente nivel
+  espejo: { salta: 1, pronto: 0.45, avisa: 0.35, alcance: 1.25 },   // barra en espejo, en segundos: cuánto antes salta la comida, desde cuándo un tajo es «Pronto» y desde cuándo un toque es «¡Desliza!»; y lo generoso del tajo
   practica: { toques: 3, cortes: 2 },
   zapateado: { en: 8, dura: 8, entre: 0.08 },   // en qué pulso de su frase empieza, cuánto dura y los segundos mínimos entre dos golpes que cuentan
 });

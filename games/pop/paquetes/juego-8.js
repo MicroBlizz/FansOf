@@ -1397,7 +1397,7 @@ const PP_AGENDA_DATOS = (() => {
     cap('jugar', 'Cómo se juega', 'pg-corazon', '#ffe36e', [
       p('w1n1', 'Hacer pop', 'i-mano'), p('w1n2', 'Caen las de al lado', 'i-burbujas'), p('w1n3', 'Tus toques', 'i-toques3'),
       p('combos', 'Combos', 'i-estrella', ['combo']), p('ayudas', 'Ayudas', 'i-martillo'), p('monedas', 'Monedas', 'i-moneda'),
-      p('racha', 'Racha', 'i-racha'), p('dificil', 'Niveles difíciles', 'i-bomba'), p('jefe', 'Nivel jefe', 'sl-ceo'),
+      p('racha', 'Racha', 'i-racha'), p('jefe', 'Nivel jefe', 'sl-ceo'),
       p('cositas', 'Cositas que hacen pop', 'i-moneda'), p('dorado', 'El nivel dorado', 'i-moneda'), p('zoom', 'Tableros grandes: zoom', 'i-mano'),
     ]),
     cap('burbujas', 'Burbujas raras', 'i-cereza', '#ff9cc8', [
@@ -1459,7 +1459,7 @@ const PP_AGENDA_DATOS = (() => {
     ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
-      p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),
+      p('llegada', 'Llega tu equipo', 'sl-bunny'), p('llegadaEquipo', 'Mi equipo', 'bi-companeros'), p('equipoToca', 'Tu equipo', 'bi-companeros'), p('equipoLleno', 'Equipo lleno', 'sl-panda'), p('companeroAnima', 'Tu compañero te da pistas', 'sl-becario'),
     ]),
     cap('jefes', 'Jefes y manías', 'sl-ceo', '#a6d0ff', [
       p('nimNivel', 'Duelo por turnos', 'bi-duelo', ['duelo']), p('trucoNim', 'Un truco para el duelo', 'i-pista'),
@@ -1516,7 +1516,6 @@ const PP_AGENDA_PISTAS = Object.freeze({
   ayudas: 'Llega al nivel 4 y mira abajo.',
   monedas: 'Gana un nivel nuevo y juega otro.',
   racha: 'Gana un nivel que aún no hayas pasado.',
-  dificil: 'Cada 5 niveles hay uno más duro. ¡Llega a uno!',
   jefe: 'Llega al último nivel de un mundo.',
   // Burbujas raras: el nivel 1 de cada mundo
   w2n1: 'Llega a la Pastelería.',
@@ -1588,20 +1587,22 @@ const PP_AGENDA_PISTAS = Object.freeze({
   r3_filasverdes: 'Burbuja arcoíris de noche en la Biblioteca Mágica.',
   r3_calorfrio: 'Burbuja arcoíris de noche en el Castillo Píxel.',
   // Compañeros
-  amigo: 'Pasa el nivel 3 y juega con tu equipo.',
+  amigo: 'Gana al jefe del Jardín y juega con tu equipo.',
   saltosGrande: 'Juega un tablero grande con tu equipo.',
   arcoiris: 'A veces una burbuja brilla. ¡Mira bien!',
-  escondidos: 'Rescata a tu primer compañero.',
+  escondidos: 'Rescata a un compañero en un nivel.',
+  llegada: 'Gana al jefe del Jardín.',
+  llegadaEquipo: 'Toca MI EQUIPO cuando llegue tu equipo.',
   equipoToca: 'Juega un nivel con amigos en tu equipo.',
   equipoLleno: 'Rescata a uno más con el equipo lleno.',
   // Jefes y manías
   zoom: 'Llega al Prado de las Mariposas.',
-  nimNivel: 'Llega al nivel 5. ¡Hay un duelo!',
-  trucoNim: 'Juega un duelo desde el nivel 15.',
-  ayudasDuelo: 'Juega un duelo desde el nivel 10.',
+  nimNivel: 'Juega el nivel 5 en Difícil. ¡Duelo!',
+  trucoNim: 'Duelo en Difícil (nivel 15) o en DUELOS.',
+  ayudasDuelo: 'Jefe del mundo 2, o duelo en Difícil.',
   dueloTramo: 'Pelea con el jefe del final de un mundo.',
   dueloCruz: 'Pelea con el jefe del Espacio.',
-  dueloBarra: 'Pelea con cualquier jefe.',
+  dueloBarra: 'Pelea con un jefe desde la Pastelería.',
   diagonal: 'Pelea con un jefe del Valle Arcoíris.',
   mania_tope3: 'Pelea con el jefe de la Playa.',
   mania_minimo2: 'Pelea con el jefe del Reino de las nubes.',
@@ -2202,7 +2203,7 @@ const PP_CARRERA_VISTA = (() => {
 // y la silueta «?» de los que faltan (la de verdad, con su pista, si es un escondido: ADR 199; marco dorado a las 5 estrellas). Tocar una carta abre su ficha: subir una estrella, comprarlo si es de la tienda o cómo se consigue.
 // Las reglas son las de js/comun/coleccion/coleccion.js; lo que hay que enseñar sale de js/comun/coleccion/companeros-vista.js. Aquí solo se pinta y se pregunta.
 'use strict';
-const PP_ALB = { tab: 'album', modo: 'N', aviso: '', vigia: null };   // vigia: el que mira qué dorados se ven (ppAlbBrilloVisible)
+const PP_ALB = { tab: 'album', modo: 'N', aviso: '', vigia: null, alCerrar: null };   // vigia: el que mira qué dorados se ven (ppAlbBrilloVisible); alCerrar: ppAlbTrasCerrar
 const PP_ALB_MODOS = Object.freeze({ N: 'Niveles', P: 'Pesadilla', D: 'Duelos' });
 const PP_ALB_ERRORES = Object.freeze({
   lleno: 'Equipo lleno: quita uno o abre otra casilla.', monedas: 'Te faltan monedas', sin_repetido: 'Te faltan repetidos para subirle una estrella.',
@@ -2320,6 +2321,8 @@ function ppAlbRecoge(pid) {
   ppVentanaCompaneros();
 }
 /* ---------- la ventana ---------- */
+// lo que quedó esperando a que se cierre (`PP_ALB.alCerrar`: tras la llegada del equipo, lo demás del camino); una sola vez
+function ppAlbTrasCerrar() { const f = PP_ALB.alCerrar; PP_ALB.alCerrar = null; if (f) f(); }
 function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
   if (tab || !ppAlbAbierta()) PP_EXC_V.regalo = null;   // el «Te ha traído» de la excursión aguanta los repintados
@@ -2330,7 +2333,7 @@ function ppVentanaCompaneros(tab) {
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
   ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena, casita: ppCasitaLlena })[PP_ALB.tab](t);
   ppAlbBrilloVisible(t);
-  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
+  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); ppAlbTrasCerrar(); }, { tema: 'companeros' });
   t.scrollTop = antes;
   ppTrajeAvisa();
 }
@@ -2467,6 +2470,7 @@ function ppEqLista(e, m) {
   return caja;
 }
 function ppEquipoLlena(t) {
+  if (!ppPrimerosVe('equipo')) { t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Tu equipo se abre al ganar al jefe del Jardín.'))); return; }
   const e = ppCole(), m = PP_ALB.modo, p = PP_COMP.PRECIOS.casillas[m], lista = PP_COMP_VISTA.casillas(e, m);
   t.appendChild(ppEqModos());
   t.appendChild(ppPfEl('p', 'pp-cm-explica', tr(PP_EQ_EXPLICA[m], { s: p.serie, t: p.tope })));

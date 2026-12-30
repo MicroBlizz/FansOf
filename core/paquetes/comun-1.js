@@ -605,8 +605,8 @@ function play(name, ...a) {
    MUSIC (synthesised, no files): menu, one theme per faction, boss, last-minute rush, win / lose jingles
    Las canciones están en core/js/serie/canciones.js; aquí está el motor que las toca.
    ========================================================= */
-const M = { name: null, trk: null, out: null, bus: null, lp: null, step: 0, bar: 0, next: 0, tm: 1, tmT: 1, want: undefined, duck: false, timer: null, shepard: false, shx: 0 };
-function applyVolume() { if (master) master.gain.value = volGeneral(); if (M.bus) M.bus.gain.value = volMusica(); }
+const M = { name: null, trk: null, out: null, bus: null, lp: null, step: 0, bar: 0, next: 0, tm: 1, tmT: 1, want: undefined, duck: false, timer: null, shepard: false, shx: 0, callado: false };   // callado: a 0 un momento (nota-voz.js, al grabar)
+function applyVolume() { if (master) master.gain.value = M.callado ? 0 : volGeneral(); if (M.bus) M.bus.gain.value = volMusica(); }
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
 function degMidi(T, d) { const n = T.sc.length, o = Math.floor(d / n); return T.tonic + T.sc[d - o * n] + 12 * o; }
 function musicInit() {

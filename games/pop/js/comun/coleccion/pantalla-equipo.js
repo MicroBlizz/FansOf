@@ -47,6 +47,7 @@ function ppEqLista(e, m) {
   return caja;
 }
 function ppEquipoLlena(t) {
+  if (!ppPrimerosVe('equipo')) { t.appendChild(ppPfEl('p', 'pp-cm-explica', tr('Tu equipo se abre al ganar al jefe del Jardín.'))); return; }
   const e = ppCole(), m = PP_ALB.modo, p = PP_COMP.PRECIOS.casillas[m], lista = PP_COMP_VISTA.casillas(e, m);
   t.appendChild(ppEqModos());
   t.appendChild(ppPfEl('p', 'pp-cm-explica', tr(PP_EQ_EXPLICA[m], { s: p.serie, t: p.tope })));

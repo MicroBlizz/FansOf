@@ -1,18 +1,15 @@
-// Fans Of Tapas · adaptador · RECORTAR: las herramientas de papel: `recorta` dibuja algo en un lienzo de 260x260 con el centro en 0,0 y le pone
+// Fans Of Tapas · adaptador · RECORTAR: las herramientas de papel: `recorta` dibuja algo en un lienzo de 260x260 con el centro en 0,0 (`K` veces más fino) y le pone
 // borde blanco y sombra; `P` pinta un trazo y `O` un óvalo.
 'use strict';
 FT.papel = (() => {
-  const T = 260,
-    lienzo = () => {
-      const c = document.createElement('canvas');
-      c.width = c.height = T;
-      return c;
-    };
+  const LADO = 260;
   // Dibuja la figura, le pone borde blanco de papel recortado y una sombra
-  function recorta(f) {
+  function recorta(f, K = 1) {
+    const T = LADO * K, lienzo = () => Object.assign(document.createElement('canvas'), { width: T, height: T });
     const a = lienzo(),
       g = a.getContext('2d');
     g.translate(T / 2, T / 2);
+    g.scale(K, K);
     g.lineJoin = g.lineCap = 'round';
     f(g);
     const s = lienzo(),
@@ -27,12 +24,12 @@ FT.papel = (() => {
       b = borde.getContext('2d');
     for (let i = 0; i < 28; i++) {
       const r = (i * Math.PI) / 14;
-      b.drawImage(s, Math.cos(r) * 8, Math.sin(r) * 8);
+      b.drawImage(s, Math.cos(r) * 8 * K, Math.sin(r) * 8 * K);
     }
     k.shadowColor = 'rgba(50,20,5,.45)';
-    k.shadowBlur = 7;
-    k.shadowOffsetX = 3;
-    k.shadowOffsetY = 5;
+    k.shadowBlur = 7 * K;
+    k.shadowOffsetX = 3 * K;
+    k.shadowOffsetY = 5 * K;
     k.drawImage(borde, 0, 0);
     k.shadowColor = 'transparent';
     k.drawImage(a, 0, 0);

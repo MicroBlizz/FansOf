@@ -15,17 +15,25 @@ FT.creaVuelo = (sc, ingredientes) => {
     lista.filter(o => o.m.position.y < -6).forEach(tira);
     return quedan;
   }
+  const pon = o => { enteras.push(o); sc.add(o.m); };
   return {
     get enteras() { return enteras; },
     tapas: ingredientes.menu.length,
     // con `reparto` (FT.repartoDe) sale lo mismo en todos los móviles; sin él, al azar
-    lanza(alCentro, reparto = null) {
+    // borde: a qué lado (-1 o 1) se aparta, para que no se cruce con las que van a compás
+    lanza(alCentro, reparto = null, borde = 0) {
       if (!reparto && !bolsa.length) bolsa = ingredientes.menu.map(t => [Math.random(), t]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
       const dado = reparto ? reparto.dado : Math.random, suyo = () => dado() - 0.5;
       const t = !reparto ? bolsa.pop() : reparto.guindilla ? ingredientes.guindilla : ingredientes.menu[reparto.indice];
-      const m = ingredientes.monta(t), x = alCentro ? 0 : suyo() * 8, g = 2 * (5.4 + dado() * 1.4);   // sube esa altura en un segundo
-      m.position.set(x, -5.4, 2.3); m.rotation.set(suyo() * 1.4, suyo() * 1.2, dado() * 6); sc.add(m);
-      enteras.push({ m, t, vx: alCentro ? 0 : -x * 0.12 + suyo(), vy: g, g, w: [suyo() * 2.6, suyo() * 2, suyo() * 4], r: t.r });
+      const m = ingredientes.monta(t), x = alCentro ? 0 : borde ? borde * 3.7 : suyo() * 8, g = 2 * (5.4 + dado() * 1.4);   // sube esa altura en un segundo
+      m.position.set(x, -5.4, 2.3); m.rotation.set(suyo() * 1.4, suyo() * 1.2, dado() * 6);
+      pon({ m, t, vx: alCentro || borde ? 0 : -x * 0.12 + suyo(), vy: g, g, w: [suyo() * 2.6, suyo() * 2, suyo() * 4], r: t.r });
+    },
+    // la comida de una marca de cortar: llega a su sitio (x, alto) justo en su pulso, según el reloj de la canción
+    lanzaMarca(bola, { indice, dado }, { x, alto }) {
+      const t = ingredientes.menu[indice], m = ingredientes.monta(t), suyo = () => dado() - 0.5;
+      m.position.set(x, -5.4, 2.3); m.rotation.set(suyo(), suyo(), dado() * 6);
+      pon({ m, t, bola, x, alto, vx: 0, vy: 0, g: 2 * (alto + 5.4), w: [suyo() * 2.6, suyo() * 2, suyo() * 4], r: t.r });
     },
     // la parte por la línea del dedo (dx, dy en la mesa)
     corta(o, dx, dy) {
@@ -37,7 +45,11 @@ FT.creaVuelo = (sc, ingredientes) => {
         trozos.push({ m, vx: o.vx + n.x * 2.4 * s, vy: Math.max(1, o.vy * 0.4) + n.y * 2.4 * s, g: 11, w: [2 * s + Math.random() * 2, 3 * s, 2.5 * s] });
       });
     },
-    paso(dt) { enteras = cae(enteras, dt); trozos = cae(trozos, dt); },
+    // desde(bola): segundos que han pasado de su pulso (negativo, los que faltan)
+    paso(dt, desde = null) {
+      if (desde) for (const o of enteras) if (o.bola) { const s = desde(o.bola); o.vy = -o.g * (s - dt); o.m.position.y = o.alto - (o.g * (s - dt) ** 2) / 2 + (o.g * dt * dt) / 2; }
+      enteras = cae(enteras, dt); trozos = cae(trozos, dt);
+    },
     limpia() { enteras.concat(trozos).forEach(tira); enteras = []; trozos = []; },
   };
 };

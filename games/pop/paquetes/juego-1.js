@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 42 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 43 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -343,6 +343,7 @@ const PP_NUEVA = () => ({ v: 1, record: 0, victorias: 0, partidas: 0, vistos: {}
   historiaFin: false,   // el final de la Torre del CEO ya contado, de antes de los pisos por región: solo la región 1 (tarea 514)
   historiaFines: [],    // los finales de la Torre ya contados, por número de región (js/comun/mundos/historia-juego.js, tarea 619)
   misticos: null,    // la carga de los místicos y el mítico entre niveles (tarea 835, js/comun/misticos/misticos.js): { carga: { id: victorias } }
+  llegada: null,     // los compañeros del jefe del Jardín aún sin enseñar (js/comun/coleccion/llegada-juego.js, tarea 1046)
   cole: null,        // la colección de compañeros (tarea #142, js/comun/coleccion/coleccion-juego.js), creada la primera vez
   pops: null,        // la biblioteca de pops (tarea 708, js/comun/pops/pops-juego.js): { tiene, brillo, reventados, puesta, cofres, vistos }; null = aún sin abrir
   amigosLola: '' });   // el último día (AAAA-MM-DD de España) en que se abrió el regalo de Lola de la pestaña Amigos (tarea #145, js/comun/amigos/pantalla-amigos.js)
@@ -878,13 +879,13 @@ const PP_COMP = (() => {
   });
   // la ficha de cada uno: rareza (c, r, e, l), página, habilidad y cómo se consigue (`via`)
   const i = (rar, pag, hab, via) => f({ rar, pag, hab, via: f(via) });
-  const RESC = { t: 'rescate' };
+  const RESC = { t: 'rescate' }, JARDIN = { t: 'jardin' };   // jardin: llegan al ganar al jefe del Jardín (llegada-reglas.js)
   const ESC = { t: 'escondido' };   // salen en la burbuja brillante de su mundo y momento (js/comun/coleccion/escondidos.js, ADR 199, tarea #294)
   const INFO = f({
     lola: i('c', 'siempre', 'chivato', { t: 'serie' }),
-    becario: i('c', 'siempre', 'horas', RESC),
-    bunny: i('r', 'siempre', 'saltito', RESC),
-    cofre: i('r', 'siempre', 'gordo', RESC),
+    becario: i('c', 'siempre', 'horas', JARDIN),
+    bunny: i('r', 'siempre', 'saltito', JARDIN),
+    cofre: i('r', 'siempre', 'gordo', JARDIN),
     ceo: i('e', 'siempre', 'lluvia', RESC),
     copito: i('c', 'siempre', 'hielo', RESC),
     medusa: i('c', 'siempre', 'concha', RESC),
@@ -1808,6 +1809,27 @@ const PP_COLE = (() => {
 })();
 
 ;
+// Fans of Pop · LA LLEGADA DEL EQUIPO (dominio; tarea 1046): los compañeros empiezan en el mundo 2. En el Jardín no hay amigos atrapados: al
+// ganar o saltar a su jefe llegan los que falten de estos tres, y los dos que ayudan en Niveles entran en el equipo si hay sitio. Sin SAVE,
+// reloj, azar ni DOM: usa las reglas de la colección (coleccion.js). La pantalla y la partida, en llegada-juego.js.
+'use strict';
+const PP_LLEGADA = (() => {
+  const IDS = Object.freeze(['becario', 'bunny', 'cofre']), EQUIPO = Object.freeze(['becario', 'bunny']);
+  // { estado: la colección con los que faltaban, llegan: sus ids }; quien ya tenía uno lo conserva, sin copia
+  function entrega(cole) {
+    let estado = cole;
+    const llegan = IDS.filter(id => !cole.tiene[id]);
+    for (const id of llegan) {
+      estado = PP_COLE.gana(estado, id).estado;
+      const puesto = EQUIPO.includes(id) ? PP_COLE.pon(estado, 'N', id) : null;
+      if (puesto && puesto.ok) estado = puesto.estado;
+    }
+    return Object.freeze({ estado, llegan: Object.freeze(llegan) });
+  }
+  return Object.freeze({ IDS, EQUIPO, entrega });
+})();
+
+;
 // Fans of Pop · COLECCIÓN EN EL JUEGO (aplicación; tarea #142, ADR 157): une las reglas de js/comun/coleccion/coleccion.js con la partida guardada
 // (SAVE.cole). La colección vive en SAVE (no se pierde al empezar de nuevo el camino) y cada modo tiene su
 // equipo. La primera vez que se abre, lo de antes (amigos vistos, equipo del camino y huecos comprados) pasa a la colección.
@@ -1830,7 +1852,7 @@ const ppHabDe = id => {
   const clave = PP_COMP.INFO[id].hab, h = PP_COMP.HAB[clave];
   return PP_DIFICIL.habilidad(clave, h);
 };
-// el modo en el que se juega un nivel: Pesadilla (d.lo), Duelos (d.nim: difíciles y jefes con duelo) o Niveles
+// el modo en el que se juega un nivel: Pesadilla (d.lo), Duelos (d.nim: jefes y, en difícil, niveles difíciles) o Niveles
 const ppModoDeNivel = d => (d && d.lo ? 'P' : d && d.nim ? 'D' : 'N');
 // el equipo que ayuda en un modo
 function ppEquipoDe(modo) {
@@ -1862,8 +1884,8 @@ function ppColeGana(id, rescate = false) {
 // uno nuevo: se apunta como visto (el perfil lo da de personaje) y entra solo en su equipo si hay sitio (como el rescate de antes)
 function ppColeMete(e, id) {
   SAVE.vistos[id] = true;
-  const puesto = PP_COLE.pon(e, PP_COLE.modoDe(id), id);
-  return puesto.ok ? puesto.estado : e;
+  const puesto = ppPrimerosVe('equipo') ? PP_COLE.pon(e, PP_COLE.modoDe(id), id) : null;   // con el equipo cerrado, solo al álbum
+  return puesto && puesto.ok ? puesto.estado : e;
 }
 
 ;
@@ -2227,7 +2249,7 @@ const PP_ESC = (() => {
   const C = PP_COMP;
   // la pista de cada escondido: índice de su mundo en PP_MUNDOS (datos en js/regiones/) y momento. Un sitio (mundo + momento) solo lo ocupa uno.
   const DONDE = Object.freeze({
-    ardilla: Object.freeze({ mundo: 0, momento: 'dia' }),
+    ardilla: Object.freeze({ mundo: 1, momento: 'dia' }),
     pinguino: Object.freeze({ mundo: 2, momento: 'dia' }),
     osito: Object.freeze({ mundo: 2, momento: 'noche' }),
     cangrejo: Object.freeze({ mundo: 3, momento: 'dia' }),
@@ -2240,6 +2262,10 @@ const PP_ESC = (() => {
     // y los 10 de la región 3 (mundos 21 a 30), como la región (js/comun/coleccion/companeros-region3.js)
     ...(C.R3.length ? PP_COMP_R3.DONDE : {}),
   });
+  // dónde empieza la burbuja brillante, de día y de noche: el nivel `l` del mundo `mundo` (la Pastelería, 5). Antes no sale, para que lo nuevo entre despacio
+  const DESDE = Object.freeze({ mundo: 1, l: 5 });
+  // ¿el nivel { mundo, l } ya la alcanza? Los mundos de después, enteros
+  const alcanza = d => d.mundo > DESDE.mundo || (d.mundo === DESDE.mundo && d.l >= DESDE.l);
   const CONSTANTES = Object.freeze({ frecuencia: 1 / 10, garantia: 15, rareza: Object.freeze({ c: 60, r: 28, e: 10, l: 2 }) });
   const ORDEN = Object.freeze(['c', 'r', 'e', 'l']);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -2306,7 +2332,7 @@ const PP_ESC = (() => {
     const [a, b] = DUELO.largo;
     return Object.freeze(Array.from({ length: DUELO.filas }, () => a + Math.min(b - a, Math.floor(azar() * (b - a + 1)))));
   }
-  return Object.freeze({ DONDE, CONSTANTES, DUELO, sale, rareza, elige, pista, esEscondido, ids, primera, progreso, falloDuelo, filasDuelo });
+  return Object.freeze({ DONDE, DESDE, alcanza, CONSTANTES, DUELO, sale, rareza, elige, pista, esEscondido, ids, primera, progreso, falloDuelo, filasDuelo });
 })();
 
 ;
@@ -2558,6 +2584,7 @@ const PP_COMP_VISTA = (() => {
   // (sus nombres se traducen aparte, al pegarlos)
   const VIAS = Object.freeze({
     serie: () => ({ texto: 'De serie' }),
+    jardin: () => ({ texto: 'Llega al ganar al jefe del Jardín' }),
     rescate: (v, id) => { const r = rescateDe(id); return r ? { texto: 'Rescate: {m}, nivel {n}', datos: r } : { texto: 'Rescate en un nivel (solo la primera vez)' }; },
     cofre: () => ({ texto: 'Cofre de estrellas' }),
     pase: () => ({ texto: 'Pase de Pop' }),
@@ -2586,7 +2613,7 @@ const PP_COMP_VISTA = (() => {
   // mundo, y `datos.n`, el nivel; PP_RESCATES de js/comun/partida/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
   const ETIQUETAS = Object.freeze({
     serie: ['otro', 'De serie'], cofre: ['otro', 'Cofre'], pase: ['pago', 'Pase'], paseP: ['pago', 'Pase'], feria: ['otro', 'Finde'],
-    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], evento: ['otro', 'Evento'], jefe: ['nivel', 'Jefe'],
+    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], evento: ['otro', 'Evento'], jefe: ['nivel', 'Jefe'], jardin: ['nivel', 'Jefe Jardín'],
   });
   function rescateDe(id) {
     for (let m = 0; m < PP_RESCATES.length; m++) {

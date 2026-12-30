@@ -43,7 +43,7 @@ IDIOMA.add({
   "Hora real": "Real time",
   "Borrar la feria": "Delete the fair",
   "Ya tienes todos los escondidos": "You already have all the hidden ones",
-  "En el próximo nivel normal (no tutorial ni duelo) sale": "In the next normal level (not a tutorial or duel) comes out",
+  "En el próximo nivel normal desde {m} {n} (no tutorial ni duelo) sale": "In the next normal level from {m} {n} on (not a tutorial or duel) comes out",
   "perlas": "pearls",
   "de prueba (solo en este navegador)": "test ones (only in this browser)",
   "de verdad (servidor)": "real ones (server)",

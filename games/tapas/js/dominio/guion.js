@@ -2,7 +2,8 @@
 // tapa…), cuánto dura y de qué trozos de grabación se compone. Puro: el mismo pulso da siempre lo mismo.
 'use strict';
 // Lleva dobles y triples a compás (`rafagas` del nivel) y dos zapateados sin bolas ni tapas.
-FT.creaGuion = (R, nivel) => {
+// `espejo`: las reglas de la barra en espejo, con marcas de golpe y marcas de cortar (dominio/marcas.js).
+FT.creaGuion = (R, nivel, espejo = false) => {
   const trozos = nivel.trozos.map(t => FT.TROZOS[t]), ultima = trozos.length - 1;
   const cierre = R.entrada + trozos.length * R.frase, final = cierre + R.cierre;   // el cierre son los acordes de después del último trozo
   const parte = b => Math.floor((b - R.entrada) / R.frase);
@@ -29,7 +30,8 @@ FT.creaGuion = (R, nivel) => {
   function bola(b) {
     const q = b + R.vista + 1;
     if (q < 8 || q > final - 2) return null;
-    return nivel.patrones[trozo(q).fuerza].includes(q % 8) ? q : null;
+    const t = trozo(q), patron = nivel.patrones[t.fuerza];
+    return (espejo ? FT.patronEspejo(patron, t) : patron).includes(q % 8) ? q : null;
   }
   function saltaTapa(b) {
     if (b < 13 || b >= final - 8 || enRedoble(b, 4, 0)) return false;
@@ -57,8 +59,9 @@ FT.creaGuion = (R, nivel) => {
   const todas = new Set();
   for (let b = 0; b < final; b++) for (const x of bolasDe(b)) todas.add(x);
   const bolas = todas.size;
+  const marcas = FT.creaMarcas({ espejo, todas, nivel, enFrase, trozo });
   return {
-    final, gracia, bolas, cortes, redobles, bolasDe,
+    final, gracia, bolas, marcas, cortes, redobles, bolasDe,
     turno: b => saltos.indexOf(b),   // la de este pulso, qué número de tapa de la canción es
     parte, enFrase, modo, bola, saltaTapa, sonidos,
     cambiaSitio: b => modo(b) === 'normal' && b % 8 === 0,

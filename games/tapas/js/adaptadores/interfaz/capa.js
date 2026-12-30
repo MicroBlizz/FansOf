@@ -1,9 +1,10 @@
 // Fans Of Tapas · adaptador · CAPA DE ENCIMA: lo que se dibuja en 2D sobre la escena: el carril de bolas, los letreros, la estela del dedo,
 // las gotas de cada tapa, el sudor del pez y la manita de la práctica.
 'use strict';
-FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónde llega la cuenta (puntos y combo), arriba a la izquierda
+FT.creaCapa = (hc, tam, R, finCuenta = () => 0, espejo = false) => {   // finCuenta: hasta dónde llega la cuenta (puntos y combo), arriba a la izquierda
   const { PI, cl, sm } = FT, LETRA = '"Oleo Script", sans-serif';
   let letreros = [], gotas = [], latido = 0;
+  const estallido = { k: 0, n: 0 };   // el del centro de la barra en espejo: k va de 1 a 0
 
   const circulo = (x, y, r) => { hc.beginPath(); hc.arc(x, y, r, 0, 7); };
   function prepara(x, y, t, alfa, k) { hc.save(); hc.globalAlpha = alfa; hc.translate(x, y); hc.scale(k, k); hc.font = `700 ${t}px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle'; }
@@ -31,6 +32,10 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónd
     }
     const derecha = barra === 'derecha';
     return { h, an, meta: [derecha ? tam.ancho - 36 : 36, (tam.alto + an) / 2 - h * 0.62], dir: [0, -1], salta: [derecha ? -1 : 1, 0] };
+  }
+  function pintaEspejo(cosas, dt, barra, estilo) {
+    estallido.k = Math.max(0, estallido.k - dt * 2.4);
+    FT.pintaEspejo(hc, estilo, FT.sitioEspejo(barra, tam, finCuenta()), { ...cosas, estallido });
   }
   // segundos: lo que dura ahora un pulso (la canción puede ir más rápida)
   // estilo: cuál de las barras ganadas (FT.pintaBarra); redoble: el zapateado en marcha, o null
@@ -77,10 +82,16 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónd
     salpica(x, y, color) {
       for (let i = 0; i < 13; i++) { const a = Math.random() * 7, s = 60 + Math.random() * 230; gotas.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, r: 2 + Math.random() * 5, c: color, t: 0 }); }
     },
-    late() { latido = 1; },
-    limpia() { letreros = []; },
+    late(n = 1) { latido = 1; estallido.k = 1; estallido.n = n; },
+    limpia() { letreros = []; estallido.k = 0; },
     borra() { hc.clearRect(0, 0, tam.ancho, tam.alto); },
-    pintaCarril,
+    pintaCarril, pintaEspejo,
+    // el aro que se cierra sobre la comida: se corta cuando la toca. falta: segundos que quedan
+    aro(x, y, r, falta, ya) {
+      if (falta < -0.1 || falta > 0.8) return;
+      hc.globalAlpha = cl((0.8 - falta) * 3); hc.lineWidth = ya ? 7 : 4; hc.strokeStyle = ya ? '#ffc62e' : '#fff';
+      circulo(x, y, r * (1 + 1.5 * Math.max(0, falta))); hc.stroke(); hc.globalAlpha = 1;
+    },
     // las llamas que avisan de que eso es la guindilla
     brasa(x, y, t) {
       for (let i = 0; i < 9; i++) {
@@ -114,7 +125,8 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónd
     pintaPractica(practica, baja = 0) {   // baja: sitio que hay que dejar arriba
       const s = practica.estado, x = tam.ancho / 2, { hechos, total } = practica.faltan;
       if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34 + baja, 24, '#fff', '#d3261c', 1);
-      pildora(s.paso ? tr('Desliza el dedo para partir la tapa') : tr('Toca al pez cuando la bola llegue al círculo'), x, 34 + baja, 22, '#fff', '#d3261c', 1);
+      const textos = espejo ? [tr('Toca cuando los cuchillos se junten en el centro'), tr('Desliza por la comida cuando las aceitunas se junten')] : [tr('Toca al pez cuando la bola llegue al círculo'), tr('Desliza el dedo para partir la tapa')];
+      pildora(textos[s.paso ? 1 : 0], x, 34 + baja, 22, '#fff', '#d3261c', 1);
       for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68 + baja, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
     },
     ensenaToque, ensenaCorte,

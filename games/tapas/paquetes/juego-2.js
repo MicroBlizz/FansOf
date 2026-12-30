@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 44 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 64 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
 // Fans Of Tapas · adaptador · TALLER: la base de la escena 3D: el pintor de three.js, la cámara, las luces y las ayudas para hacer texturas (cv), mallas (mesh) y
 // materiales (M). `rnd` es un azar con semilla fija, para que la mesa salga siempre igual.
 'use strict';
@@ -282,6 +282,48 @@ FT.creaCastanuela = ({ mesh, M }) => {
     return G;
   };
 };
+// las tres lonchas de jamón: están en los dos decorados
+FT.creaJamon = ({ cv, mesh, M, rnd }) => {
+  const jam = cv(256, 160, (g, w, h) => {
+    g.fillStyle = '#a92a2c';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = `rgba(255,214,200,${0.2 + rnd() * 0.5})`;
+      g.lineWidth = 1 + rnd() * 3;
+      const y = rnd() * h;
+      g.beginPath();
+      g.moveTo(rnd() * 80, y);
+      g.bezierCurveTo(90, y + 20, 150, y - 24, 170 + rnd() * 90, y + 8);
+      g.stroke();
+    }
+    g.fillStyle = '#f6dcc8';
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let x = 0; x <= w; x += 16) g.lineTo(x, 20 + Math.sin(x * 0.05) * 8);
+    g.lineTo(w, 0);
+    g.fill();
+  });
+  [
+    [4.35, 2.35, 0.25],
+    [5.0, 1.9, -0.35],
+    [4.9, 2.75, 0.7],
+  ].forEach(([x, y, a], i) => {
+    const g = new THREE.PlaneGeometry(1.7, 0.95, 30, 14),
+      p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const X = p.getX(k),
+        Y = p.getY(k);
+      p.setZ(k, 0.09 * Math.sin(X * 7 + i) + 0.06 * Math.sin(Y * 6 + X * 3));
+      p.setX(k, X * (1 - 0.18 * Y * Y));
+    }
+    g.computeVertexNormals();
+    const m = mesh(g, M('#fff', 0.35, 0, { map: jam, side: 2 }));
+    m.position.set(x, y, 0.18 + i * 0.08);
+    m.rotation.z = a;
+  });
+};
+// Todo el decorado se separa hacia los bordes de la tabla grande
+FT.separaDecorado = o => { o.position.x *= 1.24; o.position.y *= 1.14; };
 FT.creaDecorado = taller => {
   const { PI } = FT,
     { sc, cv, mesh, M, rnd } = taller,
@@ -329,43 +371,7 @@ FT.creaDecorado = taller => {
   oliva(-3.95, 2.45, 0.2);
   oliva(-4.4, 1.35, 0.2);
   oliva(4.75, 1.0, 0.2);
-  const jam = cv(256, 160, (g, w, h) => {
-    g.fillStyle = '#a92a2c';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) {
-      g.strokeStyle = `rgba(255,214,200,${0.2 + rnd() * 0.5})`;
-      g.lineWidth = 1 + rnd() * 3;
-      const y = rnd() * h;
-      g.beginPath();
-      g.moveTo(rnd() * 80, y);
-      g.bezierCurveTo(90, y + 20, 150, y - 24, 170 + rnd() * 90, y + 8);
-      g.stroke();
-    }
-    g.fillStyle = '#f6dcc8';
-    g.beginPath();
-    g.moveTo(0, 0);
-    for (let x = 0; x <= w; x += 16) g.lineTo(x, 20 + Math.sin(x * 0.05) * 8);
-    g.lineTo(w, 0);
-    g.fill();
-  });
-  [
-    [4.35, 2.35, 0.25],
-    [5.0, 1.9, -0.35],
-    [4.9, 2.75, 0.7],
-  ].forEach(([x, y, a], i) => {
-    const g = new THREE.PlaneGeometry(1.7, 0.95, 30, 14),
-      p = g.attributes.position;
-    for (let k = 0; k < p.count; k++) {
-      const X = p.getX(k),
-        Y = p.getY(k);
-      p.setZ(k, 0.09 * Math.sin(X * 7 + i) + 0.06 * Math.sin(Y * 6 + X * 3));
-      p.setX(k, X * (1 - 0.18 * Y * Y));
-    }
-    g.computeVertexNormals();
-    const m = mesh(g, M('#fff', 0.35, 0, { map: jam, side: 2 }));
-    m.position.set(x, y, 0.18 + i * 0.08);
-    m.rotation.z = a;
-  });
+  FT.creaJamon(taller);
   [
     [-5.2, -2.5, 0.3],
     [-5.45, -1.95, 1.2],
@@ -504,13 +510,78 @@ FT.creaDecorado = taller => {
     b.position.set(-4.75, -0.75, 0.22);
     b.rotation.set(-0.2, 0.35, -1.1);
   }
-  // Todo el decorado se separa hacia los bordes de la tabla grande y se puede cortar
   const DECO = sc.children.slice(antesDeco);
-  DECO.forEach(o => {
-    o.position.x *= 1.24;
-    o.position.y *= 1.14;
-  });
+  DECO.forEach(FT.separaDecorado);
   return DECO;
+};
+
+;
+// Fans Of Tapas · adaptador · DECORADO NUEVO (a prueba): los adornos de la mesa que ha elegido Pepins (comida/dibujos/mesa.js), en los sitios de siempre.
+// Devuelve la lista de adornos, como FT.creaDecorado: todos se pueden cortar. El jamón es el de siempre.
+'use strict';
+FT.creaDecoradoNuevo = (taller, obrador) => {
+  const { PI } = FT, { sc } = taller, D = FT.dibujosMesa, antes = sc.children.length, TUMBADO = PI / 2;   // los dibujos están de pie: tumbados, miran a la cámara
+  // `mide`: su lado más largo; `giro`: cómo se apoya; `z`: cuánto gira sobre la mesa
+  function coloca(G, mide, giro, x, y, z = 0) {
+    const o = obrador.adorno(G, mide, giro);
+    o.rotation.z = z; o.position.set(x, y, 0);
+    o.position.z = 0.02 - new THREE.Box3().setFromObject(o).min.z;
+    sc.add(o);
+  }
+  obrador.siembra(11);
+  coloca(D.cuenco(obrador), 2.3, [TUMBADO - 0.3, 0, 0], -4.65, 2.5);
+  coloca(obrador.aceitunas.rellena(true), 0.56, [0, 0.4, 0], -3.55, 1.6, 0.5);
+  coloca(obrador.aceitunas.negra(true, true), 0.6, [0, 0.3, 0], -4.4, 1.35, 2.4);
+  coloca(obrador.aceitunas.rellena(true), 0.56, [0, 0.4, 0], 4.75, 1.0, -0.6);
+  FT.creaJamon(taller);
+  coloca(D.huevosRotos(obrador), 1.9, [TUMBADO - 0.35, 0, 0], -5.55, -1.45);
+  coloca(D.servilletero(obrador), 1.5, [0.75, 0.3, 0], -4.35, -2.45, 0.1);
+  coloca(D.tortilla(obrador), 2.8, [TUMBADO - 0.4, 0.35, 0], 5.3, -2.2);
+  const gilda = D.gilda(obrador);
+  coloca(gilda, 2.1, [0.35, 0, 0], -2.5, 2.62, 0.12);
+  coloca(gilda, 2.1, [0.35, 0, 0], -2.45, 2.12, 0.22);
+  const castanuela = D.creaCastanuela(obrador);
+  coloca(castanuela(true), 1.05, [0.1, 0.35, 0], -5.6, 0.35, 0.5);
+  coloca(castanuela(true), 1.05, [0.1, -0.45, 0], -5.05, -0.35, -0.9);
+  const deco = sc.children.slice(antes);
+  deco.forEach(FT.separaDecorado);
+  return deco;
+};
+// las castañuelas que toca el pez, con la madera de las de la mesa: van sin borlas y con el tamaño y el eje de las de siempre
+FT.creaCastanuelaNueva = obrador => {
+  const crea = FT.dibujosMesa.creaCastanuela(obrador);
+  return (padre, k = 1) => {
+    const G = new THREE.Group(), dentro = crea(false, 0);
+    dentro.scale.setScalar(0.36); dentro.position.y = -0.3; G.add(dentro); G.scale.setScalar(k); padre.add(G);
+    dentro.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.interior = o.userData.dentro; } });
+    G.v = dentro.v;
+    return G;
+  };
+};
+
+;
+// Fans Of Tapas · adaptador · POMPAS CON NOTAS (a prueba): las burbujas del boquerón, con una nota musical dentro que se escapa cuando revientan.
+// Devuelve [{ map, revienta }], una por color y tipo de nota.
+'use strict';
+FT.creaPompas = ({ cv }) => {
+  const { P, O } = FT.papel, { PI } = FT, LADO = 128, R = 46, COLORES = ['#d3261c', '#1f7fb8', '#e39a00', '#2f9a4a'];
+  function pompa(g) {
+    const q = g.createRadialGradient(0, 0, R * 0.31, 0, 0, R * 0.97); [[0, 'rgba(210,240,255,.12)'], [0.8, 'rgba(190,230,255,.4)'], [0.95, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,0)']].forEach(([a, c]) => q.addColorStop(a, c));
+    O(g, q, 0, 0, R); O(g, 'rgba(255,255,255,.95)', -R * 0.34, -R * 0.4, R * 0.2, R * 0.11, -0.7);
+  }
+  function nota(g, c, doble, tam) {
+    g.save(); g.scale(tam / 30, tam / 30); g.rotate(-0.12);
+    if (doble) { O(g, c, -9, 11, 6, 4.6, -0.4); O(g, c, 9, 7, 6, 4.6, -0.4); P(g, null, 'M-4 10 L-4 -11 M14 6 L14 -15', c, 3); P(g, c, 'M-5.5 -13 L15.5 -18 L15.5 -10 L-5.5 -5 Z'); } else { O(g, c, -3, 11, 6.6, 5, -0.4); P(g, null, 'M2.6 10 L2.6 -15', c, 3); P(g, c, 'M1.2 -17 C4 -9 14 -8 11 3 C10 -4 5 -5 1.2 -6 Z'); }
+    g.restore();
+  }
+  function chispas(g, c) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 2 * PI, k = i % 2 ? 1.05 : 0.82, x = Math.cos(a) * R * k, y = Math.sin(a) * R * k;
+      P(g, null, `M${x * 0.8} ${y * 0.8} L${x * 1.05} ${y * 1.05}`, i % 2 ? c : '#ffffff', R * 0.07); O(g, i % 2 ? '#ffffff' : c, Math.cos(a + 0.25) * R * 1.2, Math.sin(a + 0.25) * R * 1.2, R * 0.05);
+    }
+  }
+  const pinta = f => cv(LADO * 2, LADO * 2, g => { g.scale(2, 2); g.translate(LADO / 2, LADO / 2); g.lineCap = g.lineJoin = 'round'; f(g); });
+  return COLORES.map((c, i) => ({ map: pinta(g => { pompa(g); nota(g, c, i % 2 === 0, R * 0.92); pompa(g); }), revienta: pinta(g => { chispas(g, c); nota(g, c, i % 2 === 0, R * 1.15); }) }));
 };
 
 ;
@@ -547,11 +618,13 @@ FT.creaEspina = L => {
     Yx = new THREE.Vector3(0, 1, 0),
     Xx = new THREE.Vector3(1, 0, 0),
     tv = new THREE.Vector3();
+  // el doblez de una esquiva: un pliegue corto en `en` (la curva suma 1), hacia arriba de la tabla y hacia el lomo (la cabeza, más hacia el lomo: así se le ve la cara)
+  const PLIEGUE = 0.12, INCLINA = 0.6, INCLINA_CABEZA = 1.2, pliegue = (s, en) => (Math.abs(s - en) < PLIEGUE ? (1 + Math.cos((PI * (s - en)) / PLIEGUE)) / (2 * PLIEGUE) : 0);
   function spine(P) {
     const ds = SM / N,
       i0 = Math.round(0.42 / ds);
-    const kz = s => P.arch + P.wave * Math.sin(s * 7 - P.ph) * (0.35 + s) + P.tz * cl((s - 0.6) / 0.25) + P.hz * cl((0.38 - s) / 0.2),
-      ky = s => P.ty * cl((s - 0.6) / 0.22) * (s < 1.1 ? 1 : 0) + P.hy * cl((0.4 - s) / 0.2) + P.wy * Math.sin(s * 7 - P.ph) * s;
+    const kz = s => P.arch + P.wave * Math.sin(s * 7 - P.ph) * (0.35 + s) + P.tz * cl((s - 0.6) / 0.25) + P.hz * cl((0.38 - s) / 0.2) + Math.sin(INCLINA_CABEZA) * P.dh * pliegue(s, P.dhEn) + Math.sin(INCLINA) * P.dc * pliegue(s, P.dcEn),
+      ky = s => P.ty * cl((s - 0.6) / 0.22) * (s < 1.1 ? 1 : 0) + P.hy * cl((0.4 - s) / 0.2) + P.wy * Math.sin(s * 7 - P.ph) * s + Math.cos(INCLINA_CABEZA) * P.dh * pliegue(s, P.dhEn) - Math.cos(INCLINA) * P.dc * pliegue(s, P.dcEn);
     const go = dir => {
       qq.setFromAxisAngle(Zx, P.yaw);
       q1.setFromAxisAngle(Yx, P.pitch);
@@ -596,11 +669,10 @@ FT.creaEspina = L => {
 // Fans Of Tapas · adaptador · BOQUERÓN: la malla del pez (cuerpo, mandíbula, aletas), sus piezas pegadas (ojos, párpados, aletas del pecho, clavel, castañuelas y
 // abanico) y sus pinturas. Solo las formas: quien lo mueve es movimiento.js.
 'use strict';
-FT.creaBoqueron = (taller, espina, L) => {
+FT.creaBoqueron = (taller, espina, L, castanuela = FT.creaCastanuela(taller)) => {
   const { PI, cl, lerp } = FT,
     { sc, cv, mesh, M, rnd } = taller,
-    { hh, ww, SM } = espina,
-    castanuela = FT.creaCastanuela(taller);
+    { hh, ww, SM } = espina;
   const defs = [];
   const def = (geo, src, mat) => {
     const m = mesh(geo, mat);
@@ -1074,7 +1146,8 @@ FT.creaFormaCuchillo = ({ sc, cv, mesh, M, rnd }) => {
 // Fans Of Tapas · adaptador · PARTÍCULAS DE LA MESA: las virutas de madera de cada tajo, las burbujas que suelta el boquerón y las marcas
 // que el cuchillo va dejando en la tabla (las últimas 220).
 'use strict';
-FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
+// `pompas`: los dibujos de las burbujas nuevas (pompas.js); sin ellos, las de siempre
+FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj, pompas = null) => {
   const { cl, sm } = FT, VIRUTAS = 14, MARCAS = 220;
   const virutas = Array.from({ length: VIRUTAS }, () => mesh(new THREE.BoxGeometry(0.13, 0.035, 0.03), M('#e2b878', 0.7)));
   const pompa = cv(128, 128, g => {
@@ -1083,9 +1156,10 @@ FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
     g.fillStyle = q; g.fillRect(0, 0, 128, 128);
     g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(42, 38, 13, 7, -0.7, 0, 7); g.fill();
   });
-  const burbujas = Array.from({ length: 14 }, () => {
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: pompa, transparent: true, depthWrite: false, toneMapped: false }));
-    m.visible = false; sc.add(m); return { m, t: 9 };
+  const dibujos = pompas || [{ map: pompa }], GRANDE = pompas ? 1.7 : 1;   // la nota tiene que verse
+  const burbujas = Array.from({ length: 14 }, (_, i) => {
+    const d = dibujos[i % dibujos.length], m = new THREE.Sprite(new THREE.SpriteMaterial({ map: d.map, transparent: true, depthWrite: false, toneMapped: false }));
+    m.visible = false; sc.add(m); return { m, d, t: 9 };
   });
   // una muesca fina: el labio de madera levantada, la madera clara de dentro y la rendija; se afila en las puntas
   const muesca = cv(96, 768, (g, w, h) => {
@@ -1116,7 +1190,8 @@ FT.creaParticulas = ({ sc, cv, mesh, M, rnd }, reloj) => {
     u.t += dt; u.m.visible = u.t < 1.3;
     if (!u.m.visible) return;
     u.m.position.set(u.x - u.t * u.a, u.y + u.t * u.b + 0.1 * Math.sin(u.t * 6), u.z + u.t);
-    u.m.scale.setScalar(u.s * sm(cl(u.t * 5)) * (u.t > 1.2 ? 1 + (u.t - 1.2) * 6 : 1));
+    u.m.scale.setScalar(GRANDE * u.s * sm(cl(u.t * 5)) * (u.t > 1.2 ? 1 + (u.t - 1.2) * 6 : 1));
+    u.m.material.map = (u.t > 1.2 && u.d.revienta) || u.d.map;
     u.m.material.opacity = u.t > 1.2 ? cl(1 - (u.t - 1.2) * 10) : 1;
   }
   return {
@@ -1250,6 +1325,35 @@ FT.creaEsquiva = ({ defs }, cuchillo) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · EL GOLPE: cae el cuchillo donde has tocado y el boquerón lo esquiva a su manera, según qué parte del cuerpo iba
+// a pisar. Qué toca hacer lo decide FT.esquivaDe; aquí se mide el roce y se mueve todo. `doblado`: a prueba, dobla cola y cabeza.
+'use strict';
+FT.creaGolpe = ({ postura, cuchillo, particulas, sonido, L, doblado }) => {
+  const { cl } = FT, dePie = () => Math.abs(Math.sin(postura.P.yaw)) > 0.85;
+  // cuánto le ha rozado el toque (0 a 1) y en qué parte del cuerpo
+  function roce(m) {
+    const P = postura.P, s = (m.x - P.x) / (L * P.len) + 0.42;
+    if (dePie()) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, dePie: true, s };
+    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), dePie: false, s };
+  }
+  function clava(x, punta, brinco) {
+    cuchillo.clava(x, punta, brinco || postura.haciendo === 'brinco'); particulas.marca(x, punta - 1.4); sonido.toca('corte');
+  }
+  return {
+    clava,
+    // m: dónde has tocado, en la mesa. Devuelve el roce
+    da(m, zapateado = false) {
+      const girando = postura.haciendo === 'pirueta', r = roce(m), g = FT.golpeDe(m.y, postura.P.y, r.dePie);
+      const { que, brinco, punta } = FT.esquivaDe({ ...r, ...g, pez: postura.P.y, doblado: doblado && !girando, zapateado, azar: Math.random() });
+      // en mitad de una pirueta solo lo cambia el brinco: si no, la hoja lo cruzaría
+      if (que && (brinco || !girando)) postura.esquiva[que](que === 'baila' ? m.x : r.s);
+      clava(m.x, punta, brinco);
+      return r;
+    },
+  };
+};
+
+;
 // Fans Of Tapas · adaptador · POSTURA: cómo está puesto el boquerón. Una postura es una lista de números (dónde está, cuánto se arquea, los
 // párpados, la boca…): la de base, según el momento de la canción, más un movimiento por encima (esquivas y vaciles), escrito en claves
 // [cuándo, cuánto dura, { número: valor }]; null es «vuelve a la base».
@@ -1257,7 +1361,8 @@ FT.creaEsquiva = ({ defs }, cuchillo) => {
 FT.creaPostura = reloj => {
   const { PI, cl, lerp, sm, atras } = FT;
   const QUIETO = { x: 0, y: 0, z: 0.5, yaw: 0, pitch: 0, arch: 0, wave: 1.1, wy: 0.5, tz: 0, hz: 0, ty: 0, hy: 0, roll: 0, twist: 0, len: 1, lid: 0.22, mouth: 0, look: 0, ly: 0,
-    fan: 0, ps: 0.35, wink: 0, sl: 0.25, low: 0.15, smile: 0.4, tong: 0, beat: 0, zoom: 0, sh: 0, cas: 0, cla: 0 };
+    fan: 0, ps: 0.35, wink: 0, sl: 0.25, low: 0.15, smile: 0.4, tong: 0, beat: 0, zoom: 0, sh: 0, cas: 0, cla: 0,
+    dc: 0, dcEn: 0.85, dh: 0, dhEn: 0.3 };   // cuánto dobla la cola y la cabeza hacia arriba (radianes) y por dónde
   const MODOS = {
     normal: {},
     tablao: { yaw: -PI / 2, len: 0.8, y: 0.55, wave: 2.4, wy: 0.2, ps: 1.2, cas: 1, cla: 1, smile: 1 },   // de pie, con castañuelas y clavel
@@ -1265,6 +1370,7 @@ FT.creaPostura = reloj => {
     solo: { mouth: 1.1, beat: 1, hz: -0.9, cla: 1, wave: 1.6, lid: 0.12, smile: 0.7 },   // cantando
   };
   const SUAVES = new Set(['lid', 'fan', 'roll', 'z', 'yaw', 'zoom', 'wink', 'mouth', 'low', 'cas', 'cla']);   // los demás se pasan un poco y vuelven
+  const DOBLEZ = 1.75;
   const casa = { x: 0, y: 0 };
   let modo = 'normal', base = { ...QUIETO }, P = { ...QUIETO }, mov = null;
   const vuelta = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
@@ -1292,6 +1398,10 @@ FT.creaPostura = reloj => {
     }
     P[c] = lerp(desde, hasta, q >= 1 ? 1 : SUAVES.has(c) ? sm(q) : atras(q));
   }
+  function dobla(cuanto, donde, en, gesto) {
+    if (P[cuanto] < 0.1) P[donde] = en;   // el pliegue nace en su sitio, no viaja por el cuerpo
+    mueve([[0, 0.055, { [cuanto]: DOBLEZ, [donde]: en, wave: 0.12, arch: 0, ...gesto }], [0.4, 0.2, nul(cuanto, 'wave', 'arch', ...Object.keys(gesto))], [0.6, 0.01, nul(donde)]], cuanto === 'dc' ? 'cola' : 'cabeza');
+  }
   const esquiva = {
     torero: () => mueve([[0, 0.09, { arch: -0.9, wave: 0.2, lid: 0, look: 0.5, smile: 0.9 }], [0.36, 0.3, nul('arch', 'wave', 'lid', 'look', 'smile')]], 'torero'),
     cola: () => mueve([[0, 0.08, { ty: -2.6, look: 0.8, wave: 0.2 }], [0.34, 0.3, nul('ty', 'wave', 'look')]], 'cola'),
@@ -1299,6 +1409,9 @@ FT.creaPostura = reloj => {
     // como en el vídeo: levanta la parte a la que va el cuchillo
     alzaCola: () => mueve([[0, 0.09, { ty: -2.6, tz: -1.9, look: 0.8, wave: 0.15, lid: 0 }], [0.36, 0.3, nul('ty', 'tz', 'wave', 'look', 'lid')]], 'cola'),
     alzaCabeza: () => mueve([[0, 0.09, { hy: 2.4, hz: 1.7, x: P.x + 0.25, look: -1, lid: 0, wave: 0.15, mouth: 0.45 }], [0.36, 0.3, nul('hy', 'hz', 'x', 'look', 'lid', 'wave', 'mouth')]], 'cabeza'),
+    // dobla solo la parte a la que va el cuchillo, de golpe, y la hoja cae donde estaba; el resto del cuerpo ni se mueve. `s`: dónde cae
+    doblaCola: s => dobla('dc', 'dcEn', cl(s - 0.16, 0.6, 0.9), { look: 0.9, lid: 0 }),
+    doblaCabeza: s => dobla('dh', 'dhEn', cl(s + 0.2, 0.26, 0.38), { look: -0.6, lid: 0, mouth: 0.3 }),
     // salta en el sitio para que la hoja le pase por debajo
     brinco: () => mueve([[0, 0.05, { z: 2.7, wave: 0.25, arch: -0.3, lid: 0, look: 0.6 }], [0.4, 0.18, nul('z', 'wave', 'arch', 'lid', 'look')]], 'brinco'),
     salto: () => mueve([[0, 0.09, { z: 1.1, wave: 0.3 }], [0.03, 0.4, { roll: -2 * PI }], [0.34, 0.16, nul('z', 'wave')], [0.46, 0.05, nul('roll')]], 'salto'),
@@ -1506,7 +1619,7 @@ FT.partir = (() => {
               m = {};
             for (const c of 'xyzabcuv') m[c] = lerp(A[c], B[c], r);
             pol.push(m);
-            if (!l) corte.push(m);
+            if (!l) { m.viejo = D === viejas; corte.push(m); }
           }
         }
         for (let k = 1; k < pol.length - 1; k++)
@@ -1518,6 +1631,7 @@ FT.partir = (() => {
       }
     }
     if (corte.length < 3) return null;
+    const deLaPiel = corte.filter(m => !m.viejo).map(m => m.u).sort((a, b) => a - b);   // por dónde de la pintura de fuera pasa el corte
     if (hueca) corte.length = 1;
     const c = new THREE.Vector3();
     corte.forEach(m => c.add(m));
@@ -1557,6 +1671,8 @@ FT.partir = (() => {
       g.addGroup(0, nT, 0);
       g.addGroup(nT, pp.length / 3 - nT, 1);
       g.userData.tapa = nT;
+      g.userData.nuevos = hueca ? 0 : corte.length * 3;   // los puntos de la tapa de este corte, que van al final
+      g.userData.piel = deLaPiel[deLaPiel.length >> 1];
       return g;
     });
   }
@@ -2066,17 +2182,557 @@ FT.guindilla = ({ liso, dentro, pon, lluvia }) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · OBRADOR: las herramientas con las que se dibujan por código la comida y los adornos nuevos: pinturas de lienzo, formas,
+// el interior de cada pieza y cómo se despieza un dibujo para poder cortarlo.
+'use strict';
+FT.dibujos = {};   // cada archivo de esta carpeta añade los suyos: nombre -> (obrador) => { c: color de las gotas, G: grupo, mide: tamaño }
+FT.creaObrador = ({ cv, R }) => {
+  const { PI } = FT, V3 = THREE.Vector3, LADO = 512, FINO = 0.5;   // se pinta en un cuadro de 512 y se guarda a la mitad: en el móvil no se nota
+  let semilla = 7;
+  const r = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const lienzo = f => {
+    const t = cv(LADO * FINO, LADO * FINO, g => { g.scale(FINO, FINO); f(g); });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    R.initTexture(t);   // ya a la gráfica: que no dé un tirón a mitad de la canción
+    return t;
+  };
+  const mat = (f, roughness = 0.6) => new THREE.MeshStandardMaterial({ map: lienzo(f), color: '#c4b8a4', roughness });
+  const plano = (c, roughness) => mat(g => { g.fillStyle = c; g.fillRect(0, 0, LADO, LADO); }, roughness);
+  function manchas(g, fondo, n, colores, a, z, alfa = 1) {
+    if (fondo) { g.fillStyle = fondo; g.fillRect(0, 0, LADO, LADO); }
+    g.globalAlpha = alfa;
+    for (let i = 0; i < n; i++) { g.fillStyle = colores[i % colores.length]; g.beginPath(); g.ellipse(r() * LADO, r() * LADO, a + r() * z, a * 0.7 + r() * z * 0.6, r() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  const M = (g, m) => new THREE.Mesh(g, m), Gr = (...a) => { const G = new THREE.Group(); a.forEach(o => G.add(o)); return G; };
+  // malla con su interior: lo que se ve al cortarla (si no se dice, ella misma)
+  const con = (g, m, dentro = m) => { const o = M(g, m); o.userData.dentro = dentro; return o; };
+  const lamina = o => { o.userData.lamina = true; return o; };   // hueca o plana: al cortarla no se tapa
+  const pon = (o, x = 0, y = 0, z = 0, a = 0, b = 0, c = 0) => { o.position.set(x, y, z); o.rotation.set(a, b, c); return o; };
+  const curva = (...p) => new THREE.CatmullRomCurve3(p.map(a => new V3(...a)));
+  const torno = (perfil, m, dentro, lados = 64) => con(new THREE.LatheGeometry(perfil.map(p => new THREE.Vector2(...p)), lados), m, dentro);
+  // cambia de sitio cada punto de una forma: f(punto) lo mueve
+  function moldea(g, f) {
+    const p = g.attributes.position, o = new V3();
+    for (let i = 0; i < p.count; i++) { o.fromBufferAttribute(p, i); f(o); p.setXYZ(i, o.x, o.y, o.z); }
+    g.computeVertexNormals();
+    return g;
+  }
+  // barre un círculo o una estrella de 8 puntas por una curva; radio(t) la engorda o la afina, de t = 0 a 1
+  function barre(cur, R0, { de = 0, a = 1, tramos = 40, estrella = 0, radio = () => 1, gira = 0, veces = 3 } = {}) {
+    const LADOS = estrella ? 64 : 32, P = [], U = [], I = [], marcos = cur.computeFrenetFrames(200, false);
+    for (let i = 0; i <= tramos; i++) {
+      const t = de + ((a - de) * i) / tramos, c = cur.getPointAt(t), f = Math.min(200, Math.round(t * 200)), n = marcos.normals[f], b = marcos.binormals[f];
+      for (let k = 0; k <= LADOS; k++) {
+        const q = (k / LADOS) * 2 * PI, w = q + t * gira, rr = R0 * radio(t) * (1 + estrella * Math.cos(q * 8)), x = rr * Math.cos(w), y = rr * Math.sin(w);
+        P.push(c.x + x * n.x + y * b.x, c.y + x * n.y + y * b.y, c.z + x * n.z + y * b.z); U.push(k / LADOS, t * veces);
+      }
+    }
+    for (let i = 0; i < tramos; i++) for (let k = 0; k < LADOS; k++) { const q = i * (LADOS + 1) + k, w = q + LADOS + 1; I.push(q, q + 1, w, q + 1, w + 1, w); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    return g;
+  }
+  // redondea las dos puntas de un barrido; cuanto mayor `n`, más corta la punta
+  const puntas = n => t => Math.sqrt(Math.max(0.0004, 1 - Math.abs(t * 2 - 1) ** n));
+
+  // el dibujo, centrado y al tamaño que se pida, en piezas sueltas: [forma ya en su sitio, piel, interior, si es lámina]
+  function despieza(G, mide, giro = [0, 0, 0]) {
+    const fuera = Gr(G), capas = new Map(), piezas = [], caja = new THREE.Box3();
+    fuera.rotation.set(...giro); fuera.updateMatrixWorld(true);
+    // un corte de varias piezas metidas una en otra queda en el mismo plano: cada interior se pinta un poco por delante del anterior
+    const porDelante = (m, capa) => {
+      const clave = `${m.uuid} ${capa}`;
+      if (!capas.has(clave)) { const q = m.clone(); q.polygonOffset = true; q.polygonOffsetFactor = q.polygonOffsetUnits = -4 * capa; capas.set(clave, q); }
+      return capas.get(clave);
+    };
+    fuera.traverse(o => {
+      if (!o.isMesh) return;
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      g.clearGroups(); g.addGroup(0, Infinity, 0);
+      g.computeBoundingBox(); caja.union(g.boundingBox);
+      piezas.push([g, o.material, porDelante(o.userData.dentro || o.material, Math.min(24, piezas.length + 1)), !!o.userData.lamina]);
+    });
+    const lado = caja.getSize(new V3()), centro = caja.getCenter(new V3()), k = mide / Math.max(lado.x, lado.y);
+    for (const [g] of piezas) g.translate(-centro.x, -centro.y, -centro.z).scale(k, k, k);
+    return piezas;
+  }
+  // las piezas de la misma pintura, en una sola malla: para enseñarlo entero sin gastar
+  function junta(piezas) {
+    const grupos = new Map();
+    for (const [g, m] of piezas) grupos.set(m, (grupos.get(m) || []).concat(g));
+    return [...grupos].map(([m, formas]) => {
+      const g = new THREE.BufferGeometry();
+      for (const [nombre, n] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+        const todo = new Float32Array(formas.reduce((s, f) => s + f.attributes[nombre].array.length, 0));
+        formas.reduce((de, f) => { todo.set(f.attributes[nombre].array, de); return de + f.attributes[nombre].array.length; }, 0);
+        g.setAttribute(nombre, new THREE.BufferAttribute(todo, n));
+      }
+      g.addGroup(0, Infinity, 0);
+      return [g, m];
+    });
+  }
+  // un adorno de la mesa: se enseña con pocas mallas y guarda sus piezas sueltas para cuando lo corten (comida/trozos.js)
+  function adorno(G, mide, giro) {
+    const piezas = despieza(G, mide, giro), entero = new THREE.Group();
+    const malla = (g, m) => { const o = M(g, m); o.castShadow = o.receiveShadow = true; return o; };
+    entero.add(...junta(piezas).map(([g, m]) => malla(g, m)));
+    entero.userData.sueltas = () => Gr(...piezas.map(([g, m, dentro]) => malla(g, [m, dentro])));
+    return entero;
+  }
+  const taller = { PI, V3, r, siembra: n => { semilla = n; }, mat, plano, manchas, M, Gr, con, lamina, pon, curva, torno, moldea, barre, puntas, despieza, junta, adorno };
+  taller.aceitunas = FT.creaAceitunas(taller);   // salen en la carta, en el huevo relleno y en la mesa
+  return taller;
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: chorizo y morcilla, enteros y atados con cuerda.
+'use strict';
+FT.dibujos.chorizo = ({ PI, V3, mat, manchas, plano, Gr, con, curva, pon }) => {
+  const piel = mat(g => manchas(g, '#a8261c', 260, ['#8c1a12', '#c4442c', '#e9b9a0'], 3, 8), 0.35), carne = mat(g => manchas(g, '#b8301f', 150, ['#f7e3d3', '#8c1a12', '#f1cdb8', '#d4502f'], 8, 26), 0.55), cuerda = plano('#b9975a', 0.9);
+  const eje = Array.from({ length: 9 }, (_, i) => { const a = -0.75 + i * 0.1875; return [Math.sin(a) * 1.55, Math.cos(a) * 1.55 - 1.45, 0]; });
+  // el cuerpo de una pieza, con las puntas redondas: así el corte no enseña costuras
+  const largo = curva(...eje), G = Gr(con(new THREE.TubeGeometry(largo, 40, 0.42, 28, false), piel, carne));
+  for (const [i, j] of [[0, 1], [8, 7]]) {
+    const punta = new V3(...eje[i]), v = punta.clone().sub(new V3(...eje[j])).normalize();
+    G.add(pon(con(new THREE.SphereGeometry(0.42, 28, 18), piel, carne), ...eje[i]));
+    const atado = Gr(pon(con(new THREE.TorusGeometry(0.17, 0.05, 8, 20), cuerda), 0, 0, 0, 0, PI / 2), pon(con(new THREE.ConeGeometry(0.16, 0.28, 14), piel), 0.17, 0, 0, 0, 0, -PI / 2), pon(con(new THREE.TorusGeometry(0.17, 0.028, 8, 20), cuerda), 0.42));
+    G.add(pon(atado, ...punta.addScaledVector(v, 0.42).toArray(), 0, 0, Math.atan2(v.y, v.x)));
+  }
+  return { c: '#c8391f', G, mide: 2.7 };
+};
+FT.dibujos.morcilla = ({ PI, r, mat, manchas, Gr, con, curva, pon, torno }) => {
+  const piel = mat(g => { manchas(g, '#2b1512', 90, ['#3d201a', '#1c0d0b'], 12, 34, 0.55); manchas(g, null, 60, ['#6b4438', '#8a6a58'], 3, 7, 0.35); }, 0.28);
+  const arroz = mat(g => {
+    manchas(g, '#3a1a16', 60, ['#4c241d', '#2a110e'], 12, 30, 0.6);
+    for (let i = 0; i < 95; i++) { g.fillStyle = ['#f3ead2', '#e6d8b6', '#fbf5e4'][i % 3]; g.strokeStyle = '#1c0d0b'; g.lineWidth = 2; g.beginPath(); g.ellipse(r() * 512, r() * 512, 15 + r() * 5, 6 + r() * 2, r() * 3.1, 0, 7); g.fill(); g.stroke(); }
+    manchas(g, null, 22, ['#7c3a26', '#b98a6a'], 6, 8, 0.8);
+  }, 0.45);
+  const cuerda = mat(g => { g.fillStyle = '#d8bd84'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#a5844a'; g.lineWidth = 14; for (let k = -512; k < 1024; k += 40) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 150, 512); g.stroke(); } }, 0.9);
+  const aro = (x, R, grueso) => pon(con(new THREE.TorusGeometry(R, grueso, 10, 36), cuerda), x, 0, 0, 0, PI / 2);
+  const perfil = Array.from({ length: 41 }, (_, i) => { const t = -1 + i / 20; return [Math.max(0.0001, Math.sqrt(1 - Math.abs(t) ** 7) * 0.52 * (1 + 0.04 * Math.sin(t * 9))), t * 1.5]; });
+  const G = Gr(...[-0.75, 0, 0.75].map(x => aro(x, 0.535, 0.03)), pon(torno(perfil, piel, arroz, 48), 0, 0, 0, 0, 0, -PI / 2));   // las cuerdas antes: el arroz del corte va por delante
+  for (const l of [1, -1]) {
+    const cabo = curva(...[[1.55, 0.1, 0], [1.8, 0.3, 0.05], [2.02, 0.18, 0.1], [1.9, -0.02, 0.1]].map(([x, y, z]) => [x * l, y, z]));
+    G.add(pon(con(new THREE.ConeGeometry(0.19, 0.34, 18), piel), l * 1.62, 0, 0, 0, 0, (l * PI) / 2), aro(l * 1.53, 0.13, 0.05), con(new THREE.TubeGeometry(cabo, 24, 0.035, 8, false), cuerda));
+  }
+  return { c: '#7a3030', G, mide: 2.8 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: pan de barra, croqueta rebozada, churro con chocolate y empanadilla trenzada.
+'use strict';
+FT.dibujos.pan = ({ mat, manchas, Gr, con, barre, puntas, curva, pon }) => {
+  const corteza = mat(g => manchas(g, '#c67a2c', 120, ['#a85f1c', '#d8933e', '#b56a22'], 10, 26), 0.75), miga = mat(g => manchas(g, '#f7e6bd', 170, ['#e6cc92', '#fbf0d2', '#dcc084'], 4, 13), 0.9);
+  const barra = con(barre(curva([-1.72, 0, 0], [0, 0.001, 0], [1.72, 0, 0]), 0.55, { tramos: 60, radio: puntas(5) }), corteza, miga);
+  const tajos = [-0.8, 0, 0.8].map(x => { const k = pon(con(new THREE.SphereGeometry(0.13, 20, 12), miga), x, 0, 0.49, 0, 0, -0.85); k.scale.set(1.2, 4, 0.8); return k; });
+  return { c: '#f0d9a8', G: Gr(barra, ...tajos), mide: 2.7 };
+};
+FT.dibujos.croqueta = ({ mat, manchas, Gr, con, moldea }) => {
+  const rebozo = mat(g => manchas(g, '#c9781f', 1500, ['#8f4f10', '#e8a63e', '#a9621a', '#f2c466'], 4, 7), 0.95), bechamel = mat(g => manchas(g, '#fbefd2', 90, ['#c4503c', '#d9705a', '#f3e0b4'], 8, 16), 0.7);
+  const cuerpo = moldea(new THREE.SphereGeometry(0.45, 56, 36), p => {
+    const k = 1 + 0.035 * Math.sin(p.x * 31 + p.y * 17) * Math.sin(p.z * 29 + p.y * 23), estira = Math.sign(p.x) * Math.min(Math.abs(p.x) * 3, 1) * 0.42;
+    p.multiplyScalar(k); p.x += estira;
+  });
+  return { c: '#f7e2b0', G: Gr(con(cuerpo, rebozo, bechamel)), mide: 2 };
+};
+FT.dibujos.churro = ({ PI, r, mat, manchas, Gr, con, barre, curva, pon }) => {
+  // la estrella de la masa, vista por dentro, y sus burbujas
+  const masa = (g, R, onda, burbujas, radio) => {
+    g.fillStyle = '#f4dda2'; g.beginPath();
+    for (let i = 0; i <= 80; i++) { const a = (i / 80) * 2 * PI, k = R + onda * Math.cos(a * 8); g.lineTo(256 + Math.cos(a) * k, 256 + Math.sin(a) * k); }
+    g.fill();
+    for (let i = 0; i < burbujas; i++) { const a = r() * 7, k = Math.sqrt(r()) * radio; g.fillStyle = i % 2 ? '#dcb868' : '#cfa653'; g.beginPath(); g.ellipse(256 + Math.cos(a) * k, 256 + Math.sin(a) * k, 5 + r() * 14, 4 + r() * 9, r() * 3, 0, 7); g.fill(); }
+  };
+  const frito = mat(g => {
+    manchas(g, '#c07a2a', 120, ['#d89a42', '#a5611c', '#b86f24'], 10, 26, 0.5);
+    for (let i = 0; i < 520; i++) { g.fillStyle = i % 4 ? 'rgba(255,252,244,.95)' : 'rgba(255,240,205,.8)'; const q = 2 + r() * 3.2; g.fillRect(r() * 512, r() * 512, q, q); }   // el azúcar
+  }, 0.6);
+  const porDentro = mat(g => { g.fillStyle = '#b8722a'; g.fillRect(0, 0, 512, 512); masa(g, 182, 28, 46, 150); }, 0.8);
+  const choco = mat(g => manchas(g, '#4a2412', 50, ['#5d3019', '#391a0c'], 16, 40, 0.5), 0.14);
+  const conChoco = mat(g => { g.fillStyle = '#4a2412'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#b8722a'; g.beginPath(); g.arc(256, 256, 196, 0, 7); g.fill(); masa(g, 160, 22, 30, 130); }, 0.6);
+  const eje = curva([-1.6, -0.12, 0], [-0.8, 0.05, 0], [0, 0.12, 0], [0.8, 0.05, 0], [1.6, -0.12, 0]), chata = n => t => Math.sqrt(Math.max(0.0004, 1 - Math.abs(t * 2 - 1) ** n));
+  const G = Gr(con(barre(eje, 0.3, { estrella: 0.17, radio: chata(24), gira: 1.2, tramos: 80 }), frito, porDentro));
+  G.add(con(barre(eje, 0.335, { de: 0.5, estrella: 0.17, gira: 1.2, tramos: 60, radio: t => chata(30)(t) * (t < 0.53 ? 0.86 + (0.14 * (t - 0.5)) / 0.03 : 1) }), choco, conChoco));
+  for (const [x, h] of [[0.35, 0.2], [0.75, 0.32], [1.15, 0.22]]) { const gota = pon(con(new THREE.SphereGeometry(0.1, 20, 16), choco), x, -0.2 - h * 0.3, 0.06); gota.scale.set(0.8, 1.6 + h * 2, 0.8); G.add(gota); }
+  return { c: '#6b3a1c', G, mide: 2.8 };
+};
+FT.dibujos.empanadilla = ({ PI, r, mat, manchas, Gr, con, moldea, pon }) => {
+  const dorada = base => mat(g => {
+    manchas(g, base, 110, ['#e8b35c', '#c07a28', '#eec074'], 12, 34, 0.5);
+    for (let i = 0; i < 46; i++) { const x = r() * 512, y = r() * 512, q = 5 + r() * 11; g.fillStyle = 'rgba(150,84,22,.55)'; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.fillStyle = 'rgba(246,206,132,.7)'; g.beginPath(); g.arc(x - 1.5, y - 2, q * 0.72, 0, 7); g.fill(); }
+  }, 0.4);
+  const masa = mat(g => manchas(g, '#dcae62', 60, ['#e9c583', '#cf9a48'], 8, 20, 0.5), 0.75), piel = dorada('#d99640'), borde = dorada('#cf8630');
+  const relleno = mat(g => {
+    manchas(g, '#b9371a', 120, ['#d2502a', '#9c2812', '#de6a3a'], 10, 24, 0.7);
+    for (let i = 0; i < 70; i++) { g.fillStyle = ['#e9c4a0', '#7fa03a', '#f3e3b8', '#d99a78'][i % 4]; g.beginPath(); g.ellipse(r() * 512, r() * 512, 8 + r() * 12, 5 + r() * 7, r() * 3, 0, 7); g.fill(); }
+    g.fillStyle = '#f0d59a'; g.beginPath(); g.rect(0, 0, 512, 512); g.ellipse(256, 262, 156, 196, 0, 0, 2 * PI, true); g.fill('evenodd');
+    g.strokeStyle = '#cf9242'; g.lineWidth = 9; g.beginPath(); g.ellipse(256, 262, 186, 228, 0, 0, 7); g.stroke();
+  }, 0.7);
+  const G = Gr(con(moldea(new THREE.SphereGeometry(1, 60, 40), p => p.set(p.x * 1.32, p.y > 0 ? p.y : p.y * 0.2, p.z * 0.46)), piel, relleno)), PLIEGUES = 25;
+  for (let i = 0; i <= PLIEGUES; i++) { const a = (PI * i) / PLIEGUES, o = pon(con(new THREE.SphereGeometry(0.15, 16, 12), borde, masa), Math.cos(a) * 1.38, Math.sin(a) * 1.05, 0, 0, 0, a - PI / 2 + 0.75); o.scale.set(0.62, 1.45, 0.72); G.add(o); }
+  return { c: '#d9694a', G, mide: 2.4 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: la tortilla de patatas entera y la cuña de queso manchego.
+'use strict';
+FT.dibujos.tortilla = ({ r, mat, manchas, Gr, con, torno, pon }) => {
+  const tostada = mat(g => { manchas(g, '#e2a02c', 120, ['#b9661a', '#f0bd4a', '#a4560f', '#eeb03a'], 14, 34, 0.75); manchas(g, null, 60, ['#7d3d0c'], 6, 18, 0.55); }, 0.5);
+  const canto = mat(g => manchas(g, '#efc04a', 160, ['#d9992c', '#f6d679', '#c9801f'], 8, 20, 0.7), 0.55);
+  const patata = mat(g => {
+    g.fillStyle = '#e9b52f'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 190; i++) { g.fillStyle = ['#f4d77c', '#efc850', '#f6df95'][i % 3]; g.strokeStyle = '#cf9620'; g.lineWidth = 3; g.beginPath(); g.ellipse(r() * 512, r() * 512, 24 + r() * 26, 9 + r() * 10, (r() - 0.5) * 0.7, 0, 7); g.fill(); g.stroke(); }
+  }, 0.6);
+  const A = 0.28, L = 1.1, perfil = [[0, -A], [L - 0.12, -A], [L - 0.03, -A + 0.05], [L, -A + 0.14], [L, A - 0.14], [L - 0.03, A - 0.05], [L - 0.12, A], [0, A]];
+  return { c: '#f4cf58', G: Gr(torno(perfil, canto, patata, 56), pon(con(new THREE.CylinderGeometry(0.99, 0.99, 0.012, 56), tostada), 0, A + 0.003, 0)), mide: 2, giro: [0.95, 0, 0] };
+};
+FT.dibujos.queso = ({ PI, mat, manchas, Gr, con, lamina, pon }) => {
+  const R = 1.8, ALTO = 0.6, ANCHO = 0.9, DESDE = PI / 2 - ANCHO / 2;
+  const pasta = mat(g => { manchas(g, '#f0d58c', 60, ['#e3bf66', '#f7e4ac'], 5, 14, 0.8); manchas(g, null, 26, ['#c99a45'], 3, 6, 0.8); }, 0.6);
+  // la corteza en zigzag del esparto y la flor de arriba
+  const zigzag = mat(g => {
+    g.fillStyle = '#4a2e18'; g.fillRect(0, 0, 512, 512); g.lineWidth = 9;
+    for (let k = 0; k < 9; k++) { g.strokeStyle = k % 2 ? '#8a5c30' : '#2c190c'; g.beginPath(); for (let x = 0; x <= 512; x += 32) g.lineTo(x, 28 + k * 56 + ((x / 32) % 2 ? 20 : -20)); g.stroke(); }
+  }, 0.55);
+  const tapa = mat(g => {
+    manchas(g, '#5a3a1e', 120, ['#6f4a28', '#472b14'], 10, 26, 0.6); g.strokeStyle = '#7d5630'; g.lineWidth = 6;
+    for (let k = -512; k < 1024; k += 44) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 512, 512); g.moveTo(k + 512, 0); g.lineTo(k, 512); g.stroke(); }
+  }, 0.6);
+  zigzag.side = tapa.side = 2; zigzag.map.repeat.set(2, 1);
+  const cuna = new THREE.Shape(); cuna.moveTo(0, 0); cuna.absarc(0, 0, R, DESDE, DESDE + ANCHO, false); cuna.lineTo(0, 0);
+  const encaja = g => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.55 + 0.5, uv.getY(i) * 0.55 + 0.5); return g.rotateX(-PI / 2); };
+  const G = Gr(pon(con(encaja(new THREE.ExtrudeGeometry(cuna, { depth: ALTO, bevelEnabled: false, curveSegments: 28 })), pasta), 0, -ALTO / 2, 0));
+  for (const l of [1, -1]) G.add(pon(lamina(con(encaja(new THREE.ShapeGeometry(cuna, 28)), tapa)), 0, l * (ALTO / 2 + 0.012), 0));
+  G.add(lamina(con(new THREE.CylinderGeometry(R + 0.014, R + 0.014, ALTO + 0.02, 40, 1, true, DESDE + PI / 2, ANCHO), zigzag)));
+  return { c: '#f7e4a6', G, mide: 1.8, giro: [0.62, 0.55, 0.05] };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: pimiento de Padrón, las dos aceitunas (verde rellena y negra con hueso) y el champiñón.
+'use strict';
+FT.dibujos.pimiento = ({ PI, r, mat, manchas, Gr, con, curva, moldea, pon }) => {
+  const piel = mat(g => {
+    const q = g.createLinearGradient(0, 0, 512, 0);
+    for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, i % 2 ? '#3d8a24' : '#5aab30');
+    g.fillStyle = q; g.fillRect(0, 0, 512, 512); manchas(g, null, 50, ['#2a6a18'], 3, 8, 0.25);
+  }, 0.22);
+  const tallo = mat(g => manchas(g, '#4f7a2a', 60, ['#3e651f', '#6a9638'], 6, 16, 0.6), 0.6), disco = (g, c, R) => { g.fillStyle = c; g.beginPath(); g.arc(256, 256, R, 0, 7); g.fill(); };
+  const dentro = mat(g => {
+    g.fillStyle = '#4d9a2b'; g.fillRect(0, 0, 512, 512); disco(g, '#a9d27a', 181); disco(g, '#d9e8ae', 165); disco(g, '#bfdc8c', 60);
+    for (let i = 0; i < 34; i++) { const a = r() * 7, k = Math.sqrt(r()) * 100; g.fillStyle = i % 2 ? '#f6e7ae' : '#e2c878'; g.strokeStyle = '#a98a3c'; g.lineWidth = 2; g.beginPath(); g.ellipse(256 + Math.cos(a) * k, 256 + Math.sin(a) * k, 13, 9, r() * 3, 0, 7); g.fill(); g.stroke(); }
+  }, 0.55);
+  const cuerpo = moldea(new THREE.SphereGeometry(1, 60, 44), p => {
+    const { x } = p, t = (x + 1) / 2, a = Math.atan2(p.z, p.y), k = 0.52 * (1 - 0.42 * t * t) * (1 + 0.07 * Math.cos(a * 4 + x * 2.2) + 0.03 * Math.sin(x * 13 + a * 3)) * Math.hypot(p.y, p.z);
+    p.set(x * 1.35, Math.cos(a) * k - 0.12 * x * x, Math.sin(a) * k);
+  });
+  const capucha = pon(con(new THREE.SphereGeometry(0.34, 24, 10, 0, 2 * PI, 0, 1), tallo), -1.02, -0.1, 0, 0, 0, PI / 2 + 0.1); capucha.scale.set(1.05, 0.9, 1.05);
+  return { c: '#7cc04e', G: Gr(con(cuerpo, piel, dentro), capucha, con(new THREE.TubeGeometry(curva([-1.3, -0.13, 0], [-1.6, -0.05, 0], [-1.85, 0.2, 0]), 20, 0.08, 12, false), tallo)), mide: 2.6 };
+};
+// las aceitunas salen también en la mesa (escena/adornos): se pintan una vez
+FT.creaAceitunas = ({ PI, r, mat, manchas, Gr, con, pon }) => {
+  const verde = mat(g => { manchas(g, '#8a9a2e', 90, ['#9fb03c', '#76861f'], 10, 30, 0.35); manchas(g, null, 90, ['#5f6d18', '#c0cc62'], 2, 4, 0.6); }, 0.2);
+  const roja = mat(g => manchas(g, '#c92a14', 30, ['#e24a26', '#a81d0c'], 14, 30, 0.5), 0.35), madera = mat(g => manchas(g, '#b98a4a', 60, ['#a3763a', '#cfa264'], 6, 14, 0.5), 0.7);
+  const negra = mat(g => { manchas(g, '#2a1c26', 70, ['#3b2935', '#1a1018'], 14, 36, 0.5); manchas(g, null, 60, ['#6b5464'], 2, 3, 0.5); }, 0.18);
+  // cortada: la piel, la carne con sus fibras y en medio el pimiento o el hueso
+  const cortada = (piel, carne, centro, borde, R) => mat(g => {
+    const disco = (c, q) => { g.fillStyle = c; g.beginPath(); g.arc(256, 256, q, 0, 7); g.fill(); };
+    g.fillStyle = piel; g.fillRect(0, 0, 512, 512); disco(carne, 218); g.strokeStyle = 'rgba(255,255,230,.35)'; g.lineWidth = 3;
+    for (let i = 0; i < 70; i++) { const a = r() * 7, k = R + 10 + r() * (200 - R); g.beginPath(); g.moveTo(256 + Math.cos(a) * k, 256 + Math.sin(a) * k); g.lineTo(256 + Math.cos(a) * (k + 16), 256 + Math.sin(a) * (k + 16)); g.stroke(); }
+    disco(borde, R + 12); disco(centro, R);
+  }, 0.45);
+  const dentroVerde = cortada('#8a9a2e', '#c9cf74', '#cf3018', '#8f9a3a', 96), dentroNegra = cortada('#2a1c26', '#a98a78', '#6e4522', '#7d5a4c', 88);
+  const bola = (m, dentro, largo, [a, b]) => { const o = con(new THREE.SphereGeometry(0.62, a, b), m, dentro); o.scale.set(largo, 1, 1); return o; };
+  // `fina`: la que se ve de cerca
+  return {
+    verde, roja, madera, dentroVerde,
+    rellena(fina = false) {
+      const pimiento = pon(con(new THREE.SphereGeometry(0.2, 18, 12), roja), 0.79); pimiento.scale.x = 0.75;
+      return Gr(bola(verde, dentroVerde, 1.3, fina ? [44, 32] : [26, 18]), pon(con(new THREE.TorusGeometry(0.2, 0.045, 8, 24), verde), 0.765, 0, 0, 0, PI / 2), pimiento);
+    },
+    negra(rabo = false, fina = false) {
+      const G = Gr(bola(negra, dentroNegra, 1.35, fina ? [44, 32] : [26, 18]), pon(con(new THREE.TorusGeometry(0.1, 0.03, 8, 20), negra), 0.825, 0, 0, 0, PI / 2));
+      if (rabo) G.add(pon(con(new THREE.CylinderGeometry(0.035, 0.05, 0.34, 10), madera), 0.98, 0.04, 0, 0, 0, -PI / 2 - 0.3));
+      return G;
+    },
+  };
+};
+FT.dibujos.aceituna = o => ({ c: '#b9c65c', G: o.aceitunas.rellena(true), mide: 1.6 });
+FT.dibujos['aceituna negra'] = o => ({ c: '#a98a78', G: o.aceitunas.negra(true, true), mide: 1.75 });
+FT.dibujos.champinon = ({ PI, mat, manchas, Gr, con, pon, torno }) => {
+  const piel = mat(g => { manchas(g, '#b07d4c', 120, ['#c39464', '#946339', '#d3aa7c'], 12, 34, 0.45); manchas(g, null, 60, ['#7a4d28'], 4, 10, 0.3); }, 0.45), pie = mat(g => manchas(g, '#efe3cc', 80, ['#fbf4e4', '#d9c6a4'], 8, 26, 0.5), 0.6);
+  const laminas = mat(g => { g.fillStyle = '#8a5c3c'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 128; i++) { g.fillStyle = i % 2 ? '#6a4228' : '#a87652'; g.fillRect(i * 4, 0, 2.4, 512); } }, 0.8);
+  const carne = mat(g => {
+    g.fillStyle = '#b58455'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#fbf5e6'; g.beginPath(); g.ellipse(256, 330, 222, 300, 0, 0, 7); g.fill();
+    for (const l of [-1, 1]) {   // las láminas de los dos lados
+      g.fillStyle = '#94674a'; g.beginPath(); g.moveTo(256 + l * 62, 420); g.quadraticCurveTo(256 + l * 120, 250, 256 + l * 205, 345); g.lineTo(256 + l * 190, 420); g.closePath(); g.fill();
+      g.strokeStyle = '#6a4228'; g.lineWidth = 3; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(256 + l * (76 + k * 14), 415); g.lineTo(256 + l * (86 + k * 13), 325); g.stroke(); }
+    }
+  }, 0.6), blanca = mat(g => manchas(g, '#fbf5e6', 50, ['#efe3c8'], 4, 20, 0.5), 0.7);
+  const perfil = Array.from({ length: 27 }, (_, i) => { const a = ((i / 26) * PI) / 2; return [Math.max(0.0001, Math.sin(a)), Math.cos(a) ** 0.85 * 0.82]; }).concat([[1, -0.12], [0.93, -0.21], [0.82, -0.2]]).reverse();
+  const R = 0.36, L = 0.85, lado = new THREE.SplineCurve([[R * 1.12, 0.02 - L], [R * 1.2, 0.16 - L], [R, -L * 0.45], [R * 0.95, -0.1]].map(p => new THREE.Vector2(...p))).getPoints(24).map(p => [p.x, p.y]);
+  return { c: '#fbf0d8', G: Gr(torno([[0, -L], ...lado, [0, -0.1]], pie, blanca, 48), torno(perfil, piel, carne), pon(con(new THREE.CylinderGeometry(R * 2.58, R * 2.58, 0.06, 64), laminas), 0, -0.16, 0)), mide: 1.9 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: los tres huevos: cocido a medio pelar, frito y relleno.
+'use strict';
+FT.dibujos.huevo = ({ r, mat, Gr, con, moldea }) => {
+  const R = 0.75, forma = moldea(new THREE.SphereGeometry(R, 56, 40), p => { const y = p.y / R, k = y > 0 ? 1 - 0.2 * y * y : 1; p.set(p.x * k, y * R * (y > 0 ? 1.38 : 1.12), p.z * k); });
+  const cascara = mat(g => {
+    const borde = [250, 290, 235, 300, 262, 318, 240, 280, 228, 305, 255, 290, 250];
+    g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 512, 512); g.save(); g.beginPath(); g.moveTo(0, 512); borde.forEach((v, i) => g.lineTo((i * 512) / 12, v)); g.lineTo(512, 512); g.closePath(); g.fillStyle = '#8f5a30'; g.fill();
+    g.translate(0, 9); g.clip(); g.fillStyle = '#d39a66'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 260; i++) { g.fillStyle = i % 3 ? 'rgba(140,84,44,.45)' : 'rgba(240,200,160,.5)'; g.beginPath(); g.arc(r() * 512, r() * 512, 1 + r() * 3, 0, 7); g.fill(); }
+    g.strokeStyle = '#8f5a30'; g.lineWidth = 2.5;
+    for (let k = 0; k < 7; k++) { let x = 40 + k * 70, y = 300 + r() * 20; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (r() - 0.5) * 50; y += 22 + r() * 18; g.lineTo(x, y); } g.stroke(); }
+    g.restore();
+  }, 0.4);
+  const cocido = mat(g => {
+    const disco = (c, q) => { g.fillStyle = c; g.beginPath(); g.arc(256, 276, q, 0, 7); g.fill(); };
+    g.fillStyle = '#fdf9ee'; g.fillRect(0, 0, 512, 512); disco('#e0a21c', 118); disco('#f7bf32', 106); g.fillStyle = 'rgba(255,226,130,.55)';
+    for (let i = 0; i < 50; i++) { const a = r() * 7, k = r() * 90; g.beginPath(); g.arc(256 + Math.cos(a) * k, 276 + Math.sin(a) * k, 4 + r() * 7, 0, 7); g.fill(); }
+  }, 0.4);
+  return { c: '#f6a91c', G: Gr(con(forma, cascara, cocido)), mide: 1.9 };
+};
+// la clara y la yema, que también llevan los huevos rotos de la mesa
+FT.claraYYema = ({ mat, manchas }) => ({ clara: mat(g => manchas(g, '#fbf7ec', 50, ['#fffdf6', '#efe6cf'], 12, 30, 0.4), 0.3), yema: mat(g => manchas(g, '#f29a12', 24, ['#f8b32c', '#e98a08'], 20, 50, 0.4), 0.12) });
+FT.dibujos['huevo frito'] = o => {
+  const { r, mat, Gr, con, moldea, pon } = o, { clara, yema } = FT.claraYYema(o), onda = a => 1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5);
+  const forma = moldea(new THREE.SphereGeometry(1, 80, 20), p => { const a = Math.atan2(p.z, p.x), R = 1.35 * (onda(a) + 0.025 * Math.sin(a * 13)), lejos = Math.hypot(p.x, p.z); p.set(p.x * R, p.y * 0.12 + (lejos > 0.85 ? 0.05 * Math.sin(a * 9) : 0), p.z * R * 0.92); });
+  const uv = forma.attributes.uv, sitio = forma.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, sitio.getX(i) / 3 + 0.5, sitio.getZ(i) / 3 + 0.5);
+  // las puntillas: el borde tostado y sus burbujas
+  const puntilla = mat(g => {
+    g.fillStyle = '#fdfaf0'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 900; i++) { const a = r() * 7, d = 230 * onda(a) * (1 - 0.13 * r() * r()); g.fillStyle = ['rgba(196,120,34,.55)', 'rgba(150,78,16,.5)', 'rgba(230,170,70,.5)'][i % 3]; g.beginPath(); g.arc(256 + Math.cos(a) * d, 256 - Math.sin(a) * d * 0.92, 3 + r() * 8, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(220,205,170,.8)'; g.lineWidth = 3;
+    for (let i = 0; i < 26; i++) { const a = r() * 7, d = 110 + r() * 70; g.beginPath(); g.arc(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, 5 + r() * 9, 0, 7); g.stroke(); }
+  }, 0.35);
+  const y = pon(con(new THREE.SphereGeometry(0.5, 36, 24), yema), 0.05, 0.1, 0); y.scale.y = 0.62;
+  return { c: '#f6a91c', G: Gr(con(forma, puntilla, clara), y), mide: 2.2, giro: [1.25, 0, 0] };
+};
+FT.dibujos['huevo relleno'] = o => {
+  const { PI, r, mat, manchas, Gr, con, lamina, pon, aceitunas } = o, { clara } = FT.claraYYema(o);
+  const crema = mat(g => { manchas(g, '#f0ae2e', 60, ['#f8c658', '#dc9418'], 10, 26, 0.5); g.fillStyle = 'rgba(176,40,16,.85)'; for (let i = 0; i < 120; i++) { g.beginPath(); g.arc(r() * 512, r() * 512, 1.5 + r() * 3, 0, 7); g.fill(); } }, 0.6);
+  const media = con(new THREE.SphereGeometry(0.8, 48, 24, 0, 2 * PI, PI / 2, PI / 2), clara); media.scale.set(1.35, 0.85, 1);
+  const cara = lamina(pon(con(new THREE.CircleGeometry(0.8, 48), clara), 0, 0, 0, -PI / 2)); cara.scale.set(1.35, 1, 1);
+  const G = Gr(media, cara);
+  for (const [R, y] of [[0.58, 0.06], [0.44, 0.21], [0.26, 0.36]]) { const c = pon(con(new THREE.SphereGeometry(R, 32, 16), crema), 0, y, 0); c.scale.set(1.25, 0.42, 1); G.add(c); }
+  G.add(pon(con(new THREE.SphereGeometry(0.2, 24, 16), aceitunas.verde), 0.12, 0.52, 0), pon(con(new THREE.SphereGeometry(0.09, 18, 14), aceitunas.roja), 0.12, 0.66, 0.09));
+  return { c: '#f0ae2e', G, mide: 2.1, giro: [0.75, 0.35, 0.05] };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS: la gamba al ajillo, pelada, con su cola, ajo, guindilla y perejil.
+'use strict';
+FT.dibujos.gamba = ({ PI, r, mat, manchas, plano, Gr, con, curva, barre, pon }) => {
+  const piel = mat(g => {
+    const q = g.createLinearGradient(0, 0, 0, 512); [[0, '#ea6a3c'], [0.35, '#f5ab84'], [0.8, '#f7b897'], [1, '#e2562a']].forEach(([a, c]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.fillRect(0, 0, 512, 512); manchas(g, null, 60, ['#ec7a4e'], 4, 12, 0.3);
+  }, 0.2);
+  const carne = mat(g => {
+    g.fillStyle = '#ee7a50'; g.fillRect(0, 0, 512, 512); const q = g.createRadialGradient(256, 256, 20, 256, 256, 232); [[0, '#fdf1e6'], [0.8, '#fbdcc8'], [1, '#f3a07c']].forEach(([a, c]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.beginPath(); g.arc(256, 256, 222, 0, 7); g.fill(); g.strokeStyle = 'rgba(240,170,140,.6)'; g.lineWidth = 3;
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * 2 * PI; g.beginPath(); g.moveTo(256 + Math.cos(a) * 60, 256 + Math.sin(a) * 60); g.lineTo(256 + Math.cos(a) * 200, 256 + Math.sin(a) * 200); g.stroke(); }
+    g.fillStyle = '#8a5a48'; g.beginPath(); g.arc(256, 90, 15, 0, 7); g.fill();
+  }, 0.4);
+  const cola = mat(g => { manchas(g, '#d63f1c', 80, ['#ee6a3c', '#b02a10'], 12, 34, 0.45); manchas(g, null, 70, ['#8f1f0a'], 2, 4, 0.5); }, 0.25);
+  const ajo = mat(g => manchas(g, '#f0dba0', 40, ['#dcb25c', '#fbeec6'], 10, 26, 0.6), 0.4), perejil = mat(g => manchas(g, '#3f8a26', 40, ['#5aa838', '#2c6a18'], 10, 24, 0.6), 0.6), guindilla = plano('#c9200e', 0.25);
+  const eje = curva([-0.72, -0.5, 0], [-0.9, 0.1, 0], [-0.45, 0.62, 0], [0.18, 0.7, 0], [0.74, 0.36, 0], [0.84, -0.22, 0], [0.5, -0.6, 0]);
+  const gorda = t => Math.sqrt(Math.max(0.0004, 1 - Math.abs(t * 2 - 1) ** 26)) * (1 - 0.52 * t) * (0.95 + 0.1 * Math.sin(((t * 6) % 1) * PI * 0.95)) * 1.05;   // seis anillos
+  const G = Gr(con(barre(eje, 0.36, { tramos: 140, veces: 6, radio: gorda }), piel, carne)), abanico = pon(Gr(), 0.52, -0.62, 0, 0, 0, -0.35);
+  for (const d of [-0.75, -0.27, 0.27, 0.75]) { const o = pon(con(new THREE.SphereGeometry(0.26, 20, 14), cola), Math.sin(d) * 0.3, -Math.cos(d) * 0.3, d * 0.08, 0, 0, d); o.scale.set(0.42, 1.25, 0.2); abanico.add(o); }
+  G.add(abanico);
+  for (const [x, y, z, a] of [[-0.62, 0.62, 0.36, 0.4], [0.3, 0.62, 0.36, -0.5], [0.78, 0.05, 0.3, 0.9]]) { const o = pon(con(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), ajo), x, y, z, 1.35, 0, a); o.scale.z = 0.65; G.add(o); }
+  for (const [x, y] of [[-0.15, 0.82], [0.62, 0.52], [-0.85, 0]]) G.add(pon(con(new THREE.TorusGeometry(0.085, 0.032, 8, 18), guindilla), x, y, 0.36, 0.1, 0.1));
+  for (let i = 0; i < 14; i++) { const c = eje.getPointAt(0.08 + i * 0.062), o = pon(con(new THREE.SphereGeometry(0.045, 8, 6), perejil), c.x + (r() - 0.5) * 0.3, c.y + (r() - 0.5) * 0.3, 0.3, 0, 0, r() * 3); o.scale.set(1.3, 0.6, 0.5); G.add(o); }
+  return { c: '#f29a78', G, mide: 2.1 };
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS DE LA MESA (1): el cuenco de aceitunas con palillos, la gilda y los huevos rotos con patatas. Cada uno recibe el
+// obrador y devuelve su grupo, de pie (la mesa abajo).
+'use strict';
+FT.dibujosMesa = {};
+FT.dibujosMesa.cuenco = ({ PI, V3, r, mat, manchas, Gr, con, pon, torno, aceitunas }) => {
+  // barro vidriado, con sus chorreones
+  const vidriado = mat(g => {
+    manchas(g, '#b5602f', 120, ['#c26d38', '#9c4d22'], 8, 26, 0.4); g.fillStyle = '#5f2a10'; g.fillRect(0, 250, 512, 262);
+    for (let i = 0; i < 16; i++) { const x = i * 32 + 16, h = 30 + r() * 70; g.beginPath(); g.moveTo(x - 16, 255); g.quadraticCurveTo(x - 6, 250 - h * 0.4, x - 5, 250 - h); g.arc(x, 250 - h, 5, PI, 0); g.quadraticCurveTo(x + 6, 250 - h * 0.4, x + 16, 255); g.fill(); }
+    g.fillStyle = 'rgba(255,200,150,.35)'; g.fillRect(0, 300, 512, 10);
+  }, 0.28);
+  const barro = mat(g => manchas(g, '#c4754a', 200, ['#d38a5e', '#a85d35'], 2, 7, 0.5), 0.85), alino = mat(g => manchas(g, '#7d7426', 60, ['#8f8632', '#665d1a'], 14, 40, 0.5), 0.15);
+  // macizo por dentro (barro y, encima, el aliño): así el corte se ve lleno y las aceitunas se pintan por delante
+  const G = Gr(torno([[0, -0.62], [0.72, -0.62], [1.05, -0.3], [1.2, 0.12], [1.24, 0.34], [1.2, 0.4], [1.13, 0.36], [1.09, 0.12], [0, 0.1]], vidriado, barro), torno([[0, -0.48], [0.64, -0.48], [0.94, -0.22], [1.08, 0.12], [0, 0.13]], alino, alino, 40));
+  const sitios = [], CABEN = 24, INTENTOS = 9000;
+  for (let i = 0; i < INTENTOS && sitios.length < CABEN; i++) {
+    const y = 0.02 + (i / INTENTOS) ** 0.8 * 0.7, R = (y < 0.35 ? 0.86 : 0.86 - (y - 0.35) * 1.5) * Math.sqrt(r()), a = r() * 7, p = new V3(Math.cos(a) * R, y, Math.sin(a) * R);
+    if (sitios.every(q => q.distanceTo(p) > 0.47)) sitios.push(p);
+  }
+  sitios.forEach((p, i) => { const o = i % 3 === 2 ? aceitunas.negra() : aceitunas.rellena(); o.scale.setScalar(0.37); G.add(pon(o, p.x, p.y, p.z, r() * 3, r() * 6, r() * 3)); });
+  for (const [x, z, a, b] of [[-0.3, 0.1, 0.25, 0.35], [0.45, -0.05, 0.2, -0.55]]) {
+    const palillo = con(new THREE.CylinderGeometry(0.026, 0.02, 1.35, 8), aceitunas.madera), bolita = pon(con(new THREE.SphereGeometry(0.075, 14, 10), aceitunas.roja), 0, 0.7);
+    G.add(pon(Gr(palillo, bolita), x, 0.95, z, a, 0, b));
+  }
+  return G;
+};
+FT.dibujosMesa.gilda = ({ PI, V3, r, mat, manchas, plano, Gr, con, pon, torno, moldea, aceitunas }) => {
+  const verde = mat(g => { manchas(g, '#a9b93a', 60, ['#bccb52', '#8fa22a'], 14, 40, 0.4); g.fillStyle = 'rgba(235,240,160,.35)'; for (let i = 0; i < 6; i++) g.fillRect(i * 86, 0, 14, 512); }, 0.22), rabillo = plano('#6e8424', 0.5);
+  const dentro = mat(g => {
+    g.fillStyle = '#a9b93a'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#e2e9a4'; g.fillRect(40, 150, 432, 212); g.fillStyle = '#c5d07a'; g.fillRect(60, 190, 392, 132);
+    for (let i = 0; i < 22; i++) { g.fillStyle = '#f6efc8'; g.beginPath(); g.ellipse(80 + i * 17, 256 + (i % 2 ? 34 : -34) + r() * 10, 10, 7, r() * 3, 0, 7); g.fill(); }
+  }, 0.4);
+  const anchoa = mat(g => {
+    manchas(g, '#7c3a26', 90, ['#94503a', '#5f2819'], 8, 34, 0.45); g.strokeStyle = 'rgba(225,160,130,.3)'; g.lineWidth = 2;
+    for (let i = 0; i < 60; i++) { const y = r() * 512, x = r() * 400; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 110, y + r() * 10); g.stroke(); }
+  }, 0.16), carne = mat(g => manchas(g, '#a45a42', 50, ['#bb7259', '#8a4531'], 8, 30, 0.5), 0.4);
+  function piparra(L, R) {
+    const COMBA = 0.14, perfil = Array.from({ length: 19 }, (_, i) => { const t = i / 18; return [i % 18 ? R * Math.sin(PI * Math.min(1, t * 0.93 + 0.05)) ** 0.6 * (0.55 + 0.55 * t) : 0, (t - 0.5) * L]; });
+    const o = torno(perfil, verde, dentro, 20);
+    moldea(o.geometry, p => { p.z += COMBA * ((p.y / L) * 2) ** 2; });
+    return Gr(o, pon(con(new THREE.CylinderGeometry(0.022, 0.032, 0.2, 8), rabillo), 0, L / 2 + 0.05, COMBA * 1.15, 0.4));
+  }
+  // el filete doblado en eses, ensartado
+  const eses = [];
+  for (let i = 0; i <= 4; i++) { const x = -0.72 + i * 0.15; eses.push(new V3(x - 0.03, i % 2 ? -0.46 : 0.46, 0)); if (i < 4) eses.push(new V3(x + 0.075, 0, 0)); }
+  const filete = moldea(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(eses), 80, 0.062, 10), p => { p.z *= 3.3 + 0.5 * Math.sin(p.y * 9 + p.x * 5); });
+  const oliva = (x, giro) => { const o = aceitunas.rellena(); o.scale.setScalar(0.62); return pon(o, x, 0, 0, 0, giro); };
+  return Gr(pon(con(new THREE.CylinderGeometry(0.035, 0.028, 3.9, 10), aceitunas.madera), 0, 0, 0, 0, 0, PI / 2), pon(con(new THREE.SphereGeometry(0.11, 16, 12), aceitunas.roja), 1.95), oliva(-1.25, 0.5), con(filete, anchoa, carne),
+    pon(piparra(1.35, 0.13), 0.2, 0, 0.03, 0, 0, 0.12), pon(piparra(1.2, 0.12), 0.45, 0.02, -0.02, 0, 0.5, -0.1), pon(piparra(1.3, 0.12), 0.68, -0.03, 0.02, 0, -0.4, 0.08), oliva(1.3, 0.3));
+};
+FT.dibujosMesa.huevosRotos = o => {
+  const { r, mat, manchas, Gr, con, lamina, pon, torno, curva, moldea } = o, { clara, yema } = FT.claraYYema(o), PATATAS = 46;
+  const loza = mat(g => { g.fillStyle = '#a9502a'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? 'rgba(140,60,28,.4)' : 'rgba(214,128,84,.35)'; g.fillRect(0, r() * 512, 512, 2 + r() * 7); } }, 0.35);
+  const frita = mat(g => manchas(g, '#eea91c', 70, ['#f9c53c', '#cf7f12', '#b96a0c'], 6, 26, 0.45), 0.5), patata = mat(g => manchas(g, '#f7d568', 50, ['#fce48c', '#e9bb45'], 6, 20, 0.5), 0.7);
+  const G = Gr(torno([[0, -0.42], [0.95, -0.42], [1.25, -0.2], [1.5, 0.06], [1.58, 0.08], [1.55, 0], [0, -0.1]], loza, loza));
+  for (let i = 0; i < PATATAS; i++) { const a = r() * 7, d = Math.sqrt(r()) * 1.15; G.add(pon(con(new THREE.BoxGeometry(0.2, 0.2, 0.8 + r() * 0.35), frita, patata), Math.cos(a) * d, 0.1 + (1.25 - d) * 0.38 * r(), Math.sin(a) * d, (r() - 0.5) * 0.55, r() * 6)); }
+  // cada clara es una sábana ondulada que cae por encima de las patatas
+  const sabana = (R, f) => moldea(new THREE.SphereGeometry(1, 48, 14), p => {
+    const a = Math.atan2(p.z, p.x), k = R * (1 + 0.1 * Math.sin(a * 3 + f) + 0.06 * Math.sin(a * 5) + 0.03 * Math.sin(a * 11)), d = Math.hypot(p.x, p.z);
+    p.set(p.x * k, p.y * 0.09 - 0.2 * d * d + (d > 0.8 ? 0.05 * Math.sin(a * 7 + f) : 0), p.z * k);
+  });
+  for (const [x, y, z, R, f, giro] of [[-0.42, 0.62, 0.12, 0.68, 0, 0.12], [0.5, 0.56, -0.2, 0.62, 2, -0.12]]) {
+    const bola = pon(con(new THREE.SphereGeometry(0.26, 24, 16), yema), x + 0.03, y + 0.08, z); bola.scale.y = 0.68;
+    G.add(pon(con(sabana(R, f), clara), x, y, z, giro, 0, -giro), bola);
+  }
+  G.add(con(new THREE.TubeGeometry(curva([-0.38, 0.7, 0.3], [-0.32, 0.56, 0.62], [-0.28, 0.36, 0.92], [-0.3, 0.2, 1.12]), 20, 0.085, 10), yema), pon(con(new THREE.SphereGeometry(0.13, 16, 12), yema), -0.3, 0.19, 1.13));
+  const jamon = mat(g => { manchas(g, '#a3222a', 40, ['#b8343a', '#821820'], 14, 40, 0.4); g.strokeStyle = 'rgba(255,214,196,.8)'; g.lineWidth = 5; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, i * 60); g.bezierCurveTo(170, i * 60 + 40, 340, i * 60 - 30, 512, i * 60 + 15); g.stroke(); } }, 0.3);
+  jamon.side = 2;
+  for (const [x, y, z, a] of [[0.15, 0.62, 0.62, 0.3], [-0.05, 0.72, -0.55, 1.4], [1, 0.3, 0.35, 2.2]]) G.add(pon(lamina(con(moldea(new THREE.PlaneGeometry(0.75, 0.36, 20, 6), p => { p.z = 0.09 * Math.sin(p.x * 11); }), jamon)), x, y, z, -1.15, 0, a));
+  return G;
+};
+
+;
+// Fans Of Tapas · adaptador · DIBUJOS DE LA MESA (2): el servilletero del bar, la tortilla en su plato y las castañuelas de madera con borlas.
+'use strict';
+FT.dibujosMesa.servilletero = ({ PI, mat, r, Gr, con, lamina, pon, moldea }) => {
+  const letras = (g, color, ...lineas) => { g.fillStyle = color; g.textAlign = 'center'; for (const [texto, y, tam, peso = 600] of lineas) { g.font = `${peso} ${tam}px "Oleo Script"`; g.fillText(tr(texto), 256, y, 430); } };
+  const papel = mat(g => {
+    g.fillStyle = '#fdfdfa'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#1f5fa8'; g.lineWidth = 5;
+    for (let i = 13; i < 512; i += 26) { g.beginPath(); g.arc(i, 16, 13, 0, PI); g.stroke(); g.beginPath(); g.arc(i, 496, 13, PI, 0); g.stroke(); }
+    letras(g, '#1f5fa8', ['Gracias', 215, 62], ['por su visita', 290, 62], ['Bar El Boquerón', 360, 34, 500]);
+  }, 0.8), hojas = mat(g => { g.fillStyle = '#fdfcf7'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 30; i++) { g.fillStyle = i % 2 ? '#cfd3d3' : '#ecece8'; g.fillRect(i * 17.2, 0, 5, 512); } }, 0.85);
+  const metal = mat(g => {
+    const q = g.createLinearGradient(0, 0, 512, 0); [['#8d979c', 0], ['#eef3f4', 0.16], ['#b4bec2', 0.34], ['#fbfdfd', 0.52], ['#a3adb2', 0.74], ['#dfe6e8', 0.9], ['#8c969b', 1]].forEach(([c, a]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.fillRect(0, 0, 512, 512); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 260; i++) g.fillRect(0, r() * 512, 512, 1);
+  }, 0.22);
+  const placa = mat(g => {
+    const q = g.createLinearGradient(0, 0, 512, 512); q.addColorStop(0, '#c22a22'); q.addColorStop(1, '#a01c18'); g.fillStyle = q; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#ffe2a0'; g.lineWidth = 12; g.strokeRect(20, 34, 472, 444);
+    letras(g, '#fff6df', ['Bar', 190, 104], ['El Boquerón', 300, 92], ['Gracias', 400, 58, 500]);
+  }, 0.35);
+  papel.side = placa.side = 2;
+  const caja = (w, h, p, m, ...sitio) => pon(con(new THREE.BoxGeometry(w, h, p), m), ...sitio), G = Gr(caja(1.7, 1.35, 0.62, hojas, 0, 0.02), caja(2.1, 0.12, 1, metal, 0, -0.8), caja(0.06, 0.7, 0.7, metal, 0.93, -0.42), caja(0.06, 0.7, 0.7, metal, -0.93, -0.42));
+  for (const l of [1, -1]) G.add(caja(1.9, 1.25, 0.06, metal, 0, -0.14, l * 0.36), pon(lamina(con(new THREE.PlaneGeometry(1.35, 0.92), placa)), 0, -0.14, l * 0.394, 0, l < 0 ? PI : 0));
+  // la que asoma, lista para tirar de ella
+  const suelta = moldea(new THREE.PlaneGeometry(1.45, 1.15, 18, 18), p => { p.z = 0.04 + 0.033 * Math.sin(p.x * 5 + p.y * 3 + 1) + 0.065 * Math.abs(p.x * p.y) ** 1.5 + 0.28 * (p.y + 0.575) ** 2; });
+  return G.add(pon(lamina(con(suelta, papel)), 0.03, 1, 0.02, 0, 0, -0.07));
+};
+FT.dibujosMesa.tortilla = ({ PI, r, mat, manchas, plano, Gr, con, lamina, pon, torno, moldea }) => {
+  const tostada = mat(g => { manchas(g, '#e2a02c', 120, ['#b9661a', '#f0bd4a', '#a4560f', '#eeb03a'], 14, 34, 0.75); manchas(g, null, 60, ['#7d3d0c'], 6, 18, 0.55); }, 0.45), canto = mat(g => manchas(g, '#efc04a', 160, ['#d9992c', '#f6d679', '#c9801f'], 8, 20, 0.7), 0.5);
+  const patata = mat(g => {
+    g.fillStyle = '#ecb42c'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#cf9620'; g.lineWidth = 4;
+    for (let i = 0; i < 120; i++) { g.fillStyle = ['#f8dc85', '#f1ca50', '#fbe8a6'][i % 3]; g.beginPath(); g.ellipse(r() * 512, r() * 512, 18 + r() * 16, (8 + r() * 5) * 4.76, (r() - 0.5) * 0.25, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = '#b8691a'; g.fillRect(0, 0, 512, 34); g.fillRect(0, 478, 512, 34);
+  }, 0.6), lado = patata.clone(), loza = plano('#fbf7ec', 0.2), azul = plano('#1f5fa8', 0.3), palo = plano('#e8cf9c', 0.6);
+  const bandera = mat(g => { g.fillStyle = '#c4161c'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#ffc400'; g.fillRect(0, 128, 512, 256); }, 0.6);
+  lado.side = canto.side = bandera.side = 2;
+  // un sector de tortilla: el cuerpo tostado, el canto y los dos lados cortados, con su patata
+  function sector(R, h, desde, ancho) {
+    const s = new THREE.Shape(); s.moveTo(0, 0); s.absarc(0, 0, R - 0.05, desde, desde + ancho, false); s.lineTo(0, 0);
+    const g = new THREE.ExtrudeGeometry(s, { depth: h - 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 40 }).rotateX(-PI / 2).translate(0, -h / 2 + 0.05, 0), uv = g.attributes.uv, p = g.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 2.4 + 0.5, p.getZ(i) / 2.4 + 0.5);
+    const G = Gr(con(g, tostada, patata), lamina(con(new THREE.CylinderGeometry(R + 0.004, R + 0.004, h - 0.12, 48, 1, true, desde + PI / 2, ancho), canto)));
+    [desde, desde + ancho].forEach((a, l) => { const cara = pon(lamina(con(new THREE.PlaneGeometry(R - 0.02, h - 0.03), lado)), (Math.cos(a) * R) / 2, 0, (-Math.sin(a) * R) / 2, 0, a); cara.translateZ(l ? -0.056 : 0.056); G.add(cara); });
+    return G;
+  }
+  const R = 1.7, aro = (k, grueso, y) => { const o = pon(con(new THREE.TorusGeometry(R * k, grueso, 6, 64), azul), 0, y, 0, PI / 2); o.scale.z = 0.5; return o; };
+  const plato = Gr(torno([[0, -0.1], [R * 0.62, -0.1], [R * 0.72, -0.06], [R, 0.06], [R + 0.02, 0.1], [R - 0.02, 0.1], [R * 0.7, 0], [0, -0.02]], loza, loza), aro(0.9, 0.028, 0.075), aro(0.76, 0.014, 0.03));
+  const tela = moldea(new THREE.PlaneGeometry(0.66, 0.42, 14, 1), p => { p.z = 0.05 * Math.sin(p.x * 9); }), palillo = Gr(pon(con(new THREE.CylinderGeometry(0.022, 0.022, 1.2, 8), palo), 0, 0.55), pon(lamina(con(tela, bandera)), 0.34, 0.92));
+  return Gr(plato, pon(sector(1.18, 0.62, -0.75, 2 * PI - 0.95), -0.12, 0.3, -0.1), pon(sector(1.1, 0.62, -1.62, 0.8), 0.16, 0.3, 0.52), pon(palillo, -0.5, 0.5, 0.1, -0.85, 0, 0.12));
+};
+// La castañuela: dos conchas unidas por el cordón. `borlas` cuelgan solo en las de la mesa; `v` son las dos conchas, para que el pez las toque (abren por arriba)
+FT.dibujosMesa.creaCastanuela = ({ PI, V3, r, mat, plano, Gr, con, lamina, pon, curva, moldea }) => {
+  const veta = mat(g => {
+    g.fillStyle = '#6e3517'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 70; i++) { const x = i * 7.5; g.strokeStyle = i % 2 ? '#4a200c' : '#96542a'; g.globalAlpha = 0.25 + r() * 0.4; g.lineWidth = 2 + r() * 7; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 30 * r(), 170, x - 30 * r(), 340, x + 14, 512); g.stroke(); }
+  }, 0.28), anillos = mat(g => { g.fillStyle = '#a9663a'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#74401f'; for (let i = 1; i < 22; i++) { g.globalAlpha = 0.35 + r() * 0.45; g.lineWidth = 4 + r() * 7; g.beginPath(); g.ellipse(170, 600, i * 32, i * 30, 0, 0, 7); g.stroke(); } }, 0.6);
+  const hueco = mat(g => { const q = g.createRadialGradient(256, 256, 20, 256, 256, 256); [[0, '#2a1208'], [0.75, '#4a2310'], [0.93, '#7b4420'], [1, '#a9663a']].forEach(([a, c]) => q.addColorStop(a, c)); g.fillStyle = q; g.fillRect(0, 0, 512, 512); }, 0.4);
+  const cordon = mat(g => { g.fillStyle = '#c81e1e'; g.fillRect(0, 0, 512, 512); g.strokeStyle = '#e8584a'; g.lineWidth = 60; for (let i = -6; i < 10; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128 + 200, 512); g.stroke(); } }, 0.65), oro = plano('#e2ab2e', 0.25);
+  hueco.side = 2; cordon.map.repeat.set(16, 1);
+  // de perfil, media lenteja; vista de frente, redonda y con dos orejas arriba, por donde pasa el cordón
+  const perfil = new THREE.CatmullRomCurve3([[0, 0.5], [0.35, 0.47], [0.68, 0.37], [0.9, 0.2], [1, 0.03], [0.985, 0], [0.5, 0], [0, 0]].map(([x, y]) => new V3(x, y, 0)), false, 'catmullrom', 0.25).getPoints(36).map(p => new THREE.Vector2(Math.max(0, p.x), p.y)).reverse();
+  const forma = moldea(new THREE.LatheGeometry(perfil, 48).rotateX(PI / 2), p => { const a = Math.atan2(p.x, p.y), oreja = s => Math.exp(-(((a + s) / 0.2) ** 2)), k = 1 + (0.17 * (oreja(-0.42) + oreja(0.42)) - 0.03 * Math.exp(-((a / 0.16) ** 2))) * Math.hypot(p.x, p.y) ** 3; p.x *= k; p.y *= k; });
+  const uv = forma.attributes.uv, sitio = forma.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, sitio.getX(i) / 2.5 + 0.5, sitio.getY(i) / 2.5 + 0.5);
+  const concha = () => Gr(con(forma, veta, anillos), pon(lamina(con(new THREE.CircleGeometry(0.86, 40).rotateY(PI), hueco)), 0, 0, -0.012)), tubo = (R, ...puntos) => con(new THREE.TubeGeometry(curva(...puntos), 28, R, 8), cordon);
+  function borla(x, y, z) {
+    const G = Gr(con(new THREE.SphereGeometry(0.12, 14, 10), cordon), pon(con(new THREE.CylinderGeometry(0.08, 0.17, 0.46, 16), cordon), 0, -0.3), pon(con(new THREE.TorusGeometry(0.1, 0.025, 6, 16), oro), 0, -0.12, 0, PI / 2));
+    G.scale.setScalar(1.35);
+    return pon(G, x, y, z);
+  }
+  return (borlas, abierta = 0.32) => {
+    const G = Gr();
+    G.v = [1, -1].map(l => {
+      const h = Gr(pon(concha(), 0, -1.05, 0, 0, l < 0 ? PI : 0)); h.l = l;
+      G.add(pon(h, 0, 1.05, l * 0.03, -l * abierta));
+      return h;
+    });
+    for (const x of [-0.42, 0.42]) G.add(tubo(0.05, [x, 0.98, 0.36], [x, 1.12, 0.22], [x, 1.17, 0], [x, 1.12, -0.22], [x, 0.98, -0.36]));
+    G.add(tubo(0.05, [-0.42, 1.16, 0], [-0.36, 1.5, 0.02], [0, 1.68, 0], [0.36, 1.5, -0.02], [0.42, 1.16, 0]));
+    if (borlas) G.add(tubo(0.045, [0, 1.68, 0], [0.35, 1.82, 0.2], [0.75, 1.55, 0.35], [0.88, 1.1, 0.4]), tubo(0.045, [0, 1.68, 0], [-0.3, 1.9, 0.2], [-0.75, 1.75, 0.3], [-0.95, 1.4, 0.35]), borla(0.88, 1.05, 0.4), borla(-0.95, 1.35, 0.35));
+    return G;
+  };
+};
+
+;
+// Fans Of Tapas · adaptador · CARTA NUEVA (a prueba): los dibujos que ha elegido Pepins uno a uno (dibujos/), en el formato de los ingredientes; los que
+// ha dejado como estaban (calamar, brava, pincho, espeto) son los de siempre.
+'use strict';
+FT.creaCarta = (obrador, deSiempre) => {
+  const COMO_ESTABAN = ['calamar', 'brava', 'pincho', 'espeto'];
+  const nueva = ([nombre, dibuja]) => {
+    obrador.siembra(7);
+    const { c, G, mide, giro } = dibuja(obrador), partes = obrador.despieza(G, mide, giro);
+    return { nombre, color: c, r: 1, partes, entera: obrador.junta(partes) };
+  };
+  return Object.entries(FT.dibujos).map(nueva).concat(deSiempre.filter(t => COMO_ESTABAN.includes(t.nombre)));
+};
+
+;
 // Fans Of Tapas · adaptador · INGREDIENTES: todo lo que salta, en el mismo formato: { nombre, color, r, partes: [forma, piel, interior] }.
 // `monta` hace uno entero y `parte` lo corta por un plano (las piezas que el plano no toca se quedan en su lado).
 'use strict';
-FT.creaIngredientes = taller => {
+// `obrador`: con él, la carta es la de los dibujos nuevos (carta.js); una tapa puede llevar `entera`, la misma con menos mallas.
+FT.creaIngredientes = (taller, obrador = null) => {
   const pinturas = FT.creaPinturas(taller), especiales = FT.creaEspeciales(taller, pinturas), clasicos = FT.creaClasicos(pinturas);
   const suelta = g => { const q = g.index ? g.toNonIndexed() : g; q.clearGroups(); q.addGroup(0, Infinity, 0); return q; };
-  const menu = clasicos.map(([nombre, forma, piel, interior, color]) => ({ nombre, color, r: 1, partes: [[suelta(forma), piel, interior]] }))
+  const deSiempre = clasicos.map(([nombre, forma, piel, interior, color]) => ({ nombre, color, r: 1, partes: [[suelta(forma), piel, interior]] }))
     .concat(Object.entries(especiales).map(([nombre, hazlo]) => {
       const t = hazlo();
       return { nombre, color: t.c, r: t.r || 1, partes: t.p.map(([g, a, b]) => [suelta(g), a, b || a]) };
     }));
+  const menu = obrador ? FT.creaCarta(obrador, deSiempre) : deSiempre;
   // las texturas, ya a la gráfica: que la primera tapa no dé un tirón a mitad de la canción
   for (const t of menu) for (const [, a, b] of t.partes) for (const m of [a, b]) if (m.map) taller.R.initTexture(m.map);
 
@@ -2090,11 +2746,11 @@ FT.creaIngredientes = taller => {
     menu,
     guindilla: { nombre: 'guindilla', pica: true, color: g.c, r: g.r, partes: g.p.map(([forma, a, b]) => [suelta(forma), a, b || a]) },
     interior: nombre => clasicos.find(t => t[0] === nombre)[3],
-    monta(t) { const G = new THREE.Group(); for (const [g, a, b] of t.partes) G.add(malla(g, a, b, false)); return G; },
+    monta(t) { const G = new THREE.Group(); for (const [g, a, b = a] of t.entera || t.partes) G.add(malla(g, a, b, false)); return G; },
     parte(t, n, d) {
       const G = [new THREE.Group(), new THREE.Group()];
-      for (const [g, a, b] of t.partes) {
-        const mitades = FT.partir(g, n, d);
+      for (const [g, a, b, lamina] of t.partes) {
+        const mitades = FT.partir(g, n, d, lamina);
         if (mitades) { mitades.forEach((q, l) => G[l].add(malla(q, a, b, true))); continue; }
         if (!g.boundingSphere) g.computeBoundingSphere();
         G[g.boundingSphere.center.dot(n) >= d ? 0 : 1].add(malla(g, a, b, false));
@@ -2122,17 +2778,25 @@ FT.creaVuelo = (sc, ingredientes) => {
     lista.filter(o => o.m.position.y < -6).forEach(tira);
     return quedan;
   }
+  const pon = o => { enteras.push(o); sc.add(o.m); };
   return {
     get enteras() { return enteras; },
     tapas: ingredientes.menu.length,
     // con `reparto` (FT.repartoDe) sale lo mismo en todos los móviles; sin él, al azar
-    lanza(alCentro, reparto = null) {
+    // borde: a qué lado (-1 o 1) se aparta, para que no se cruce con las que van a compás
+    lanza(alCentro, reparto = null, borde = 0) {
       if (!reparto && !bolsa.length) bolsa = ingredientes.menu.map(t => [Math.random(), t]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
       const dado = reparto ? reparto.dado : Math.random, suyo = () => dado() - 0.5;
       const t = !reparto ? bolsa.pop() : reparto.guindilla ? ingredientes.guindilla : ingredientes.menu[reparto.indice];
-      const m = ingredientes.monta(t), x = alCentro ? 0 : suyo() * 8, g = 2 * (5.4 + dado() * 1.4);   // sube esa altura en un segundo
-      m.position.set(x, -5.4, 2.3); m.rotation.set(suyo() * 1.4, suyo() * 1.2, dado() * 6); sc.add(m);
-      enteras.push({ m, t, vx: alCentro ? 0 : -x * 0.12 + suyo(), vy: g, g, w: [suyo() * 2.6, suyo() * 2, suyo() * 4], r: t.r });
+      const m = ingredientes.monta(t), x = alCentro ? 0 : borde ? borde * 3.7 : suyo() * 8, g = 2 * (5.4 + dado() * 1.4);   // sube esa altura en un segundo
+      m.position.set(x, -5.4, 2.3); m.rotation.set(suyo() * 1.4, suyo() * 1.2, dado() * 6);
+      pon({ m, t, vx: alCentro || borde ? 0 : -x * 0.12 + suyo(), vy: g, g, w: [suyo() * 2.6, suyo() * 2, suyo() * 4], r: t.r });
+    },
+    // la comida de una marca de cortar: llega a su sitio (x, alto) justo en su pulso, según el reloj de la canción
+    lanzaMarca(bola, { indice, dado }, { x, alto }) {
+      const t = ingredientes.menu[indice], m = ingredientes.monta(t), suyo = () => dado() - 0.5;
+      m.position.set(x, -5.4, 2.3); m.rotation.set(suyo(), suyo(), dado() * 6);
+      pon({ m, t, bola, x, alto, vx: 0, vy: 0, g: 2 * (alto + 5.4), w: [suyo() * 2.6, suyo() * 2, suyo() * 4], r: t.r });
     },
     // la parte por la línea del dedo (dx, dy en la mesa)
     corta(o, dx, dy) {
@@ -2144,9 +2808,177 @@ FT.creaVuelo = (sc, ingredientes) => {
         trozos.push({ m, vx: o.vx + n.x * 2.4 * s, vy: Math.max(1, o.vy * 0.4) + n.y * 2.4 * s, g: 11, w: [2 * s + Math.random() * 2, 3 * s, 2.5 * s] });
       });
     },
-    paso(dt) { enteras = cae(enteras, dt); trozos = cae(trozos, dt); },
+    // desde(bola): segundos que han pasado de su pulso (negativo, los que faltan)
+    paso(dt, desde = null) {
+      if (desde) for (const o of enteras) if (o.bola) { const s = desde(o.bola); o.vy = -o.g * (s - dt); o.m.position.y = o.alto - (o.g * (s - dt) ** 2) / 2 + (o.g * dt * dt) / 2; }
+      enteras = cae(enteras, dt); trozos = cae(trozos, dt);
+    },
     limpia() { enteras.concat(trozos).forEach(tira); enteras = []; trozos = []; },
   };
+};
+
+;
+// Fans Of Tapas · adaptador · CORTES A COMPÁS (barra en espejo): hace saltar la comida de cada marca pequeña para que esté en su sitio justo
+// en el pulso, y decide qué pasa cuando el dedo pasa por ella. Las reglas, en dominio/marcas.js.
+'use strict';
+FT.creaCortes = ({ R, carril, vuelo, dura }) => {
+  const lanzadas = new WeakSet(), desde = (bola, pulso) => (pulso - bola.b) * dura(pulso);
+  const vivas = () => carril.bolas.filter(a => a.corte && carril.viva(a));
+  return {
+    desde,
+    // `quien(bola)` da { nivel, turno, grupo }
+    lanza(pulso, quien) {
+      for (const a of vivas()) {
+        if (lanzadas.has(a) || desde(a, pulso) < -R.espejo.salta) continue;
+        lanzadas.add(a);
+        const { nivel, turno, grupo } = quien(a), reparto = FT.repartoDe(nivel, turno, vuelo.tapas);
+        vuelo.lanzaMarca(a, reparto, FT.sitioDeCorte(turno, grupo, reparto.dado));
+      }
+    },
+    // ¿lo que toca ahora es deslizar?
+    toca: pulso => vivas().some(a => Math.abs(desde(a, pulso)) < R.espejo.avisa),
+    // al cambiar de sentido sin levantar el dedo empieza otro tajo
+    gira(dedo, dx, dy) {
+      if (!dedo.tajo || dx * dedo.tajo.dx + dy * dedo.tajo.dy < 0) dedo.tajo = { muerto: false, cortes: 0 };
+      dedo.tajo.dx = dx; dedo.tajo.dy = dy;
+    },
+    // la comida `o` alcanzada: { que, j }, con j como lo da el carril
+    pasa(o, dedo, pulso) {
+      const error = desde(o.bola, pulso), hayOtra = vivas().some(a => a !== o.bola && Math.abs(desde(a, pulso)) < R.bien);
+      const que = FT.juzgaTajo(error, dedo.tajo, hayOtra, R);
+      if (que === 'pronto') dedo.tajo.muerto = true;
+      if (que !== 'corta') return { que };
+      dedo.tajo.cortes++; o.bola.n = Math.abs(error) < R.clavado ? 2 : 1;
+      return { que, j: { n: o.bola.n, bola: o.bola, error } };
+    },
+  };
+};
+
+;
+// Fans Of Tapas · adaptador · ANATOMÍA: el interior del boquerón, pintado por secciones (cráneo, agallas, tronco, vientre, cola y mandíbula) en
+// una sola imagen de 3x2. Al partir, cada tapa se ajusta a la sección que le toca (FT.seccionDe), siempre con el lomo arriba.
+'use strict';
+FT.creaAnatomia = ({ M, cv }) => {
+  const { PI } = FT, LADO = 512, COLUMNAS = 3, FILAS = 2, ORDEN = ['craneo', 'agallas', 'tronco', 'vientre', 'cola', 'mandibula'];
+  const MARGEN = 0.03;   // de la celda, para que no se cuele la de al lado
+  let semilla = 11;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  let g = null;   // se pinta con x a los lados (-1 a 1) e y hacia el lomo (-1 a 1)
+  const forma = (color, dibuja) => { g.beginPath(); dibuja(); g.fillStyle = color; g.fill(); };
+  const linea = (color, ancho, dibuja) => { g.beginPath(); dibuja(); g.strokeStyle = color; g.lineWidth = ancho; g.stroke(); };
+  const ovalo = (x, y, a, b, giro = 0) => () => g.ellipse(x, y, a, b, giro, 0, 2 * PI);
+  // el contorno del cuerpo, el mismo que el de la malla (boqueron.js)
+  const contorno = k => () => {
+    for (let i = 0; i <= 64; i++) { const a = (i / 64) * 2 * PI, c = Math.cos(a); g.lineTo(Math.sin(a) * (1 - 0.12 * c) * k, (c * (c < 0 ? 1.06 : 0.94) + 0.06) * k); }
+    g.closePath();
+  };
+  const aLosLados = f => { for (const l of [1, -1]) { g.save(); g.scale(l, 1); f(l); g.restore(); } };
+  function piel() {
+    const d = g.createLinearGradient(0, 1, 0, -1);
+    [[0, '#123f4c'], [0.22, '#2c7078'], [0.34, '#b7c6c8'], [1, '#eef1ee']].forEach(([a, c]) => d.addColorStop(a, c));
+    g.fillStyle = d; g.fillRect(-1.2, -1.2, 2.4, 2.4);
+  }
+  // la carne: arriba (epiaxial) y abajo (hipoaxial), en capas curvas, y el músculo rojo a los lados sobre la línea media
+  function carne(medio) {
+    forma('#efb9a4', contorno(0.955));
+    g.save(); g.beginPath(); contorno(0.955)(); g.clip();
+    for (let i = 0; i < 130; i++) forma(i % 2 ? 'rgba(255,226,212,.28)' : 'rgba(205,118,100,.16)', ovalo(azar() * 2 - 1, azar() * 2 - 1, 0.02 + azar() * 0.07, 0.01 + azar() * 0.03, azar() * 3));
+    aLosLados(() => {
+      for (const l of [1, -1]) {   // cada cuarto, con sus capas una dentro de otra
+        g.save(); g.beginPath(); g.rect(0, l > 0 ? medio : -2, 1.2, l > 0 ? 2 : medio + 2); g.clip();
+        for (let k = 1; k <= 5; k++) linea('rgba(255,244,236,.8)', 0.014, ovalo(0.34, medio + l * 0.4, 0.15 * k, 0.12 * k, 0));
+        g.restore();
+      }
+      forma('#93342c', () => { g.moveTo(1.02, medio + 0.25); g.quadraticCurveTo(0.8, medio + 0.05, 0.5, medio); g.quadraticCurveTo(0.8, medio - 0.05, 1.02, medio - 0.27); });
+      forma('rgba(190,84,70,.6)', () => { g.moveTo(0.98, medio + 0.12); g.quadraticCurveTo(0.8, medio + 0.03, 0.6, medio); g.quadraticCurveTo(0.8, medio - 0.03, 0.98, medio - 0.13); });
+      linea('rgba(255,246,238,.95)', 0.016, () => { g.moveTo(0.1, medio); g.lineTo(0.55, medio); });
+    });
+    linea('rgba(255,246,238,.95)', 0.018, () => { g.moveTo(0, medio); g.lineTo(0, 1); });
+    g.restore();
+  }
+  // la vértebra, con la médula encima; `abajo`: hasta dónde llega la espina de abajo (solo la hay en la cola)
+  function vertebra(y, arriba, abajo) {
+    linea('#fff8e8', 0.036, () => { g.moveTo(-0.07, y + 0.1); g.lineTo(0, y + 0.27); g.lineTo(0.07, y + 0.1); g.moveTo(0, y + 0.27); g.lineTo(0, arriba); });
+    forma('#f6d98e', ovalo(0, y + 0.155, 0.036, 0.04));
+    if (abajo !== undefined) {
+      linea('#fff8e8', 0.036, () => { g.moveTo(-0.07, y - 0.1); g.lineTo(0, y - 0.29); g.lineTo(0.07, y - 0.1); g.moveTo(0, y - 0.29); g.lineTo(0, abajo); });
+      forma('#a3161a', ovalo(0, y - 0.15, 0.036, 0.04));   // la arteria y la vena de la cola
+    }
+    forma('#d9bf93', ovalo(0, y, 0.135, 0.125)); forma('#fff8e8', ovalo(0, y, 0.115, 0.105)); forma('#e3c99b', ovalo(0, y, 0.05, 0.045));
+  }
+  // el hueco de la tripa, forrado, con el riñón pegado a la espina y las costillas alrededor
+  function cavidad(y, a, b, espina) {
+    aLosLados(() => linea('#fff8e8', 0.028, () => { g.moveTo(0.1, espina - 0.03); g.bezierCurveTo(a * 0.95, espina - 0.02, a * 1.3, y + b * 0.2, a * 0.78, y - b * 0.86); }));
+    forma('#8d9aa0', ovalo(0, y, a, b)); forma('#4a2521', ovalo(0, y, a * 0.94, b * 0.95));
+    forma('#6e1517', ovalo(0, y + b * 0.86, a * 0.42, b * 0.13));
+  }
+  const vejiga = (x, y, a, b) => { forma('#b9c4c8', ovalo(x, y, a, b)); forma('#eef3f3', ovalo(x, y, a * 0.9, b * 0.87)); forma('#ffffff', ovalo(x - a * 0.35, y + b * 0.35, a * 0.3, b * 0.18)); };
+  const tripa = (x, y, r) => { forma('#b8705c', ovalo(x, y, r, r)); forma('#e6a88f', ovalo(x, y, r * 0.84, r * 0.84)); forma('#7d5a35', ovalo(x, y, r * 0.42, r * 0.36)); };
+  const PINTA = {
+    craneo() {
+      forma('#e9b7a4', contorno(0.955));
+      forma('#d9bf93', ovalo(0, 0.36, 0.66, 0.5)); forma('#fff4dc', ovalo(0, 0.36, 0.6, 0.44)); forma('#5a2a26', ovalo(0, 0.38, 0.4, 0.29));
+      aLosLados(() => { forma('#f3d3c0', ovalo(0.17, 0.4, 0.185, 0.2)); linea('#cf9484', 0.02, () => { g.arc(0.17, 0.4, 0.1, 0.4, 3.4); }); });   // los dos lados del seso
+      aLosLados(() => { forma('#8a2f2a', ovalo(0.74, 0.02, 0.15, 0.3)); });   // los músculos de la cara
+      forma('#7c2024', ovalo(0, -0.52, 0.62, 0.34)); forma('#4a1013', ovalo(0, -0.54, 0.5, 0.24));   // la boca por dentro
+    },
+    agallas() {
+      carne(0.42); forma('#efb9a4', () => { g.rect(-0.5, 0.2, 1, 0.3); });
+      vertebra(0.36, 0.92);
+      aLosLados(() => {
+        forma('#3a0e10', ovalo(0.5, -0.2, 0.4, 0.55, 0.12));
+        for (let k = 0; k < 4; k++) {   // cuatro arcos por lado, con sus láminas rojas
+          const x = 0.22 + k * 0.17, alto = 0.47 - k * 0.05;
+          for (let i = -9; i <= 9; i++) { const y = -0.2 + (i / 9) * alto, q = 0.07 * Math.sqrt(1 - (i / 10) ** 2); linea(i % 2 ? '#e0343a' : '#b81a24', 0.034, () => { g.moveTo(x + q, y); g.lineTo(x + q + 0.12, y - 0.035); }); }
+          linea('#fff1dc', 0.03, () => { g.ellipse(x - 0.02, -0.2, 0.09, alto, 0, -PI / 2, PI / 2); });
+        }
+        linea('#dfe7e6', 0.045, () => { g.ellipse(0.42, -0.2, 0.5, 0.66, 0.1, -1.15, 1.2); });   // el opérculo
+      });
+      forma('#5c1a1c', ovalo(0, -0.12, 0.12, 0.3));   // la garganta
+      forma('#7a0f16', ovalo(0, -0.76, 0.2, 0.15)); forma('#c4252c', ovalo(-0.02, -0.74, 0.14, 0.1));   // el corazón
+    },
+    tronco() {
+      carne(0.3); cavidad(-0.36, 0.6, 0.5, 0.3); vertebra(0.3, 0.92);
+      vejiga(0, -0.12, 0.27, 0.14);
+      forma('#6d1f18', () => { g.moveTo(-0.52, -0.2); g.bezierCurveTo(-0.3, -0.2, -0.12, -0.36, -0.1, -0.62); g.bezierCurveTo(-0.2, -0.84, -0.44, -0.72, -0.52, -0.2); });   // el hígado
+      forma('#93352a', () => { g.moveTo(-0.46, -0.3); g.bezierCurveTo(-0.32, -0.3, -0.2, -0.42, -0.17, -0.6); g.bezierCurveTo(-0.28, -0.68, -0.42, -0.58, -0.46, -0.3); });
+      forma('#c98472', ovalo(0.2, -0.46, 0.25, 0.2, 0.3)); forma('#f0bfa9', ovalo(0.2, -0.46, 0.21, 0.165, 0.3)); forma('#8a5a3a', ovalo(0.2, -0.46, 0.09, 0.06, 0.3));   // el estómago
+      for (const [x, y] of [[0.02, -0.72], [0.13, -0.75], [0.24, -0.73]]) tripa(x, y, 0.062);   // los ciegos
+    },
+    vientre() {
+      carne(0.2); cavidad(-0.42, 0.5, 0.42, 0.2); vertebra(0.2, 0.92);
+      vejiga(0, -0.2, 0.17, 0.09);
+      aLosLados(() => {   // las huevas
+        forma('#c9772c', ovalo(0.25, -0.43, 0.18, 0.2, -0.3)); forma('#f0a64e', ovalo(0.25, -0.43, 0.16, 0.18, -0.3));
+        for (let i = 0; i < 46; i++) { const a = azar() * 7, r = Math.sqrt(azar()); forma(i % 2 ? '#ffd08a' : '#dd8a35', ovalo(0.25 + Math.cos(a) * r * 0.125, -0.43 + Math.sin(a) * r * 0.145, 0.014, 0.014)); }
+      });
+      tripa(0, -0.68, 0.1);
+    },
+    cola() { carne(0.02); vertebra(0.02, 0.93, -0.93); },
+    mandibula() {
+      forma('#e9b7a4', contorno(0.94)); forma('#7c2024', ovalo(0, 0.45, 0.6, 0.5)); forma('#d8686a', ovalo(0, 0.2, 0.34, 0.26));   // la lengua
+      aLosLados(() => { forma('#fff4dc', ovalo(0.66, 0.1, 0.09, 0.3, 0.25)); });
+    },
+  };
+  const mapa = cv(LADO * COLUMNAS, LADO * FILAS, lienzo => {
+    g = lienzo; g.lineCap = g.lineJoin = 'round';
+    ORDEN.forEach((nombre, i) => {
+      g.save(); g.beginPath(); g.rect((i % COLUMNAS) * LADO, Math.floor(i / COLUMNAS) * LADO, LADO, LADO); g.clip();
+      g.translate(((i % COLUMNAS) + 0.5) * LADO, (Math.floor(i / COLUMNAS) + 0.5) * LADO); g.scale(LADO * (0.5 - MARGEN), -LADO * (0.5 - MARGEN));
+      piel(); g.beginPath(); contorno(0.965)(); g.clip(); PINTA[nombre](); g.restore();
+    });
+  });
+  const material = M('#fff', 0.42, 0, { map: mapa });
+  // lleva la tapa recién cortada de `q` a su sección, estirada hasta tocar los cuatro bordes; `m` es la malla de la que sale
+  material.anatomia = (q, m) => {
+    const uv = q.attributes.uv, fin = uv.count, de = fin - q.userData.nuevos;
+    if (de >= fin) return;
+    const i = ORDEN.indexOf(FT.seccionDe(q.userData.piel === undefined ? 1 : q.userData.piel, m.userData.mandibula)), c = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let k = de; k < fin; k++) { const u = uv.getX(k), v = uv.getY(k); c[0] = Math.min(c[0], u); c[1] = Math.max(c[1], u); c[2] = Math.min(c[2], v); c[3] = Math.max(c[3], v); }
+    const cabe = (x, a, b) => MARGEN + ((x - a) / Math.max(1e-6, b - a)) * (1 - 2 * MARGEN);
+    for (let k = de; k < fin; k++) uv.setXY(k, ((i % COLUMNAS) + cabe(uv.getX(k), c[0], c[1])) / COLUMNAS, (FILAS - 1 - Math.floor(i / COLUMNAS) + cabe(uv.getY(k), c[2], c[3])) / FILAS);
+  };
+  return material;
 };
 
 ;
@@ -2156,7 +2988,7 @@ FT.creaVuelo = (sc, ingredientes) => {
 // `ensena`: cuántos radianes se vuelca cada mitad para que se le vea por dentro (0, se queda derecha)
 FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, empuje, tope = Infinity, ensena = 0 }) => {
   const VUELCA = 0.22, ARRIBA = new THREE.Vector3(0, 0, 1), giro = new THREE.Quaternion();   // segundos que tarda en volcarse
-  const SE_VA = 0.45, MIGA = 0.14, MUESTRAS = 7;   // segundos encogiendo; el radio del que ya no se corta; puntos de la línea del dedo que se miran
+  const SE_VA = 0.45, MIGA = 0.14, MUESTRAS = 7, FILO = 0.03;   // segundos encogiendo; el radio del que ya no se corta; puntos de la línea del dedo que se miran
   let trozos = [];
   const mide = o => { const b = new THREE.Box3().setFromObject(o); return { caja: b, centro: b.getCenter(new THREE.Vector3()), radio: Math.max(b.max.x - b.min.x, b.max.y - b.min.y) / 2 }; };
   function suelta(o) { sc.remove(o); o.traverse(m => m.geometry && m.geometry.dispose()); }
@@ -2168,17 +3000,20 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
   }
   function parteMalla(m, n, d, grupos) {
     const g = enElMundo(m), [piel, dentro] = [].concat(m.material);
-    const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
-    const partes = FT.partir(g, n, d, piel.side === THREE.DoubleSide);
-    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
+    const pon = (q, l, material) => { const x = new THREE.Mesh(q, material); x.userData.mandibula = m.userData.mandibula; x.castShadow = x.receiveShadow = true; grupos[l].add(x); };
     g.computeBoundingSphere();
-    pon(g, g.boundingSphere.center.dot(n) >= d ? 0 : 1, m.material);
+    const { center: centro, radius: radio } = g.boundingSphere, lejos = Math.abs(centro.dot(n) - d) > radio;   // ni la roza: se queda entera
+    const partes = !lejos && FT.partir(g, n, d, piel.side === THREE.DoubleSide);
+    if (partes) { const interior = dentro || m.interior || (m.tapa ? ingredientes.interior(m.tapa) : piel); if (interior.anatomia) partes.forEach(q => interior.anatomia(q, m)); partes.forEach((q, l) => pon(q, l, [piel, interior])); return; }
+    pon(g, centro.dot(n) >= d ? 0 : 1, m.material);
   }
   // Parte `o` por el plano de la línea del dedo (que pasa por p). Devuelve si de verdad ha quedado algo a los dos lados
   function parte(o, p, linea, dato, hechos) {
     const n = new THREE.Vector3(-linea.dy, linea.dx, 0).normalize(), d = n.dot(p), grupos = [new THREE.Group(), new THREE.Group()];
     o.updateMatrixWorld(true);
-    (function baja(m) { if (!m.visible) return; if (m.isMesh) parteMalla(m, n, d, grupos); m.children.forEach(baja); })(o);
+    let entero = o;
+    if (o.userData.sueltas) { entero = o.userData.sueltas(); o.matrixWorld.decompose(entero.position, entero.quaternion, entero.scale); entero.updateMatrixWorld(true); }   // los adornos nuevos, pieza a pieza
+    (function baja(m) { if (!m.visible) return; if (m.isMesh) parteMalla(m, n, d, grupos); m.children.forEach(baja); })(entero);
     if (grupos.some(g => !g.children.length)) { grupos.forEach(suelta); return false; }
     grupos.forEach((g, l) => {
       const s = l ? -1 : 1, eje = new THREE.Group(), { centro } = mide(g), fuerza = empuje * (hechos ? 0.6 : 1);
@@ -2227,13 +3062,15 @@ FT.creaTrozos = ({ sc, camara, ingredientes }, { veces: VECES, espera: ESPERA, e
       const puntos = Array.from({ length: MUESTRAS }, (_, i) => { const k = i / (MUESTRAS - 1), p = camara.aMesa(FT.lerp(x0, x1, k), FT.lerp(y0, y1, k)); p.z = 0.3; return p; });
       return { puntos, dx, dy, trazo };
     },
+    // el golpe de cuchillo: de arriba abajo por esa x, coja lo que coja
+    golpe: recto => ({ recto, dx: 0, dy: 1 }),
     // el primer punto de la línea que cae encima de lo medido; undefined si no lo toca
-    toca: ({ caja: { min, max } }, linea) => linea.puntos.find(p => p.x > min.x && p.x < max.x && p.y > min.y - 0.1 && p.y < max.y + 0.1),
+    toca: ({ caja: { min, max }, centro }, linea) => (linea.recto !== undefined ? (linea.recto > min.x + FILO && linea.recto < max.x - FILO ? centro.clone().setX(linea.recto) : undefined) : linea.puntos.find(p => p.x > min.x && p.x < max.x && p.y > min.y - 0.1 && p.y < max.y + 0.1)),
     // corta los trozos que pille; devuelve los `dato` de los cortados
     corta(linea) {
       const cortados = [];
       for (const q of trozos.slice()) {
-        if (q.trazo === linea.trazo || q.hechos >= VECES || q.t > ESPERA || trozos.length >= tope) continue;
+        if ((q.trazo && q.trazo === linea.trazo) || q.hechos >= VECES || q.t > ESPERA || trozos.length >= tope) continue;
         const m = mide(q.eje), p = m.radio > MIGA && this.toca(m, linea);
         if (p && parte(q.eje, p, linea, q.dato, q.hechos)) { trozos.splice(trozos.indexOf(q), 1); suelta(q.eje); cortados.push(q.dato); }
       }
@@ -2327,20 +3164,20 @@ FT.creaGuarnicion = ({ mesh, M }) => {
 // (ojos en X y lengua fuera) y se cambia por una copia quieta de su malla, que se parte como los adornos (trozos.js). Al final los trozos,
 // tal como han quedado, se van al plato, con su guarnición según los jamones.
 'use strict';
-FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
+FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion, anatomico) => {
   const { cl, lerp, sm, PI } = FT, { defs, bodyM, jawM, piezas, pups, lids, lengua } = pez;
   const LENTO = 1.3, AL_PLATO = 0.7, TAMANO = 0.68;   // segundos a cámara lenta y volando al plato; a cuánto se quedan los trozos en él
   const negro = new THREE.MeshBasicMaterial({ color: '#16181c' });
   const piel = bodyM.material.clone(); piel.vertexColors = false; piel.side = THREE.FrontSide;
   // la carne de un boquerón limpio: blanca, con sus vetas y la espina en medio
-  const carne = M('#fff', 0.6, 0, { map: cv(256, 256, (g, w) => {
+  const carne = anatomico ? FT.creaAnatomia({ M, cv }) : M('#fff', 0.6, 0, { map: cv(256, 256, (g, w) => {
     g.fillStyle = '#fbd9cc'; g.fillRect(0, 0, w, w);
     g.strokeStyle = '#ef9c88'; g.lineWidth = 7;   // las vetas en V de la carne
     for (let x = -60; x < w; x += 30) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 52, w / 2); g.lineTo(x, w); g.stroke(); }
     g.fillStyle = '#b8352a'; g.fillRect(0, w / 2 - 5, w, 10);
     g.fillStyle = '#fff6ee'; for (let x = 6; x < w; x += 16) g.fillRect(x, w / 2 - 3, 8, 6);   // la espina
   }) });
-  carne.emissive.set('#6a4a40'); carne.emissiveMap = carne.map;   // la cara volcada recibe poca luz: que no se vea gris
+  carne.emissive.set(anatomico ? '#4a3a34' : '#6a4a40'); carne.emissiveMap = carne.map;   // la cara volcada recibe poca luz: que no se vea gris
   const perfil = [[0, 0], [1.75, 0], [2.15, 0.12], [2.75, 0.3], [2.8, 0.36], [2.7, 0.36], [2.1, 0.19], [1.7, 0.09], [0, 0.09]].map(p => new THREE.Vector2(...p));
   const plato = new THREE.Group(), loza = mesh(new THREE.LatheGeometry(perfil, 64), M('#fdfbf4', 0.18, 0, { side: 2 }), plato), filo = mesh(new THREE.TorusGeometry(2.45, 0.045, 8, 72), M('#1f6fb0', 0.25), plato, 0);
   loza.rotation.x = PI / 2; filo.position.z = 0.27; plato.visible = false; sc.add(plato);
@@ -2356,7 +3193,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
   function ojosEnX(si) { equis.forEach((x, i) => { x.visible = si; pups[i][0].visible = !si; lids[i].forEach(q => { q.visible = !si; }); }); }
   function copiaMalla(m) {
     const cuerpo = m === bodyM || m === jawM, q = new THREE.Mesh(m.geometry.clone().applyMatrix4(m.matrixWorld), cuerpo ? piel : m.material);
-    if (cuerpo) q.interior = carne;
+    if (cuerpo) { q.interior = carne; q.userData.mandibula = m === jawM; }
     q.castShadow = q.receiveShadow = true;
     return q;
   }
@@ -2384,13 +3221,21 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
     for (const e of ejes) e.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(verde) : verde(m.material); });
     mohosos = [...verdes.values()];
   }
+  // anatómico: bien colocado se inclina para que se le vea el corte (la cabeza, el de detrás; los demás, el de delante), sin clavarse en el plato
+  const caja = new THREE.Box3(), HUNDE = 0.5;
+  function ensenaElCorte(e, giro) {
+    caja.setFromObject(e);
+    const largo = ((caja.max.x - caja.min.x) / 2) * TAMANO, primero = !trozos.ejes.some(o => o.position.x < e.position.x);
+    giro.y += (primero ? -1 : 1) * Math.min(1, Math.asin(Math.min(1, HUNDE / largo)) * 1.25);
+  }
   // adónde va cada trozo: con 3 jamones, bien colocado, tal como lo has cortado; si no, de cualquier manera
   function sitio(e, medio, bien) {
     const a = e.position.clone().sub(medio).multiplyScalar(TAMANO), giro = e.rotation.clone(), al = n => (Math.random() - 0.5) * n;
     if (!bien) { a.multiplyScalar(0.8); a.x += al(0.7); a.y += al(1.3); giro.set(al(1), al(1.2), giro.z + al(2.4)); }
+    if (bien && anatomico) { ensenaElCorte(e, giro); a.x *= 1.12; }
     const r = Math.hypot(a.x, a.y);
     if (r > 1.7) a.multiplyScalar(1.7 / r);
-    return { eje: e, de: e.position.clone(), a: a.setZ(bien ? 0.45 : 0.55 + Math.random() * 0.25), giraDe: e.rotation.clone(), giro };
+    return { eje: e, de: e.position.clone(), a: a.setZ(bien ? (anatomico ? 0.8 : 0.45) : 0.55 + Math.random() * 0.25), giraDe: e.rotation.clone(), giro };
   }
   function vuelaAlPlato(dt) {
     vuelo.t += dt;
@@ -2406,7 +3251,7 @@ FT.creaGracia = ({ sc, mesh, M, cv }, pez, trozos, guarnicion) => {
     get cuantos() { return trozos.ejes.length; },
     // P, compas y t: cómo está el pez ahora. Devuelve cuántas cosas ha partido la línea del dedo
     corta(P, compas, t, mueve, ...dedo) {
-      const linea = trozos.linea(...dedo);
+      const final = dedo[dedo.length - 1], linea = final && final.recto !== undefined ? trozos.golpe(final.recto) : trozos.linea(...dedo);
       if (tieso) return trozos.corta(linea).length;
       bodyM.geometry.computeBoundingBox();   // la malla cambia en cada imagen y three guarda la caja de la primera vez
       if (!trozos.toca(trozos.mide(bodyM), linea)) return 0;
@@ -2497,21 +3342,18 @@ FT.creaRendicion = ({ sc, M, mesh, cv }, { espina, cuchillo }) => {
 };
 
 ;
-// Fans Of Tapas · adaptador · RECORTAR: las herramientas de papel: `recorta` dibuja algo en un lienzo de 260x260 con el centro en 0,0 y le pone
+// Fans Of Tapas · adaptador · RECORTAR: las herramientas de papel: `recorta` dibuja algo en un lienzo de 260x260 con el centro en 0,0 (`K` veces más fino) y le pone
 // borde blanco y sombra; `P` pinta un trazo y `O` un óvalo.
 'use strict';
 FT.papel = (() => {
-  const T = 260,
-    lienzo = () => {
-      const c = document.createElement('canvas');
-      c.width = c.height = T;
-      return c;
-    };
+  const LADO = 260;
   // Dibuja la figura, le pone borde blanco de papel recortado y una sombra
-  function recorta(f) {
+  function recorta(f, K = 1) {
+    const T = LADO * K, lienzo = () => Object.assign(document.createElement('canvas'), { width: T, height: T });
     const a = lienzo(),
       g = a.getContext('2d');
     g.translate(T / 2, T / 2);
+    g.scale(K, K);
     g.lineJoin = g.lineCap = 'round';
     f(g);
     const s = lienzo(),
@@ -2526,12 +3368,12 @@ FT.papel = (() => {
       b = borde.getContext('2d');
     for (let i = 0; i < 28; i++) {
       const r = (i * Math.PI) / 14;
-      b.drawImage(s, Math.cos(r) * 8, Math.sin(r) * 8);
+      b.drawImage(s, Math.cos(r) * 8 * K, Math.sin(r) * 8 * K);
     }
     k.shadowColor = 'rgba(50,20,5,.45)';
-    k.shadowBlur = 7;
-    k.shadowOffsetX = 3;
-    k.shadowOffsetY = 5;
+    k.shadowBlur = 7 * K;
+    k.shadowOffsetX = 3 * K;
+    k.shadowOffsetY = 5 * K;
     k.drawImage(borde, 0, 0);
     k.shadowColor = 'transparent';
     k.drawImage(a, 0, 0);
@@ -2639,6 +3481,252 @@ FT.creaFiguras = () => {
 };
 
 ;
+// Fans Of Tapas · adaptador · FAROLILLOS NUEVOS (a prueba): el redondo de feria, el de acordeón con lunares y el farol andaluz, encendidos, en el orden en que
+// se cuelgan.
+'use strict';
+FT.creaFarolillos = () => {
+  const { recorta, P, O } = FT.papel, ORO = '#ffc62e', ORO_OSCURO = '#b9791a';
+  const hilo = (g, y) => P(g, null, `M0 -124 L0 ${y}`, '#7a4a1e', 4);
+  function luz(g, y, R) {
+    const q = g.createRadialGradient(0, y, 2, 0, y, R); [[0, 'rgba(255,250,200,.85)'], [0.45, 'rgba(255,214,90,.34)'], [1, 'rgba(255,180,40,0)']].forEach(([a, c]) => q.addColorStop(a, c));
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = q; g.fillRect(-R, y - R, 2 * R, 2 * R); g.globalCompositeOperation = 'source-over';
+  }
+  // la sombra de los lados, que lo redondea
+  function volumen(g, ancho, sombra) {
+    const q = g.createLinearGradient(-ancho, 0, ancho, 0); [[0, sombra], [0.35, 'rgba(255,255,255,.17)'], [0.6, 'rgba(255,255,255,0)'], [1, sombra]].forEach(([a, c]) => q.addColorStop(a, c));
+    g.fillStyle = q; g.fillRect(-ancho, -90, ancho * 2, 180);
+  }
+  const flecos = (g, y, w, l, c) => { for (let i = 0; i < 9; i++) P(g, null, `M${-w + (i * w) / 4} ${y} q${i % 2 ? 3 : -3} ${l / 2} 0 ${l - Math.abs(i - 4) * 2.5}`, i % 2 ? c : ORO, 4); };
+  const redondo = (c, claro) => g => {
+    hilo(g, -78);
+    const bola = P(g, c, 'M-16 -72 C-94 -58 -94 58 -16 72 L16 72 C94 58 94 -58 16 -72 Z');
+    g.save(); g.clip(bola);
+    for (let i = 0; i < 8; i++) O(g, i % 2 ? claro : c, 0, -63 + i * 18, 90, 11);
+    for (let i = 0; i <= 8; i++) P(g, 'rgba(80,10,0,.16)', `M-90 ${-74 + i * 18} Q0 ${-62 + i * 18} 90 ${-74 + i * 18} L90 ${-70 + i * 18} Q0 ${-58 + i * 18} -90 ${-70 + i * 18} Z`);
+    volumen(g, 80, 'rgba(90,15,0,.34)'); luz(g, 6, 96); g.restore();
+    P(g, ORO, 'M-22 -80 L22 -80 L26 -68 L-26 -68 Z M-26 68 L26 68 L22 80 L-22 80 Z'); P(g, null, 'M-25 -70 L25 -70 M-25 70 L25 70', ORO_OSCURO, 2.4); flecos(g, 82, 17, 28, c);
+  };
+  const acordeon = (c, claro) => g => {
+    hilo(g, -88);
+    const N = 7, H = 24, ancho = [30, 42, 48, 50, 48, 42, 30], y = i => -84 + i * H;
+    let d = 'M-20 -84 ';
+    for (let i = 0; i < N; i++) d += `Q${-ancho[i] - 9} ${y(i) + H / 2} ${i === N - 1 ? -18 : 7 - ancho[i + 1]} ${y(i + 1)} `;
+    d += 'L23 84 ';
+    for (let i = N - 1; i >= 0; i--) d += `Q${ancho[i] + 9} ${y(i) + H / 2} ${i ? ancho[i - 1] - 7 : 20} ${y(i)} `;
+    const cuerpo = P(g, c, `${d}Z`);
+    g.save(); g.clip(cuerpo);
+    for (let i = 0; i < N; i++) for (let k = -3; k <= 3; k++) O(g, claro, k * 17 + (i % 2) * 8.5 - 4, y(i) + 12, 5, 5.6);
+    for (let i = 0; i <= N; i++) P(g, null, `M-60 ${y(i)} Q0 ${y(i) + 8} 60 ${y(i)}`, 'rgba(0,30,60,.35)', 3);
+    volumen(g, 60, 'rgba(0,25,60,.37)'); luz(g, 0, 88); g.restore();
+    P(g, ORO, 'M-24 -92 L24 -92 L24 -80 L-24 -80 Z M-24 80 L24 80 L24 91 L-24 91 Z'); P(g, null, 'M-24 -81 L24 -81 M-24 81 L24 81', ORO_OSCURO, 2.4); flecos(g, 93, 16, 24, c);
+  };
+  const andaluz = g => {
+    const FORJA = '#1c1613'; hilo(g, -104);
+    P(g, null, 'M-9 -98 a9 9 0 1 1 18 0 a9 9 0 1 1 -18 0', FORJA, 5); P(g, FORJA, 'M0 -92 L12 -78 L40 -56 L58 -46 L-58 -46 L-40 -56 L-12 -78 Z'); P(g, null, 'M-30 -56 Q0 -66 30 -56', ORO, 2.6);
+    P(g, '#ffd95a', 'M-50 -46 L-22 -46 L-17 62 L-34 62 Z'); P(g, '#fff0a8', 'M-22 -46 L22 -46 L17 62 L-17 62 Z'); P(g, '#ffc53a', 'M22 -46 L50 -46 L34 62 L17 62 Z'); luz(g, 14, 70);
+    P(g, '#fff6dc', 'M-6 18 L6 18 L6 58 L-6 58 Z'); P(g, '#ff8a1f', 'M0 -10 C12 4 9 18 0 18 C-9 18 -12 4 0 -10 Z'); P(g, '#fff3b0', 'M0 0 C6 8 4 16 0 16 C-4 16 -6 8 0 0 Z');   // la vela
+    P(g, null, 'M-50 -46 L-34 62 M-22 -46 L-17 62 M22 -46 L17 62 M50 -46 L34 62', FORJA, 5); P(g, null, 'M-46 -8 Q-34 -20 -20 -8 Q0 -26 20 -8 Q34 -20 46 -8', FORJA, 3.6);
+    P(g, FORJA, 'M-60 -48 L60 -48 L56 -39 L-56 -39 Z M-40 60 L40 60 L32 74 L14 82 L0 96 L-14 82 L-32 74 Z'); P(g, null, 'M-34 64 L34 64', ORO, 2.6); O(g, ORO, 0, 98, 5);
+  };
+  return [redondo('#d3261c', '#fff3d6'), acordeon('#1f7fb8', '#ffffff'), andaluz, redondo('#2f9a4a', '#fff3d6'), acordeon('#d3261c', '#fff3d6')].map(f => recorta(g => { g.scale(0.94, 0.94); g.translate(0, -3); f(g); }, 2));
+};
+
+;
+// Fans Of Tapas · adaptador · BAILAORAS NUEVAS (a prueba): las tres sevillanas de papel que ha elegido Pepins (abanico, mantón al vuelo y bata de cola), con
+// dos posturas cada una.
+'use strict';
+FT.creaBailaoras = () => {
+  const { recorta, P, O } = FT.papel, { PI } = FT, PIEL = '#f0b88c', SOMBRA = '#d9925f', PELO = '#24120f';
+  function flor(g, x, y, R, c = '#e23b2e', centro = '#a81d16') {
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 7 - k * 2; i++) { const a = (i / (7 - k * 2)) * 2 * PI + k * 0.4, d = R * (0.62 - k * 0.3); O(g, k ? '#f0564a' : c, x + Math.cos(a) * d, y + Math.sin(a) * d, R * (0.46 - k * 0.12)); }
+    O(g, centro, x, y, R * 0.22);
+  }
+  // un volante: por arriba, una curva; por abajo, ondas con su ribete y sus pliegues
+  function volante(g, color, sombra, ribete, [x0, y0, x1, y1], comba, alto, ondas) {
+    const punto = t => { const u = 1 - t; return [u * u * x0 + 2 * u * t * ((x0 + x1) / 2) + t * t * x1, u * u * y0 + 2 * u * t * ((y0 + y1) / 2 + comba * 2) + t * t * y1]; };
+    const arriba = () => { g.beginPath(); g.moveTo(x0, y0); for (let i = 1; i <= 20; i++) g.lineTo(...punto(i / 20)); };
+    const abajo = () => {
+      const fin = punto(1); g.lineTo(fin[0] * 1.02, fin[1] + alto * 0.8);
+      for (let i = ondas; i > 0; i--) { const b = punto((i - 1) / ondas), m = punto((i - 0.5) / ondas); g.quadraticCurveTo(m[0], m[1] + alto * 1.55, b[0] * 1.02, b[1] + alto * 0.8); }
+    };
+    arriba(); abajo(); g.closePath(); g.fillStyle = color; g.fill();
+    g.strokeStyle = sombra; g.lineWidth = 1.6;
+    for (let i = 1; i < ondas; i++) { const [x, y] = punto(i / ondas); g.beginPath(); g.moveTo(x, y + alto * 0.2); g.lineTo(x * 1.02, y + alto * 0.8); g.stroke(); }
+    g.beginPath(); abajo(); g.strokeStyle = ribete; g.lineWidth = 3; g.stroke();
+    arriba(); g.strokeStyle = sombra; g.lineWidth = 1.8; g.stroke();
+  }
+  function lunares(g, donde, c) {
+    g.save(); g.clip(donde);
+    for (let y = -12; y < 12; y++) for (let x = -12; x < 12; x++) O(g, c, x * 13 + ((y & 1) * 13) / 2, y * 11.18, 3);
+    g.restore();
+  }
+  const brazo = (g, d) => { P(g, null, d, SOMBRA, 11.5); P(g, null, d, PIEL, 9); };
+  function mano(g, x, y, a) {
+    g.save(); g.translate(x, y); g.rotate(a); O(g, PIEL, 0, -3, 5, 6.5);
+    for (const [q, l] of [[-0.75, 9], [-0.25, 12], [0.2, 12], [0.65, 9]]) P(g, null, `M0 -6 L${Math.sin(q) * l} ${-6 - Math.cos(q) * l * 0.75}`, PIEL, 3);
+    g.restore();
+  }
+  function ojos(g, cerrados) {
+    if (cerrados) return P(g, null, 'M-15 0 Q-12 3 -8 .5 M0 .5 Q5 3.5 9 0 M9 0 L11.5 -1.5 M-15 0 L-16.5 -1.5', PELO, 2.2);
+    O(g, '#fff', -11.5, 0, 3.3, 3.4); O(g, '#fff', 4.5, 0, 4.2, 3.6); O(g, '#3a1d12', -12, 0.2, 2.2, 3); O(g, '#3a1d12', 3.8, 0.2, 2.5, 3.1); O(g, '#fff', -12.6, -1, 0.8); O(g, '#fff', 3, -1, 0.9);
+    P(g, null, 'M-15 -1.5 Q-12 -4.6 -8 -2 M0 -2 Q4 -5 9 -1.5 L11.5 -3', PELO, 2);
+  }
+  // de tres cuartos; mira: -1 a la izquierda, 1 a la derecha
+  function cabeza(g, mira, giro, cerrados, peineta = '#ffc62e', clavel = '#e23b2e') {
+    g.save(); g.translate(0, -74); g.scale(-mira, 1); g.rotate(giro);
+    P(g, peineta, 'M4 -22 C2 -46 40 -46 32 -14 Z'); P(g, null, 'M11 -25 L10 -38 M18 -25 L20 -39 M25 -22 L29 -34', '#b9791a', 2);
+    O(g, PELO, 20, 4, 11, 12); P(g, null, 'M13 0 Q22 -2 27 6 M14 9 Q21 7 25 12', '#4a2a22', 1.8);
+    P(g, PELO, 'M-17 -6 C-20 -30 22 -34 21 -4 C22 10 16 16 10 16 L-8 6 Z');
+    P(g, PIEL, 'M-17 -6 C-18 -18 -4 -22 6 -18 C14 -14 15 -4 13 5 C11 15 2 21 -4 21 C-11 20 -17 10 -17 -6 Z');
+    P(g, PELO, 'M-18 -7 C-20 -28 12 -34 18 -10 C18 2 16 8 13 9 C15 -4 10 -14 -2 -16 C-10 -16 -15 -12 -18 -7 Z');
+    O(g, PIEL, 14.5, 5, 3, 4.5); O(g, '#ffc62e', 15, 14, 3.6, 5); O(g, '#d79a1c', 15, 14, 1.6, 2.6);
+    g.globalAlpha = 0.45; O(g, '#e2604a', -13, 7, 3.6, 2.6); O(g, '#e2604a', 5, 8, 4.4, 2.8); g.globalAlpha = 1;
+    P(g, null, 'M-15 -6.5 Q-12 -9.5 -8 -7.5 M0 -7.5 Q5 -10.5 9 -6.5', PELO, 2.1);
+    ojos(g, cerrados);
+    P(g, null, 'M-6 3 Q-8.5 7 -5 7.6', SOMBRA, 1.5); P(g, '#c8161c', 'M-11 12 Q-7 10 -5 11.4 Q-2 10 2 12 Q-4 18.5 -11 12 Z');
+    flor(g, 13, -21, 10.5, clavel); g.restore();
+  }
+  function torso(g, c) {
+    P(g, PIEL, 'M-6 -58 L7 -58 L8 -42 L22 -36 L-20 -36 L-7 -42 Z'); P(g, SOMBRA, 'M-5 -56 L7 -56 L4 -49 Q-2 -48 -5 -56 Z');
+    return P(g, c, 'M-22 -38 C-14 -36 -8 -28 0 -27 C8 -28 14 -36 22 -38 C20 -24 15 -12 14 -4 C18 6 24 16 25 30 L-25 30 C-24 16 -18 6 -14 -4 C-15 -12 -20 -24 -22 -38 Z');
+  }
+  // `vuelo`: hacia qué lado se le va la falda
+  function falda(g, c, sombra, ribete, claro, vuelo) {
+    P(g, c, `M-25 24 C-28 44 -42 70 ${vuelo - 74} 108 L${74 + vuelo} 108 C42 70 28 44 25 24 Z`);
+    [[104, 76, 11], [84, 60, 10], [64, 45, 8], [44, 32, 6]].forEach(([y, x, n], i) => { const k = vuelo * (1 - i * 0.24); volante(g, i % 2 ? c : claro, sombra, ribete, [k - x, y, k + x, y], 3, 12.5, n); });
+  }
+  function abanico(g, x, y, giro, R) {
+    const VARILLAS = 9, ABRE = 2.5, a = i => -ABRE / 2 + (ABRE * i) / VARILLAS;
+    g.save(); g.translate(x, y); g.rotate(giro);
+    for (let i = 0; i < VARILLAS; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a(i) - PI / 2, a(i + 1) - PI / 2); g.closePath(); g.fillStyle = i % 2 ? '#ffb81f' : '#fff3d6'; g.fill(); P(g, null, `M0 0 L${Math.sin(a(i)) * R} ${-Math.cos(a(i)) * R}`, '#8a4a1e', 1.5); }
+    g.beginPath(); g.arc(0, 0, R * 0.42, a(0) - PI / 2, a(VARILLAS) - PI / 2); g.lineTo(0, 0); g.fillStyle = '#b8692c'; g.fill();
+    for (let i = 0; i <= VARILLAS; i++) P(g, null, `M0 0 L${Math.sin(a(i)) * R * 0.42} ${-Math.cos(a(i)) * R * 0.42}`, '#f0c27a', 1.4);
+    g.beginPath(); g.arc(0, 0, R * 0.93, a(0) - PI / 2, a(VARILLAS) - PI / 2); g.strokeStyle = '#ffc62e'; g.lineWidth = 3; g.stroke(); O(g, '#ffc62e', 0, 0, 2.6); g.restore();
+  }
+  const conAbanico = otra => g => {
+    const c = '#d3261c', sombra = '#94130d', crema = '#fff3d6';
+    if (otra) { abanico(g, -52, -84, -0.75, 40); brazo(g, 'M-19 -33 C-46 -28 -58 -50 -52 -80'); brazo(g, 'M19 -33 C40 -24 46 -4 24 8'); } else { abanico(g, -49, -24, -1.05, 42); brazo(g, 'M-19 -33 C-30 -14 -40 -10 -48 -22'); brazo(g, 'M19 -33 C48 -40 52 -72 30 -100'); mano(g, 29, -102, -0.5); }
+    falda(g, c, sombra, crema, '#e8483a', otra ? 12 : -10); lunares(g, torso(g, c), crema);
+    if (otra) { O(g, PIEL, 22, 8, 5.5, 5); mano(g, -52, -82, -0.4); } else O(g, PIEL, -48, -23, 5.5);
+    volante(g, crema, '#d8b98a', c, [-28, -40, 28, -40], 7, 10, 7); cabeza(g, -1, otra ? -0.1 : 0.08, !otra, '#ffc62e', '#ffc62e');
+  };
+  function manton(g, otra) {
+    const s = otra ? -1 : 1, bez = (t, [a, b, c, d]) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
+    for (let i = 0; i <= 22; i++) { const t = i / 22; P(g, null, `M${s * bez(t, [-94, -46, 52, 88])} ${bez(t, [-46, 18, 14, -80]) - 4} q${s * 4} 10 ${s * 2.4} 20`, '#ffe2a0', 2.2); }   // los flecos
+    const tela = P(g, '#ffb81f', otra ? 'M-88 -84 C-58 -62 -30 -60 0 -56 C36 -56 72 -72 96 -46 C78 -20 46 4 18 0 L-16 0 C-52 -6 -84 -44 -88 -84 Z' : 'M-96 -46 C-70 -72 -36 -56 0 -56 C32 -60 60 -62 88 -84 C84 -44 52 -6 16 0 L-18 0 C-46 4 -78 -20 -96 -46 Z');
+    g.save(); g.clip(tela); [[-62, -38, 9], [-34, -22, 8], [58, -46, 9], [34, -22, 8], [0, -10, 7]].forEach(([x, y, R]) => flor(g, s * x, y, R, '#d3261c'));
+    for (let i = 0; i < 12; i++) O(g, '#2f9a4a', -80 + i * 15, -48 + ((i * 37) % 30), 4.5, 2, i);
+    g.restore();
+  }
+  const conManton = otra => g => {
+    const c = '#1f7fb8'; manton(g, otra); falda(g, c, '#0f4f7a', '#ffffff', '#3a9bd3', otra ? 14 : -14); lunares(g, torso(g, c), '#ffffff');
+    if (otra) { brazo(g, 'M-19 -33 C-46 -36 -66 -58 -84 -82'); brazo(g, 'M19 -33 C46 -32 70 -52 92 -48'); mano(g, -85, -84, -0.7); mano(g, 93, -48, 1.5); } else { brazo(g, 'M-19 -33 C-46 -32 -70 -52 -92 -48'); brazo(g, 'M19 -33 C46 -36 66 -58 84 -82'); mano(g, -93, -48, -1.5); mano(g, 85, -84, 0.7); }
+    volante(g, '#ffffff', '#b9cfdd', c, [-27, -39, 27, -39], 7, 9, 7); cabeza(g, otra ? 1 : -1, 0.06, otra, '#d3261c');
+  };
+  const conBataDeCola = otra => g => {
+    const w = otra ? 10 : 0;
+    P(g, '#26191b', `M-22 22 C-32 50 -40 80 -58 108 L40 110 C80 110 112 ${96 - w} 120 ${70 - w * 2} C96 ${78 - w} 62 62 24 22 Z`);
+    for (let i = 0; i < 4; i++) { const y = 50 + i * 15; volante(g, i % 2 ? '#26191b' : '#d3261c', '#7a0f0b', i % 2 ? '#e23b2e' : '#ffd9b0', [-34 - i * 8.5, y, 40 + i * 24, y + 4 - i * (5 + w * 0.7) + (3 - i) * 2], 9 + i * 1.5, 12, 6 + i * 2); }
+    if (otra) { brazo(g, 'M-18 -34 C-42 -52 -40 -86 -20 -108'); brazo(g, 'M18 -34 C44 -52 44 -84 24 -110'); mano(g, -19, -110, 0.6); mano(g, 23, -111, -0.6); } else { brazo(g, 'M-18 -34 C-52 -44 -60 -72 -46 -100'); brazo(g, 'M18 -34 C44 -22 46 0 24 10'); mano(g, -46, -102, 0.3); }
+    torso(g, '#181214'); if (!otra) O(g, PIEL, 23, 10, 5.5, 5);
+    P(g, '#d3261c', 'M-18 -2 C-8 4 8 4 18 -2 L20 8 C8 14 -8 14 -19 8 Z'); flor(g, -13, 6, 8, '#ffc62e', '#b9791a');
+    volante(g, '#d3261c', '#7a0f0b', '#ffd9b0', [-27, -39, 27, -39], 7, 10, 7); cabeza(g, -1, otra ? -0.12 : 0.05, otra, '#fff3d6');
+  };
+  // un pelín más pequeñas, para que quepan los brazos con su borde blanco
+  const posturas = f => [false, true].map(otra => recorta(g => { g.scale(0.94, 0.94); g.translate(0, -3); f(otra)(g); }, 2));
+  return { roja: posturas(conAbanico), amarilla: posturas(conManton), azul: posturas(conBataDeCola), faroles: FT.creaFarolillos() };
+};
+
+;
+// Fans Of Tapas · adaptador · BAILAORES (a prueba): los tres bailaores de papel que ha elegido Pepins, uno por sevillana. Cada uno, tres dibujos: dos
+// posturas para cuando baila solo y la de bailar pegado.
+'use strict';
+FT.creaBailaores = () => {
+  const { recorta, P, O } = FT.papel, { PI } = FT, PIEL = '#f0b88c', SOMBRA = '#d9925f', PELO = '#24120f';
+  // un brazo o una pierna que se afina: tres puntos [x, y, medio ancho], el de en medio tira de la curva
+  function miembro(g, color, [a, b, c]) {
+    const lados = Array.from({ length: 25 }, (_, i) => {
+      const t = i / 24, u = 1 - t, en = j => u * u * a[j] + 2 * u * t * b[j] + t * t * c[j], dx = u * (b[0] - a[0]) + t * (c[0] - b[0]), dy = u * (b[1] - a[1]) + t * (c[1] - b[1]), k = en(2) / (Math.hypot(dx, dy) || 1);
+      return [en(0), en(1), -dy * k, dx * k];
+    });
+    g.beginPath(); lados.forEach(([x, y, p, q]) => g.lineTo(x + p, y + q)); lados.reverse().forEach(([x, y, p, q]) => g.lineTo(x - p, y - q)); g.closePath(); g.fillStyle = color; g.fill();
+  }
+  function bota(g, x, y, giro, mira) {
+    g.save(); g.translate(x, y); g.rotate(giro); g.scale(mira, 1);
+    P(g, '#1a1210', 'M-7.5 -13 L7 -13 L8 -3 C14 -2 21 1 22 7 L22 9 L3 9 L1 6 L-2 6 L-2 13 L-9 13 L-8.5 2 Z'); P(g, null, 'M-7 -9 L7 -9', '#6b4a3a', 1.8); P(g, null, 'M4 9 L22 9', '#7a5136', 2); g.restore();
+  }
+  function mano(g, x, y, a) {
+    g.save(); g.translate(x, y); g.rotate(a); O(g, PIEL, 0, -3, 5.6, 7);
+    for (const [q, l] of [[-0.75, 9], [-0.25, 12], [0.2, 12], [0.65, 9]]) P(g, null, `M0 -6 L${Math.sin(q) * l} ${-6 - Math.cos(q) * l * 0.75}`, PIEL, 3.4);
+    g.restore();
+  }
+  function ojos(g, cerrados) {
+    if (cerrados) return P(g, null, 'M-15 0 Q-12 3 -8 .5 M0 .5 Q5 3.5 9 0', PELO, 2.4);
+    O(g, '#fff', -11.5, 0.4, 3.2, 3); O(g, '#fff', 4.5, 0.4, 4, 3.2); O(g, '#3a1d12', -12, 0.5, 2.2, 2.8); O(g, '#3a1d12', 3.8, 0.5, 2.5, 2.9); O(g, '#fff', -12.6, -0.5, 0.8); O(g, '#fff', 3, -0.5, 0.9);
+    P(g, null, 'M-15 -1.6 Q-12 -4 -8 -1.8 M0 -1.8 Q4 -4.4 9 -1.4', PELO, 2);
+  }
+  const sombrero = g => {
+    g.save(); g.rotate(-0.1); P(g, '#1d1719', 'M-17 -17 L-14 -37 Q2 -41 18 -37 L21 -17 Z'); P(g, '#c81e1e', 'M-17.5 -17 L-16.6 -23 Q2 -27 20 -23 L21 -17 Z');
+    O(g, '#1d1719', 2, -16, 37, 6.2); P(g, null, 'M-34 -15 Q2 -8 38 -15', 'rgba(255,255,255,.28)', 1.6); g.restore();
+  };
+  const clavel = g => {
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 7 - k * 2; i++) { const a = (i / (7 - k * 2)) * 2 * PI + k * 0.4, d = 8 * (0.62 - k * 0.3); O(g, k ? '#f0564a' : '#d3261c', 17 + Math.cos(a) * d, -10 + Math.sin(a) * d, 8 * (0.46 - k * 0.12)); }
+    O(g, '#a81d16', 17, -10, 1.8);
+  };
+  const perilla = g => P(g, PELO, 'M-7 19 Q-3 17 1 19 Q0 25.5 -3.5 26 Q-7 25 -7 19 Z');
+  // de tres cuartos; mira: -1 a la izquierda, 1 a la derecha
+  function cabeza(g, mira, giro, cerrados, adorno) {
+    g.save(); g.translate(0, -78); g.scale(-mira, 1); g.rotate(giro);
+    O(g, PELO, 13, -3, 9, 14); P(g, PELO, 'M-17 -4 C-21 -30 22 -34 22 -5 C22 6 19 11 15 13 L-6 8 Z');
+    P(g, PIEL, 'M-17 -6 C-18 -18 -4 -21 6 -18 C15 -14 16 -4 14 5 C13 14 6 22 -3 23.5 C-11 23 -17 12 -17 -6 Z');
+    P(g, PELO, 'M-19 -7 C-22 -28 10 -34 19 -12 C20 -2 18 6 14 11 C12 8 13 -6 6 -12 C-2 -15 -12 -14 -19 -7 Z'); P(g, null, 'M-12 -17 Q0 -25 13 -15 M-6 -22 Q6 -26 16 -12', '#5a3a30', 1.5);
+    O(g, PIEL, 15.5, 4, 3.2, 5); P(g, null, 'M-16 -6.5 Q-12 -10 -7.5 -7 M-.5 -7 Q5 -11 10 -6.5', PELO, 3.2);
+    ojos(g, cerrados);
+    P(g, null, 'M-6 3 Q-9.5 8 -5 8.6', SOMBRA, 1.8); P(g, '#fff', 'M-11 12.5 Q-5 14 2 12 Q-4 18 -11 12.5 Z'); P(g, null, 'M-11.5 12 Q-5 14 3 11.5', '#9a3b2a', 1.6);
+    g.globalAlpha = 0.35; O(g, '#e2604a', -13, 8, 3.4, 2.4); O(g, '#e2604a', 6, 9, 4, 2.6); g.globalAlpha = 1;
+    adorno(g); g.restore();
+  }
+  function lunares(g, donde) {
+    g.save(); g.clip(donde);
+    for (let y = -12; y < 12; y++) for (let x = -12; x < 12; x++) O(g, '#ffffff', x * 12 + (y & 1) * 6, y * 10.4, 2.6);
+    g.restore();
+  }
+  function chaquetilla(g) {
+    const ORO = '#e0a62c';
+    P(g, '#2b2328', 'M-27 -39 C-20 -45 -13 -45 -10 -43 L-5 -8 L-8 2 L-21 2 C-20 -8 -27 -22 -27 -39 Z M27 -39 C20 -45 13 -45 10 -43 L5 -8 L8 2 L21 2 C20 -8 27 -22 27 -39 Z');
+    P(g, null, 'M-10 -43 L-5 -8 L-8 2 L-21 2 M10 -43 L5 -8 L8 2 L21 2', ORO, 2.2);
+    for (const y of [-26, -17, -8]) for (const l of [-1, 1]) O(g, ORO, l * (12 - (y + 26) * 0.1), y, 1.9);
+  }
+  // l: el lado de la pierna que levanta (1, derecha)
+  function piernas(g, color, l) {
+    miembro(g, color, [[-9 * l, 20, 11], [-14 * l, 58, 10], [-15 * l, 96, 6.4]]); miembro(g, color, [[8 * l, 20, 11.5], [46 * l, 44, 10], [27 * l, 76, 6.4]]);
+    bota(g, -15 * l, 98, 0, -l); bota(g, 28 * l, 80, -0.35 * l, l); P(g, color, 'M-19 6 L19 6 L20 26 Q0 36 -20 26 Z');
+  }
+  // `como`: 0 y 1, las dos posturas bailando solo (una es la otra del revés); 2, pegado a ella
+  const hombre = (T, como) => g => {
+    const l = como === 1 ? -1 : 1, pegado = como === 2, brazo = (...p) => miembro(g, T.manga, p);
+    piernas(g, T.pantalon, l);
+    if (pegado) brazo([-20, -33, 8], [-52, -34, 7], [-66, -62, 5.6]); else brazo([-19 * l, -33, 8], [-56 * l, -36, 7], [-46 * l, -78, 5.6]);
+    P(g, PIEL, 'M-8 -56 L9 -56 L9 -38 L-8 -38 Z'); P(g, SOMBRA, 'M-7 -54 L9 -54 L5 -47 Q-2 -46 -7 -54 Z');
+    const camisa = P(g, T.camisa, 'M-26 -38 C-15 -45 -9 -44 0 -30 C9 -44 15 -45 26 -38 C26 -22 20 -6 19 10 L-19 10 C-20 -6 -26 -22 -26 -38 Z');
+    if (T.lunares) lunares(g, camisa);
+    P(g, PIEL, 'M-8 -43 L0 -20 L8 -43 Z'); P(g, null, 'M0 -20 L0 8', 'rgba(60,30,20,.35)', 1.6);
+    if (T.chaquetilla) chaquetilla(g);
+    P(g, T.faja, 'M-19.5 1 L19.5 1 L20 17 L-20 17 Z'); P(g, null, 'M-19 6 L19 6 M-19 11.5 L19 11.5', 'rgba(0,0,0,.22)', 1.6);
+    if (T.panuelo) { P(g, T.faja, `M${15 * l} 14 L${7 * l} 14 L${12 * l} 48 L${24 * l} 44 Z`); P(g, T.panuelo, 'M-11 -45 Q0 -34 11 -45 L12 -39 Q0 -27 -12 -39 Z M-3 -36 L4 -36 L9 -21 L1 -25 L-6 -20 Z'); }
+    cabeza(g, -l, l * 0.06, (como === 1) !== !!T.guino, T.adorno);
+    if (pegado) { brazo([20, -33, 8], [40, -18, 7], [14, -6, 5.6]); mano(g, -67, -64, -0.35); O(g, PIEL, 10, -5, 6, 5.5); } else { brazo([19 * l, -33, 8], [48 * l, -14, 7], [22 * l, 8, 5.6]); O(g, PIEL, 19 * l, 9, 6, 5.5); mano(g, -45 * l, -80, 0.45 * l); }
+  };
+  // `guino`: cierra los ojos en la postura contraria a los demás, para que no parezcan calcados
+  const TRAJES = {
+    roja: { pantalon: '#2b2328', camisa: '#fffdf6', manga: '#2b2328', chaquetilla: true, faja: '#c81e1e', adorno: sombrero },
+    amarilla: { pantalon: '#1d1a24', camisa: '#f1e6cd', manga: '#e9dcbf', faja: '#d3261c', panuelo: '#d3261c', adorno: clavel, guino: true },
+    azul: { pantalon: '#3a2a22', camisa: '#1f7fb8', manga: '#1f7fb8', lunares: true, faja: '#ffb81f', panuelo: '#ffb81f', adorno: perilla },
+  };
+  return Object.fromEntries(Object.entries(TRAJES).map(([ella, T]) => [ella, [0, 1, 2].map(como => recorta(g => { g.scale(0.94, 0.94); g.translate(0, -3); hombre(T, como)(g); }, 2))]));
+};
+
+;
 // Fans Of Tapas · adaptador · OBJETOS DE PAPEL: los dibujos de los menús, como imágenes: el jamón de premio, el candado y uno por dificultad
 // (clavel, abanico, castañuelas y cuchillo).
 'use strict';
@@ -2704,14 +3792,28 @@ FT.creaObjetos = () => {
 // Fans Of Tapas · adaptador · RECORTES DE PAPEL: farolillos colgados arriba y sevillanas con su palito abajo, que van saliendo según avanza
 // la canción y bailan al compás, y el confeti. Se dibujan en la capa de encima.
 'use strict';
-FT.creaRecortes = (figuras, tam) => {
+// `parejas`: los bailaores (bailaores.js), por el nombre de su sevillana; sin ellos, bailan solas
+FT.creaRecortes = (figuras, tam, parejas = null) => {
   const { lerp, sm, atras, PI } = FT, COLORES = ['#d3261c', '#ffc62e', '#1f7fb8', '#2f9a4a', '#ff8a1f', '#fff3d6'];
   const farol = (x, dibujo) => ({ farol: true, x, alto: 0.17, dibujo, sale: 0, v: 0 }), sevillana = (x, alto, dibujo) => ({ farol: false, x, alto, dibujo, sale: 0, v: 0 });
   // en el orden en que salen
   const lista = [farol(0.24, 'farolRojo'), sevillana(0.055, 0.34, 'roja'), farol(0.76, 'farolVerde'), farol(0.5, 'farolRojo'), sevillana(0.945, 0.34, 'amarilla'), farol(0.37, 'farolVerde'),
     farol(0.63, 'farolRojo'), sevillana(0.145, 0.29, 'azul'), farol(0.89, 'farolRojo'), farol(0.305, 'farolRojo'), sevillana(0.855, 0.29, 'roja'), farol(0.695, 'farolVerde'), farol(0.435, 'farolVerde'), farol(0.565, 'farolVerde')];
+  // las figuras nuevas traen sus farolillos en orden (`faroles`) y dos posturas por bailaora, que cambian cada dos pulsos
+  if (figuras.faroles) lista.filter(s => s.farol).forEach((s, i) => { s.papel = figuras.faroles[i % figuras.faroles.length]; });
+  const postura = (dibujo, turno) => (Array.isArray(dibujo) ? dibujo[(turno >> 1) & 1] : dibujo);
+  // la primera de cada traje tiene pareja; `sitio`: dónde baila ella con los bailaores fuera; `el`: el suyo, con su sitio. Pegados, se juntan en medio
+  function emparejadas(sevillanas) {
+    const SITIOS = { roja: [0.05, 0.13], amarilla: [0.95, 0.87], azul: [0.215, 0.285] };
+    sevillanas.forEach((s, i) => {
+      const primera = sevillanas.findIndex(q => q.dibujo === s.dibujo) === i;
+      s.sitio = primera ? SITIOS[s.dibujo][0] : 0.79;
+      if (primera) s.el = { x: SITIOS[s.dibujo][1], sale: 0, v: 0 };
+    });
+  }
   const azar = () => Math.random() - 0.5;
-  let confeti = [], color = 0;
+  if (parejas) emparejadas(lista.filter(s => !s.farol));
+  let confeti = [], color = 0, junta = 0;
 
   function papelito(i, lados) {
     const s = i % 2 ? 1 : -1, comun = { c: COLORES[color++ % COLORES.length], r: 4 + Math.random() * 5, t: 0, redondo: i % 3 === 0 };
@@ -2722,7 +3824,7 @@ FT.creaRecortes = (figuras, tam) => {
     const h = tam.alto * s.alto;
     g.translate(tam.ancho * s.x, -h * 1.15 * (1 - s.sale) - 4);
     g.rotate(Math.sin((b * PI) / 2 + i * 1.3) * 0.13 * animo);
-    g.drawImage(figuras[s.dibujo], -h / 2, -h * 0.06, h, h);
+    g.drawImage(s.papel || figuras[s.dibujo], -h / 2, -h * 0.06, h, h);
   }
   // hacia dónde mira y cuánto se le ve: una vez cada 8 pulsos le dan la vuelta al palito
   function cara(turno, enPulso) {
@@ -2730,16 +3832,24 @@ FT.creaRecortes = (figuras, tam) => {
     return Math.abs(c) < 0.06 ? 0.06 : c;
   }
   // como un papel pegado a un palo que mueves con la mano: tirón al empezar cada pulso y luego quieto
-  function pintaSevillana(g, s, i, b, animo) {
-    const h = tam.alto * s.alto, palo = h * 0.58, pulso = Math.floor(b), enPulso = b - pulso, lado = (((pulso + i) % 2) + 2) % 2 ? 1 : -1;
-    g.translate(tam.ancho * s.x, tam.alto + h * 0.12 + h * 1.7 * (1 - s.sale) - Math.sin(Math.min(1, enPulso * 2) * PI) * h * 0.12 * animo);
+  function pintaMarioneta(g, { x, alto, sale }, dibujo, i, b, animo) {
+    const h = tam.alto * alto, palo = h * 0.58, pulso = Math.floor(b), enPulso = b - pulso, lado = (((pulso + i) % 2) + 2) % 2 ? 1 : -1;
+    g.translate(tam.ancho * x, tam.alto + h * 0.12 + h * 1.7 * (1 - sale) - Math.sin(Math.min(1, enPulso * 2) * PI) * h * 0.12 * animo);
     g.rotate(lerp(-lado, lado, atras(Math.min(1, enPulso * 3.2))) * 0.13 * animo);
     g.fillStyle = '#8a5526'; g.fillRect(-3.5, -palo - h * 0.45, 7, palo + h * 0.6);
     g.fillStyle = '#d9a566'; g.fillRect(-2, -palo - h * 0.45, 3, palo + h * 0.6);
     g.translate(0, -palo - h * 0.36);
     g.scale(cara((((pulso + i * 2) % 16) + 16) % 16, enPulso), 1);
-    g.drawImage(figuras[s.dibujo], -h / 2, -h / 2, h, h);
+    g.drawImage(postura(dibujo, pulso + i), -h / 2, -h / 2, h, h);
   }
+  // Ella y, si ya ha salido, él: detrás y con el mismo aire. `junta`, de 0 (cada uno en su sitio) a 1 (pegados)
+  function pintaSevillana(g, s, i, b, animo) {
+    if (!s.el || s.el.sale < 0.01) return pintaMarioneta(g, s, figuras[s.dibujo], i, b, animo);
+    const pulso = Math.floor(b), lado = cara((((pulso + i * 2) % 16) + 16) % 16, b - pulso), medio = (s.x + s.el.x) / 2, brazo = (0.19 * s.alto * tam.alto * lado) / tam.ancho, [suelto, otro, pegado] = parejas[s.dibujo];
+    g.save(); pintaMarioneta(g, { x: lerp(s.el.x, medio + brazo, junta), alto: s.alto * 1.05, sale: s.el.sale }, junta > 0.5 ? pegado : [suelto, otro], i, b, animo); g.restore();
+    pintaMarioneta(g, { x: lerp(s.x, medio - brazo, junta), alto: s.alto, sale: s.sale }, figuras[s.dibujo], i, b, animo);
+  }
+  const muelle = (q, meta, dt) => { q.v += ((meta - q.sale) * 110 - q.v * 14) * dt; q.sale += q.v * dt; };
   function mueveConfeti(c, i, dt) {
     c.t += dt; c.vy = Math.min(150, c.vy + 620 * dt); c.vx *= 1 - 1.4 * dt;
     c.x += c.vx * dt + Math.sin(c.t * 5 + i) * 0.7; c.y += c.vy * dt; c.a += c.w * dt;
@@ -2754,11 +3864,15 @@ FT.creaRecortes = (figuras, tam) => {
     total: lista.length,
     confeti(n, lados = true) { for (let i = 0; i < n && confeti.length < 170; i++) confeti.push(papelito(i, lados)); },
     limpia() { confeti = []; },
-    // cuantos: los que asoman; b: el compás en pulsos; fiesta: de 0 a 1, cuánto se mueven
-    pinta(g, dt, cuantos, b, fiesta) {
+    // cuantos: los que asoman; b: el compás en pulsos; fiesta: de 0 a 1, cuánto se mueven; baile: 0 ellas solas, 1 con los bailaores y 2 pegados
+    pinta(g, dt, cuantos, b, fiesta, baile = 0) {
+      const poco = Math.min(1, dt * 5);
+      junta += ((baile > 1 ? 1 : 0) - junta) * poco;
       const animo = lerp(0.8, 1.2, fiesta);
       lista.forEach((s, i) => {
-        s.v += (((i < cuantos ? 1 : 0) - s.sale) * 110 - s.v * 14) * dt; s.sale += s.v * dt;   // un muelle
+        muelle(s, i < cuantos ? 1 : 0, dt);
+        if (parejas && !s.farol) { s.casa = s.casa || s.x; s.x += ((baile ? s.sitio : s.casa) - s.x) * poco; }
+        if (s.el) muelle(s.el, baile && i < cuantos ? 1 : 0, dt);
         if (s.sale < 0.01 && i >= cuantos) return;
         g.save(); (s.farol ? pintaFarol : pintaSevillana)(g, s, i, b, animo); g.restore();
       });
@@ -2852,7 +3966,8 @@ FT.creaLogos = objetos => {
 'use strict';
 FT.creaAlmacenLocal = (clave, almacenamiento, alCambiar = () => {}) => {
   const NUEVO = { records: {}, jamones: {}, cuchillo: 'negro', visto: false, bar: null };
-  const APARATO = { retraso: 0, porSubir: [], musica: 100, efectos: 100, vibra: true, barra: 'abajo', estilo: 'madera' };   // lo de este móvil, en su propia clave: no sube a la cuenta ni lo pisa la de otro aparato
+  const APARATO = { retraso: 0, porSubir: [], musica: 100, efectos: 100, vibra: true, barra: 'abajo', estilo: 'madera', estiloEspejo: 'aceitunas', prueba: { records: {}, jamones: {} } };   // prueba: lo ganado con lo que está a prueba (barra en espejo), aparte de lo de verdad
+  // lo de este móvil, en su propia clave: no sube a la cuenta ni lo pisa la de otro aparato
   const lee = (k, base) => {
     try { return { ...base, ...JSON.parse(almacenamiento().getItem(k)) }; } catch (e) { console.warn('Tapas: no se puede leer lo guardado', e); return { ...base }; }
   };
@@ -3172,9 +4287,9 @@ FT.creaPantallas = (raiz, objetos, logos) => {
   function aviso(texto) { $('aviso').textContent = texto; $('aviso').hidden = false; }
   return {
     aviso,
-    engancha({ jugar, practicar, otra, cambiar, repetir, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
+    engancha({ jugar, como, otra, cambiar, repetir, verResenas, volver, otroCuchillo, saltar, seguir, retrasa }) {
       $('jugar').onclick = () => conEspera($('jugar'), jugar);
-      $('como').onclick = () => conEspera($('como'), practicar);
+      $('como').onclick = () => conEspera($('como'), como);
       $('otra').onclick = () => conEspera($('otra'), otra);
       $('cambiar').onclick = cambiar;
       $('repetir').onclick = () => conEspera($('repetir'), repetir);
@@ -3221,7 +4336,8 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('sello').hidden = !bar;
       if (bar) logos.listo.then(() => { $('sello').src = logos.de(bar.logo); });
     },
-    cuenta(s, record, esNuevo, premio, cuchilloNuevo, bar) {
+    // aPrueba: esta partida no va al ranking, y se dice
+    cuenta(s, record, esNuevo, premio, cuchilloNuevo, bar, aPrueba = false) {
       this.titulo(bar);
       $('nuevo').hidden = !cuchilloNuevo;
       if (cuchilloNuevo) $('nuevo').textContent = tr('¡Cuchillo nuevo: {nombre}!', { nombre: tr(cuchilloNuevo.nombre) });
@@ -3229,7 +4345,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
       $('apodo').textContent = tr(FT.apodoDe(s.puntos));
       $('total').textContent = numero(s.puntos);
       $('lineas').replaceChildren(...[[tr('Tapas cortadas'), s.tapas], [tr('Olés clavados'), s.oles], [tr('Mejor combo'), s.mejor], [tr('Fallos'), s.fallos], ...($('ritmo').hidden ? [] : [[tr('A ritmo'), FT.ritmoDe(s, AJUSTES.reglas) + ' %']]),
-        [tr('Boquerón pillado'), s.pillado ? tr('¡Sí!') : tr('Hoy no')], [tr('Récord'), numero(record) + (esNuevo ? ' ' + tr('(nuevo)') : '')]].map(linea));
+        [tr('Boquerón pillado'), s.pillado ? tr('¡Sí!') : tr('Hoy no')], [tr('Récord'), numero(record) + (esNuevo ? ' ' + tr('(nuevo)') : '')], ...(aPrueba ? [[tr('Ranking'), tr('A prueba, no cuenta')]] : [])].map(linea));
       $('fin').hidden = false; $('marca').hidden = true;
     },
   };
@@ -3241,7 +4357,7 @@ FT.creaPantallas = (raiz, objetos, logos) => {
 'use strict';
 FT.BARRAS = Object.freeze([['abajo', 'Abajo'], ['arriba', 'Arriba'], ['izquierda', 'Izquierda'], ['derecha', 'Derecha']]);
 // estilos(): las barras del ritmo, con las que faltan por ganar; null si no toca elegirlas
-FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null }) => {
+FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null, campo = 'estilo' }) => {
   const $ = id => raiz.querySelector('#ft-' + id), PASO = 25;
   const crea = (etiqueta, texto, clase = '') => Object.assign(document.createElement(etiqueta), { textContent: texto, className: clase });
   const boton = (texto, alPulsar, clase) => { const b = crea('button', texto, clase); b.type = 'button'; b.onclick = alPulsar; return b; };
@@ -3262,10 +4378,10 @@ FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null }) => {
     return fila(nombre, a, crea('b', v + ' %'), b);
   }
   function filaEstilos() {
-    const lista = estilos(), puesto = almacen.datos.estilo;
+    const lista = estilos(), puesto = almacen.datos[campo];
     if (!lista) return [];
     return [fila(tr('Estilo'), ...lista.map(e => {
-      const b = boton(e.abierto ? tr(e.nombre) : tr(e.nombre) + ' · ' + tr('supera {nivel}', { nivel: tr(e.pide) }), () => pon({ estilo: e.id }), e.abierto && puesto === e.id ? 'ft-puesto' : '');
+      const b = boton(e.abierto ? tr(e.nombre) : tr(e.nombre) + ' · ' + tr('supera {nivel}', { nivel: tr(e.pide) }), () => pon({ [campo]: e.id }), e.abierto && puesto === e.id ? 'ft-puesto' : '');
       b.disabled = !e.abierto;
       return b;
     }))];
@@ -3294,6 +4410,37 @@ FT.creaOpciones = (raiz, { almacen, sonido, estilos = () => null }) => {
 };
 
 ;
+// Fans Of Tapas · adaptador · GUÍA: el «Cómo se juega» por páginas (datos/guia.js). Se pasan con los botones o deslizando, y desde
+// cualquiera se abre la práctica.
+'use strict';
+FT.creaGuia = (raiz, practicar) => {
+  const $ = id => raiz.querySelector('#ft-' + id), panel = $('guia'), total = FT.GUIA.length, TIRON = 40;   // píxeles para pasar de página
+  let en = 0, desde = null;
+  function pinta() {
+    const p = FT.GUIA[en];
+    $('guia-titulo').textContent = tr(p.titulo); $('guia-texto').textContent = tr(p.texto);
+    $('guia-foto').src = NUCLEO.ruta(`./img/guia/${p.foto}.webp`);
+    $('guia-puntos').replaceChildren(...FT.GUIA.map((_, i) => Object.assign(document.createElement('i'), { className: i === en ? 'ft-puesto' : '' })));
+    $('guia-antes').disabled = en === 0; $('guia-sigue').disabled = en === total - 1;
+  }
+  const pasa = n => { en = FT.cl(en + n, 0, total - 1); pinta(); };
+  const cierra = () => { panel.hidden = true; };
+  $('guia-antes').onclick = () => pasa(-1);
+  $('guia-sigue').onclick = () => pasa(1);
+  $('guia-salir').onclick = () => { cierra(); $('menu').hidden = false; };
+  $('guia-practica').onclick = async () => { cierra(); $('menu').hidden = false; await $('repetir').onclick(); };
+  // con el móvil de pie el escenario va girado: vale el tirón más largo de los dos ejes
+  panel.addEventListener('pointerdown', e => { desde = [e.clientX, e.clientY]; });
+  panel.addEventListener('pointerup', e => {
+    if (!desde) return;
+    const dx = e.clientX - desde[0], dy = e.clientY - desde[1], d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    desde = null;
+    if (Math.abs(d) > TIRON) pasa(d < 0 ? 1 : -1);
+  });
+  return { abre() { en = 0; pinta(); $('menu').hidden = true; panel.hidden = false; } };
+};
+
+;
 // Fans Of Tapas · adaptador · PAUSA Y ATRÁS: el botón de pausa de la partida, su pizarra (seguir o salir al título) y el atrás del móvil,
 // que core pregunta con el gancho 'atras' (core/js/sistema/atras.js). Qué hacer lo decide FT.queHaceAtras; el juego pone las acciones.
 'use strict';
@@ -3308,6 +4455,7 @@ FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
   $('inicio').hidden = false;
   $('inicio').onclick = sal;
   const HAZ = {
+    cerrarGuia: () => $('guia-salir').click(),
     cerrarOpciones: () => $('opciones-cerrar').click(),
     cerrarResenas: () => $('cerrar').click(),
     seguir: () => pon(false),
@@ -3318,7 +4466,7 @@ FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
   };
   hook('atras', () => {
     const { fase, activo } = estado();
-    const que = FT.queHaceAtras({ parado: sonido.parado && !$('sigue').hidden, opciones: !$('opciones').hidden, resenas: !$('resenas').hidden, pausa: pausado, jugando: activo, fase, fin: !$('fin').hidden, niveles: !$('niveles').hidden });
+    const que = FT.queHaceAtras({ parado: sonido.parado && !$('sigue').hidden, guia: !$('guia').hidden, opciones: !$('opciones').hidden, resenas: !$('resenas').hidden, pausa: pausado, jugando: activo, fase, fin: !$('fin').hidden, niveles: !$('niveles').hidden });
     HAZ[que]();
     return que;
   });
@@ -3375,7 +4523,8 @@ FT.creaTumbar = (raiz, { alSalir }) => {
   };
   const raya = (hc, x0, y0, x1, y1, color, ancho) => { hc.strokeStyle = color; hc.lineWidth = ancho; hc.beginPath(); hc.moveTo(x0, y0); hc.lineTo(x1, y1); hc.stroke(); };
 
-  const ESTILOS = {
+  FT.TRAZOS = { circulo, caja, raya };   // los usa también la barra en espejo
+  const ESTILOS = FT.ESTILOS_DIBUJO = {
     madera: {
       fondo(hc, x0, x1) {
         caja(hc, x0, -22, x1 - x0, 44, 12, '#8a4f22', '#3d1d08', 4);
@@ -3425,13 +4574,17 @@ FT.creaTumbar = (raiz, { alSalir }) => {
   function zapateado(hc, { x1, golpes, queda, salta, giro }) {
     caja(hc, 34, -17, x1 - 42, 34, 17, '#ffc62e', '#fff', 4);
     if (queda > 0.02) caja(hc, 39, -12, (x1 - 52) * queda, 24, 12, '#d3261c');
-    hc.save(); hc.translate((x1 - 8) / 2, salta * 76); hc.rotate(-giro);
+    FT.pintaGolpes(hc, golpes, (x1 - 8) / 2, salta * 76, giro);
+  }
+  // el contador: una estrella con los golpes que llevas
+  FT.pintaGolpes = (hc, golpes, x, y, giro) => {
+    hc.save(); hc.translate(x, y); hc.rotate(-giro);
     hc.beginPath();
     for (let i = 0; i < 28; i++) { const a = (i / 28) * PI * 2, r = i % 2 ? 30 : 40; hc.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
     hc.closePath(); hc.fillStyle = '#d3261c'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#fff'; hc.stroke();
     hc.font = `700 34px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle'; hc.fillStyle = '#fff'; hc.fillText(String(golpes), 0, 2);
     hc.restore();
-  }
+  };
 
   // sitio: { meta, dir, salta, an, h } (FT.creaCapa); redoble: { golpes, queda } o null
   FT.pintaBarra = (hc, estilo, sitio, { latido, ya, redoble, ...cosas }) => {
@@ -3447,12 +4600,133 @@ FT.creaTumbar = (raiz, { alSalir }) => {
 })();
 
 ;
+// Fans Of Tapas · adaptador · BARRA EN ESPEJO: las marcas entran por los dos lados y se juntan en el centro, justo en su pulso. Grandes con
+// cuchillo: tocar; aceitunas pequeñas con su tajo: deslizar. Cuatro diseños para el centro. Se dibuja siempre tumbada, con el centro en el
+// origen; para ponerla en un lado de la pantalla se gira entera.
+'use strict';
+(() => {
+  const { PI, cl } = FT, { circulo, caja, raya } = FT.TRAZOS, ORO = '#ffc62e', ROJO = '#d3261c', MARRON = '#5a2410';
+
+  // ---- las dos marcas
+  function aceituna(hc, r) {
+    circulo(hc, 0, 0, r, '#8da52a', '#3d4a0e'); circulo(hc, r * 0.35, 0, r * 0.4, ROJO); circulo(hc, -r * 0.35, -r * 0.4, r * 0.2, '#e9f7a8');
+    raya(hc, -r * 1.25, r, r * 1.25, -r, '#5a1d0a', 7); raya(hc, -r * 1.25, r, r * 1.25, -r, '#fff', 3.5);
+  }
+  function cuchilla(hc, r) {
+    circulo(hc, 0, 0, r, ROJO, '#fff', 3.5);
+    hc.save(); hc.rotate(-0.6); hc.scale(r / 17, r / 17);
+    raya(hc, 4, 1, 12, 1, MARRON, 6);
+    hc.beginPath(); hc.moveTo(4, -4); hc.lineTo(4, 6); hc.lineTo(-6, 6); hc.quadraticCurveTo(-13, 4, -14, -4); hc.closePath();
+    hc.fillStyle = '#f4f8fb'; hc.fill(); hc.lineWidth = 1.5; hc.strokeStyle = '#23395b'; hc.stroke(); hc.restore();
+  }
+
+  // ---- los cuatro diseños. fondo(hc, m): la barra, de -m a m; centro(hc, { k, late, s }): k, de 1 a 0 tras un acierto; late, de 1 a 0 en
+  // cada pulso; s, hacia dónde queda la escena (1 o -1)
+  const liso = (color, borde) => (hc, m) => caja(hc, -m, -23, 2 * m, 46, 23, color, borde, 4);
+  const ESTILOS = {
+    aceitunas: {
+      fondo: (hc, m) => FT.ESTILOS_DIBUJO.madera.fondo(hc, -m, m),
+      union: '#c9d86a',
+      centro(hc, { k, late }) { circulo(hc, 0, 0, 27 + 3 * late + 9 * k, '#fffdf5', '#1f6fb0', 4); circulo(hc, 0, 0, 20 + 2 * late, k > 0.05 ? ORO : '#fff3c4', '#1f6fb0', 2.5); },
+    },
+    abanico: {
+      fondo: liso('#6b1812', ORO), union: '#ff9a5a',
+      centro(hc, { k, late, s }) {
+        const n = 10, medio = PI * (0.36 + 0.14 * k), r = 60 + 4 * late + 26 * k, y = -s * 21, medios = i => s * (PI / 2) - medio + (2 * medio * i) / n;
+        for (let i = 0; i < n; i++) {
+          const a = medios(i), b = medios(i + 1), c = (a + b) / 2;
+          hc.beginPath(); hc.moveTo(0, y); hc.arc(0, y, r, a, b); hc.closePath(); hc.fillStyle = i % 2 ? '#ec5326' : ROJO; hc.fill(); hc.lineWidth = 2; hc.strokeStyle = ORO; hc.stroke();
+          circulo(hc, Math.cos(c) * r * 0.82, y + Math.sin(c) * r * 0.82, 3, '#fff');
+        }
+        circulo(hc, 0, y, 6, ORO, MARRON, 2.5);
+      },
+    },
+    espejo: {
+      fondo: liso('#1c2f55', '#f2c14e'), union: '#ffe08a',
+      centro(hc, { k, late }) {
+        const r = 27 + 3 * late + 8 * k, luz = hc.createRadialGradient(0, 0, 4, 0, 0, r * (1.9 + 1.4 * k));
+        luz.addColorStop(0, `rgba(255,247,205,${0.75 + 0.25 * k})`); luz.addColorStop(1, 'rgba(255,214,90,0)');
+        circulo(hc, 0, 0, r * (1.9 + 1.4 * k), luz); circulo(hc, 0, 0, r, null, '#8a5a12', 9); circulo(hc, 0, 0, r, null, '#f2c14e', 5);
+        raya(hc, 0, -r + 5, 0, r - 5, '#fff3b8', 3 + 4 * k);
+      },
+    },
+    castanuelas: {
+      fondo: liso('#4a2a12', '#f2c14e'), union: '#ffd9a0',
+      centro(hc, { k, late }) {
+        for (const l of [-1, 1]) {
+          const x = l * (30 - 5 * late - 14 * Math.min(1, k * 1.6));
+          circulo(hc, x, -26, 6, null, ROJO, 4); circulo(hc, x, 0, 24, MARRON, '#ffd9a0', 3.5); circulo(hc, x - 7, -9, 5, 'rgba(255,255,255,.4)');
+        }
+      },
+    },
+  };
+
+  // rayos y chispas que salen del centro al acertar; con un ¡Olé!, el doble
+  function estalla(hc, { k, n }) {
+    if (!k) return;
+    const fuera = 1 - k * k, rayos = n === 2 ? 18 : 10, largo = n === 2 ? 46 : 24;
+    hc.globalAlpha = cl(k * 1.6);
+    for (let i = 0; i < rayos; i++) {
+      const a = (i / rayos) * PI * 2 + 0.17, d = 34 + 40 * fuera, x = Math.cos(a), y = Math.sin(a);
+      raya(hc, x * d, y * d, x * (d + largo * k), y * (d + largo * k), i % 2 ? '#fff' : ORO, 5);
+      if (n === 2) circulo(hc, x * (d + 34), y * (d + 34), 4 * k, i % 3 ? ROJO : '#fff');
+    }
+    hc.globalAlpha = 1;
+  }
+  // las marcas, de lejos a cerca, y una tira que une las de un doble o triple
+  function marcas(hc, est, { carril, pulso, paso, vista, giro }) {
+    const vivas = carril.bolas.filter(a => a.b - pulso <= vista && !a.n).sort((a, b) => b.b - a.b);
+    for (const l of [-1, 1]) {
+      for (let i = 1; i < vivas.length; i++) if (carril.viva(vivas[i]) && vivas[i - 1].b - vivas[i].b <= 0.5) raya(hc, l * Math.max(0, vivas[i].b - pulso) * paso, 0, l * (vivas[i - 1].b - pulso) * paso, 0, est.union, 10);
+      for (const a of vivas) {
+        const falta = Math.max(0, a.b - pulso);   // la que se escapa se apaga en el centro
+        hc.save(); hc.globalAlpha = a.pasada ? cl(0.6 - a.t * 3) : cl((vista - falta) * 3);
+        hc.translate(l * falta * paso, 0); hc.rotate(-giro);
+        if (a.corte) aceituna(hc, 13); else cuchilla(hc, 20);
+        hc.restore();
+      }
+    }
+  }
+  // el zapateado: dorada, vaciándose hacia el centro
+  function zapateado(hc, { m, golpes, queda, salta, giro }) {
+    caja(hc, -m + 8, -17, 2 * m - 16, 34, 17, ORO, '#fff', 4);
+    if (queda > 0.02) caja(hc, -(m - 14) * queda, -12, 2 * (m - 14) * queda, 24, 12, ROJO);
+    FT.pintaGolpes(hc, golpes, 0, salta * 60, giro);
+  }
+
+  // dónde va: su centro, el medio largo (m) y hacia dónde queda la escena (salta). Arriba deja libre la cuenta
+  FT.sitioEspejo = (barra, tam, finCuenta) => {
+    if (barra === 'izquierda' || barra === 'derecha') {
+      const derecha = barra === 'derecha';
+      return { centro: [derecha ? tam.ancho - 36 : 36, tam.alto / 2], m: Math.min(260, tam.alto * 0.43), giro: -PI / 2, salta: derecha ? -1 : 1, vista: 3 };
+    }
+    const arriba = barra === 'arriba', x0 = arriba ? finCuenta + 16 : 0, m = Math.min(360, tam.ancho * 0.38, (tam.ancho - x0 - 14) / 2);
+    return { centro: [arriba ? Math.max(tam.ancho / 2, x0 + m) : tam.ancho / 2, arriba ? 29 : tam.alto - 29], m, giro: 0, salta: arriba ? 1 : -1, vista: 4 };
+  };
+  // calor: de 0 a 1, según el combo: la barra se va encendiendo
+  FT.pintaEspejo = (hc, estilo, { centro, m, giro, salta, vista }, { carril, pulso, estallido, redoble, calor = 0 }) => {
+    const est = ESTILOS[estilo] || ESTILOS.aceitunas, late = 1 - cl((((pulso % 1) + 1) % 1) * 2.2), k = estallido.k;
+    hc.save(); hc.translate(centro[0], centro[1]); hc.rotate(giro); hc.lineCap = 'round';
+    if (calor > 0) { for (const [f, ancho] of [[0.35, 20], [0.8, 9]]) { hc.globalAlpha = calor * f * (0.65 + 0.35 * late); caja(hc, -m - 4, -27, 2 * m + 8, 54, 27, null, f < 0.5 ? '#ff8a12' : ORO, ancho); } hc.globalAlpha = 1; }
+    est.fondo(hc, m);
+    if (redoble) zapateado(hc, { m, salta, giro, ...redoble });
+    else {
+      est.centro(hc, { k, late, s: salta });
+      marcas(hc, est, { carril, pulso, vista, giro, paso: (m - 20) / vista });
+      estalla(hc, estallido);
+    }
+    hc.restore();
+  };
+})();
+
+;
 // Fans Of Tapas · adaptador · CAPA DE ENCIMA: lo que se dibuja en 2D sobre la escena: el carril de bolas, los letreros, la estela del dedo,
 // las gotas de cada tapa, el sudor del pez y la manita de la práctica.
 'use strict';
-FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónde llega la cuenta (puntos y combo), arriba a la izquierda
+FT.creaCapa = (hc, tam, R, finCuenta = () => 0, espejo = false) => {   // finCuenta: hasta dónde llega la cuenta (puntos y combo), arriba a la izquierda
   const { PI, cl, sm } = FT, LETRA = '"Oleo Script", sans-serif';
   let letreros = [], gotas = [], latido = 0;
+  const estallido = { k: 0, n: 0 };   // el del centro de la barra en espejo: k va de 1 a 0
 
   const circulo = (x, y, r) => { hc.beginPath(); hc.arc(x, y, r, 0, 7); };
   function prepara(x, y, t, alfa, k) { hc.save(); hc.globalAlpha = alfa; hc.translate(x, y); hc.scale(k, k); hc.font = `700 ${t}px ${LETRA}`; hc.textAlign = 'center'; hc.textBaseline = 'middle'; }
@@ -3480,6 +4754,10 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónd
     }
     const derecha = barra === 'derecha';
     return { h, an, meta: [derecha ? tam.ancho - 36 : 36, (tam.alto + an) / 2 - h * 0.62], dir: [0, -1], salta: [derecha ? -1 : 1, 0] };
+  }
+  function pintaEspejo(cosas, dt, barra, estilo) {
+    estallido.k = Math.max(0, estallido.k - dt * 2.4);
+    FT.pintaEspejo(hc, estilo, FT.sitioEspejo(barra, tam, finCuenta()), { ...cosas, estallido });
   }
   // segundos: lo que dura ahora un pulso (la canción puede ir más rápida)
   // estilo: cuál de las barras ganadas (FT.pintaBarra); redoble: el zapateado en marcha, o null
@@ -3526,10 +4804,16 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónd
     salpica(x, y, color) {
       for (let i = 0; i < 13; i++) { const a = Math.random() * 7, s = 60 + Math.random() * 230; gotas.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, r: 2 + Math.random() * 5, c: color, t: 0 }); }
     },
-    late() { latido = 1; },
-    limpia() { letreros = []; },
+    late(n = 1) { latido = 1; estallido.k = 1; estallido.n = n; },
+    limpia() { letreros = []; estallido.k = 0; },
     borra() { hc.clearRect(0, 0, tam.ancho, tam.alto); },
-    pintaCarril,
+    pintaCarril, pintaEspejo,
+    // el aro que se cierra sobre la comida: se corta cuando la toca. falta: segundos que quedan
+    aro(x, y, r, falta, ya) {
+      if (falta < -0.1 || falta > 0.8) return;
+      hc.globalAlpha = cl((0.8 - falta) * 3); hc.lineWidth = ya ? 7 : 4; hc.strokeStyle = ya ? '#ffc62e' : '#fff';
+      circulo(x, y, r * (1 + 1.5 * Math.max(0, falta))); hc.stroke(); hc.globalAlpha = 1;
+    },
     // las llamas que avisan de que eso es la guindilla
     brasa(x, y, t) {
       for (let i = 0; i < 9; i++) {
@@ -3563,7 +4847,8 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0) => {   // finCuenta: hasta dónd
     pintaPractica(practica, baja = 0) {   // baja: sitio que hay que dejar arriba
       const s = practica.estado, x = tam.ancho / 2, { hechos, total } = practica.faltan;
       if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34 + baja, 24, '#fff', '#d3261c', 1);
-      pildora(s.paso ? tr('Desliza el dedo para partir la tapa') : tr('Toca al pez cuando la bola llegue al círculo'), x, 34 + baja, 22, '#fff', '#d3261c', 1);
+      const textos = espejo ? [tr('Toca cuando los cuchillos se junten en el centro'), tr('Desliza por la comida cuando las aceitunas se junten')] : [tr('Toca al pez cuando la bola llegue al círculo'), tr('Desliza el dedo para partir la tapa')];
+      pildora(textos[s.paso ? 1 : 0], x, 34 + baja, 22, '#fff', '#d3261c', 1);
       for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68 + baja, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
     },
     ensenaToque, ensenaCorte,
@@ -3712,15 +4997,16 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
 'use strict';
-FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, rendicion }) => {
+FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particulas, vuelo, decorado, gracia, recortes, capa, platos, sonido, pantallas, almacen, ranking, resenas, raiz, rendicion, espejo = false }) => {
   const { cl } = FT, niveles = FT.NIVELES, tam = camara.tam, aux = new THREE.Vector3();
-  let nivel = niveles[0], guion = FT.creaGuion(R, nivel), redoble = FT.creaRedoble([], 0), compasDe = FT.creaCompas(R.pulso);
+  let nivel = niveles[0], guion = FT.creaGuion(R, nivel, espejo), redoble = FT.creaRedoble([], 0), compasDe = FT.creaCompas(R.pulso);
   const carril = FT.creaCarril(R, p => compasDe.dura(p));
   let fase = 'portada', partida = FT.creaPartida(R, carril, guion), practica = null, pulso = -1, ultimoPulso = -99, compas = 0, ultimaBurbuja = -9, antes = 0, resultado = null;
+  const cortes = FT.creaCortes({ R, carril, vuelo, dura: p => compasDe.dura(p) });   // los de la barra en espejo
   const jugando = () => fase === 'jugando', activo = () => ['jugando', 'practica', 'gracia'].includes(fase);
   const vibra = n => { if (almacen.datos.vibra && navigator.vibrate) navigator.vibrate(n); };
   const barra = () => almacen.datos.barra;
-  const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - (barra() === 'abajo' ? 72 : 30), { fondo, t, dura, conBorde: true, canal: 'juicio' });
+  const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - (barra() === 'abajo' ? (espejo ? 104 : 72) : 30), { fondo, t, dura, conBorde: true, canal: 'juicio' });
   const pintaPuntos = () => { const s = partida.estado; pantallas.pintaPuntos(s.puntos, s.combo, partida.multiplo, FT.ritmoDe(s, R)); sonido.animaPalmas(s.combo); };
 
   function vacila(conTexto) {
@@ -3733,7 +5019,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   // ---- lo que pasa con cada evento de la partida
   const AL_PASAR = {
     acierto({ n }) {
-      vibra(n === 2 ? 16 : 8); sonido.toca('bien', n === 2 ? 1 : 0.5); capa.late();
+      vibra(n === 2 ? 16 : 8); sonido.toca('bien', n === 2 ? 1 : 0.5); capa.late(n);
       if (n === 2) abajo(tr('¡Olé!'), '#d3261c', 28, 0.5); else abajo(tr('Bien'), '#c77400', 22, 0.5);
     },
     pirueta({ sube }) {
@@ -3750,26 +5036,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const reparte = (eventos, donde) => { for (const e of eventos) AL_PASAR[e.tipo]({ ...e, ...donde }); pintaPuntos(); };
 
   // ---- cortar al compás
-  // cuánto le ha rozado el toque (0 a 1) y en qué parte del cuerpo
-  function roce(m) {
-    const P = postura.P, dePie = Math.abs(Math.sin(P.yaw)) > 0.85, s = (m.x - P.x) / (L * P.len) + 0.42;
-    if (dePie) return { toca: Math.abs(m.x - P.x) < 1.4, cerca: 1 - Math.abs(m.x - P.x) / 1.9, dePie, s };
-    return { toca: s > -0.12 && s < 1.15 && m.y > P.y - 1.3, cerca: cl(1 - Math.abs(m.y - P.y) / 1.7), dePie, s };
-  }
-  function esquiva(m, r, brinco) {
-    const E = postura.esquiva;
-    if (brinco) E.brinco();   // aunque esté de pirueta: si no, la hoja lo cruzaría
-    else if (postura.haciendo === 'pirueta') return;
-    else if (r.dePie) E.baila(m.x);
-    else if (FT.zonaDe(r.s) === 'cola') E.alzaCola();
-    else if (FT.zonaDe(r.s) === 'cabeza') E.alzaCabeza();
-    else if (r.s > 0.8) E.cola();
-    else if (r.s < 0.14) E.cabeza();
-    else if (Math.random() < 0.65) E.torero();
-    else E.salto();
-  }
-  function clava(x, punta, brinco) { cuchillo.clava(x, punta, brinco || postura.haciendo === 'brinco'); particulas.marca(x, punta - 1.4); sonido.toca('corte'); }
-  const golpeEn = m => FT.golpeDe(m.y, postura.P.y, Math.abs(Math.sin(postura.P.yaw)) > 0.85);
+  const golpe = FT.creaGolpe({ postura, cuchillo, particulas, sonido, L, doblado: espejo });
   function parteAdornos(x0, y0, x1, y1, dx, dy, dedo) {
     const n = decorado.corta(x0, y0, x1, y1, dx, dy, dedo);
     if (!n) return;
@@ -3788,6 +5055,21 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     sonido.toca('tajo');
     if (jugando()) reparte(partida.tajo(dedo.cortes), { x: dedo.x, y: dedo.y });
   }
+  // las comidas que van a compás (barra en espejo): vale según cuándo pasa el dedo
+  function parteMarcas(tapas, dx, dy, dedo) {
+    cortes.gira(dedo, dx, dy);
+    for (const t of tapas) {
+      const { que, j } = cortes.pasa(t, dedo, pulso);
+      if (que === 'pronto') falla('Pronto');
+      if (que === 'tarde') abajo(tr('Tarde'), '#23395b', 24, 0.7);
+      if (que !== 'corta' && que !== 'tarde') continue;
+      capa.salpica(...camara.aPantalla(t.m.position), t.t.color); vuelo.corta(t, dx, dy); sonido.toca('tajo');
+      if (!j) continue;
+      dedo.cortes++;
+      if (jugando()) { reparte(partida.cortaMarca(j)); reparte(partida.tajo(dedo.cortes), { x: dedo.x, y: dedo.y }); }
+      else { practica.corta(); AL_PASAR.acierto(j); }
+    }
+  }
   // has cortado la guindilla: adiós al combo y el boquerón se ríe echando fuego
   function pica() {
     partida.quema(); pintaPuntos(); vibra([60, 40, 60]); sonido.toca('uy'); vacila(false);
@@ -3799,14 +5081,12 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy;
     return vuelo.enteras.filter(o => {
       const [cx, cy] = camara.aPantalla(o.m.position), k = l ? cl(((cx - x0) * dx + (cy - y0) * dy) / l) : 0;
-      return Math.hypot(x0 + dx * k - cx, y0 + dy * k - cy) < tam.alto * 0.115 * radio * o.r;
+      return Math.hypot(x0 + dx * k - cx, y0 + dy * k - cy) < tam.alto * 0.115 * radio * (o.bola ? R.espejo.alcance : 1) * o.r;
     });
   }
   // en el zapateado cada golpe suma, y el boquerón esquiva como puede
   function zapatea(m) {
-    const g = golpeEn(m), r = roce(m);
-    if (r.toca || g.brinco) esquiva(m, r, g.brinco);
-    clava(m.x, g.punta, g.brinco);
+    golpe.da(m, true);
     if (!redoble.golpea(performance.now() / 1000)) return;   // el reloj del juego solo avanza con cada imagen
     partida.golpeRedoble(); pintaPuntos(); camara.golpe(); vibra(8);
   }
@@ -3815,19 +5095,27 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (que === 'empieza') { capa.letrero(tr('¡Zapateado!'), tam.ancho / 2, tam.alto * 0.2, { fondo: '#d3261c', t: 50, dura: 1.6, canal: 'zapateado' }); sonido.toca('ole', 1); }
     if (que === 'acaba') { capa.letrero(tr('¡{n} golpes!', { n: redoble.estado.golpes }), tam.ancho / 2, tam.alto * 0.2, { fondo: '#1f6fb0', t: 40, dura: 1.6, canal: 'zapateado' }); recortes.confeti(24); }
   }
+  // lo a prueba guarda sus récords y jamones aparte, sin pisar los de verdad; para abrir cosas valen los dos
+  const ESTILOS = espejo ? FT.ESTILOS_ESPEJO : FT.ESTILOS_BARRA, CAMPO = espejo ? 'estiloEspejo' : 'estilo';
+  function ganado() {
+    const { records, jamones, prueba } = almacen.datos;
+    if (!espejo) return { records, jamones };
+    const juntos = { ...jamones };
+    for (const [k, n] of Object.entries(prueba.jamones)) juntos[k] = Math.max(n, juntos[k] || 0);
+    return { records: prueba.records, jamones: juntos };
+  }
   // la barra del ritmo nueva y las que ya se han ganado
-  const barras = () => (NUCLEO.desarrollo ? FT.ESTILOS_BARRA : FT.barrasGanadas(almacen.datos.jamones, R));
-  const estiloBarra = () => (barras().find(b => b.id === almacen.datos.estilo) || FT.ESTILOS_BARRA[0]).id;
+  const barras = () => (NUCLEO.desarrollo ? ESTILOS : FT.barrasGanadas(ganado().jamones, R, ESTILOS));
+  const estiloBarra = () => (barras().find(b => b.id === almacen.datos[CAMPO]) || ESTILOS[0]).id;
   // devuelve null si vale, o lo que hay que decirle si al final no era un deslizamiento
   function alTocar(x, y, dedo) {
-    if (fase === 'gracia') return 'golpe';
+    if (fase === 'gracia') { if (!espejo) return 'golpe'; golpeDeGracia({ x0: x, y0: y }); return null; }
     const m = camara.aMesa(x, y);
     if (jugando() && redoble.estado.activo) { zapatea(m); return null; }
-    const j = carril.juzga(pulso);
+    const j = carril.juzga(pulso, espejo ? false : null);
     if (practica && practica.estado.paso) return null;
-    const r = roce(m), g = golpeEn(m);
-    if (r.toca || g.brinco) esquiva(m, r, g.brinco);
-    clava(m.x, g.punta, g.brinco); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
+    if (espejo && !j.n && cortes.toca(pulso)) return '¡Desliza!';   // aquí empieza un tajo: el cuchillo no cae
+    const r = golpe.da(m); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
     if (!j.n) return redoble.recien(pulso) ? null : j.error < 0 ? 'Pronto' : 'Tarde';   // quien sigue zapateando no falla
     j.bola.n = j.n;
     const toque = pulso, vale = () => {
@@ -3838,9 +5126,11 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     return { vale, anula: () => carril.devuelve(j.bola) };
   }
   function alDeslizar(dedo, x, y) {
-    if (fase === 'gracia') { rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
+    if (fase === 'gracia') { if (!espejo) rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
     const dx = x - dedo.x, dy = dedo.y - y;
-    partePorElCamino(alcanza(dedo.x, dedo.y, x, y, 1), dx, dy, dedo);
+    const tapas = alcanza(dedo.x, dedo.y, x, y, 1);
+    if (espejo) parteMarcas(tapas.filter(o => o.bola), dx, dy, dedo);
+    partePorElCamino(tapas.filter(o => !o.bola), dx, dy, dedo);
     parteAdornos(dedo.x, dedo.y, x, y, dx, dy, dedo);
   }
   function alResolver(que, dedo) {
@@ -3857,6 +5147,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
 
   // ---- el toque de gracia: unos segundos para cortarlo a tu gusto, y al plato (se rinde y puede salvarse)
   let tajos = 0, cierre = 0;
+  // a prueba: solo cortan los golpes, de arriba abajo (`recto`)
   function rebana(...linea) {
     if (pulso < guion.gracia.desde) return;
     const primero = !gracia.tieso, n = gracia.corta(postura.P, compas, reloj.t, pez, ...linea);
@@ -3867,10 +5158,11 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     capa.limpia();
     if (resultado.premio === 3) { gracia.lentamente(); sonido.toca('oleLargo', 1); recortes.confeti(60); }
   }
+  const ensenaGracia = (x, y, k) => { if (espejo) capa.ensenaToque(x, y, 1 - ((reloj.t * 1.4) % 1), k); else capa.ensenaCorte(x, y, reloj.t, k); };
   function golpeDeGracia({ x0, y0, ...dedo }) {
     if (pulso < guion.gracia.desde) return;
     const m = camara.aMesa(x0, y0);
-    rebana(x0, y0, x0, y0, 0.02, 1, dedo); clava(m.x, m.y + 0.35);
+    rebana(x0, y0, x0, y0, 0.02, 1, espejo ? { recto: m.x } : dedo); golpe.clava(m.x, espejo ? Math.max(m.y + 0.35, postura.P.y + 1.1) : m.y + 0.35);
   }
   function empiezaGracia() {
     toques.zanja();   // el último toque, aún pendiente, entra en la cuenta
@@ -3884,7 +5176,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const salvado = !gracia.tieso;
     if (gracia.tieso) gracia.alPlato(resultado.premio); else libera();
     if (resultado.premio < 3 && !salvado) sonido.toca('oleLargo', 1);
-    const espera = setTimeout(() => pantallas.cuenta(...resultado.cuenta, almacen.datos.bar), gracia.tieso || salvado ? 4200 : 2600);
+    const espera = setTimeout(() => pantallas.cuenta(...resultado.cuenta, almacen.datos.bar, espejo), gracia.tieso || salvado ? 4200 : 2600);
     cuenta = () => clearTimeout(espera);
   }
   function libera() {
@@ -3901,11 +5193,17 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     conseguido: () => sonido.toca('premio', 0.6),
     acaba: () => empieza(),
   };
+  // en espejo la comida sale con sus marcas: suelta solo salta la guindilla, por los lados
+  function saltaTapa(b) {
+    const turno = guion.turno(b), reparto = FT.repartoDe(nivel.id, turno, vuelo.tapas);
+    if (!espejo) vuelo.lanza(false, reparto); else if (reparto.guindilla) vuelo.lanza(false, reparto, turno % 2 ? 1 : -1);
+  }
+  const quienCorta = a => (practica ? { nivel: 'practica', turno: Math.floor(a.b / 4), grupo: null } : { nivel: nivel.id, turno: guion.marcas.turno(a.b), grupo: guion.marcas.grupo(a.b) });
   function pulsoDeCancion(b) {
     const modo = guion.modo(b);
     if (modo !== postura.modo) postura.ponModo(modo);
-    for (const bola of guion.bolasDe(b)) carril.pon(bola);
-    if (guion.saltaTapa(b)) vuelo.lanza(false, FT.repartoDe(nivel.id, guion.turno(b), vuelo.tapas));
+    for (const bola of guion.bolasDe(b)) carril.pon(bola, guion.marcas.esCorte(bola));
+    if (guion.saltaTapa(b)) saltaTapa(b);
     if (guion.cambiaSitio(b) && !postura.haciendo) { postura.casa.x = (Math.random() - 0.5) * 3; postura.casa.y = (Math.random() - 0.5) * 1.8; }
     if (guion.confeti(b)) recortes.confeti(5, false);
     if (partida.estado.combo >= R.pillar.combo && guion.reverencia(b) && !postura.haciendo) postura.reverencia();   // la pista de que casi lo tienes
@@ -3931,23 +5229,24 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     pantallas.juega({ practica: false }); compasDe = FT.creaCompas(R.pulso, guion.cortes); sonido.cancion(guion.sonidos(), compasDe); pintaPuntos();
   }
   function ensena() {
-    limpia(); compasDe = FT.creaCompas(R.pulso); practica = FT.creaPractica(R, carril); fase = 'practica';
+    limpia(); compasDe = FT.creaCompas(R.pulso); practica = FT.creaPractica(R, carril, espejo); fase = 'practica';
     pantallas.juega({ practica: true }); sonido.soloCompas();
   }
   // guarda récord y jamones nada más acabar la canción; la cuenta sale después del toque de gracia
   function guardaResultado() {
-    const s = partida.estado, { records, jamones } = almacen.datos, clave = FT.pizarraDe(nivel.id), previo = records[clave] || 0, premio = FT.jamonesDe(s, guion.bolas, R), esNuevo = s.puntos > previo;
+    const s = partida.estado, { records, jamones } = ganado(), clave = FT.pizarraDe(nivel.id), previo = records[clave] || 0, premio = FT.jamonesDe(s, guion.bolas, R), esNuevo = s.puntos > previo;
     const ganados = { ...jamones, [clave]: Math.max(jamones[clave] || 0, premio) }, tenia = FT.cuchillosGanados(jamones, R), nuevo = FT.cuchillosGanados(ganados, R).find(c => !tenia.includes(c));
-    const barra = FT.barrasGanadas(ganados, R).find(b => !FT.barrasGanadas(jamones, R).includes(b));   // la recién ganada se pone sola
-    almacen.guarda({ ...(barra && { estilo: barra.id }), ...(nuevo && { cuchillo: nuevo.id }), records: { ...records, [clave]: Math.max(previo, s.puntos) }, jamones: ganados });
-    ranking.apunta(FT.tablaDe(nivel.id), s.puntos, premio);
+    const barra = FT.barrasGanadas(ganados, R, ESTILOS).find(b => !FT.barrasGanadas(jamones, R, ESTILOS).includes(b));   // la recién ganada se pone sola
+    const marcas = { records: { ...records, [clave]: Math.max(previo, s.puntos) }, jamones: ganados };
+    almacen.guarda({ ...(barra && { [CAMPO]: barra.id }), ...(nuevo && { cuchillo: nuevo.id }), ...(espejo ? { prueba: marcas } : marcas) });
+    if (!espejo) ranking.apunta(FT.tablaDe(nivel.id), s.puntos, premio);
     return { premio, cuenta: [s, Math.max(previo, s.puntos), esNuevo, premio, nuevo] };
   }
 
   // ---- elegir dificultad
-  function ponNivel(id) { nivel = niveles.find(n => n.id === id); guion = FT.creaGuion(R, nivel); }
+  function ponNivel(id) { nivel = niveles.find(n => n.id === id); guion = FT.creaGuion(R, nivel, espejo); }
   async function preparaMusica() { await sonido.despierta(guion.sonidos().some(t => t.de)); }   // los trozos de más solo se bajan si hacen falta
-  const misCuchillos = () => (NUCLEO.desarrollo ? FT.CUCHILLOS : FT.cuchillosGanados(almacen.datos.jamones, R));
+  const misCuchillos = () => (NUCLEO.desarrollo ? FT.CUCHILLOS : FT.cuchillosGanados(ganado().jamones, R));
   function ponCuchillo() {
     const mios = misCuchillos(), c = mios.find(q => q.id === almacen.datos.cuchillo) || mios[0];
     cuchillo.pon(c.id); pantallas.cuchillo(c.nombre, mios.length);
@@ -3957,7 +5256,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     almacen.guarda({ cuchillo: mios[(i + 1) % mios.length].id }); ponCuchillo();
   }
   function eligeNivel() {
-    const ganados = almacen.datos.jamones;
+    const ganados = ganado().jamones;
     fase = 'portada'; rendicion.limpia(); gracia.limpia(); postura.descansa(); postura.ponModo('portada'); ponCuchillo();
     pantallas.niveles(niveles.map((n, i) => ({ ...n, jamones: ganados[FT.pizarraDe(n.id)] || 0, abierto: NUCLEO.desarrollo || FT.nivelAbierto(i, ganados, R), pide: i ? niveles[i - 1].nombre : '' })),
       async id => { ponNivel(id); await preparaMusica(); empieza(); });
@@ -3981,6 +5280,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     pierdeBolas(carril.pasa(pulso, dt));
     const b = Math.floor(pulso);
     if (b !== ultimoPulso) { ultimoPulso = b; pasaPulso(b); }
+    if (espejo) cortes.lanza(pulso, quienCorta);
     toques.paso();
     if (jugando() && pulso >= guion.final) empiezaGracia();
     if (fase === 'gracia' && pulso >= cierre) sirve();
@@ -3995,32 +5295,47 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     postura.paso(dt, partida.estado.combo);
     rendicion.paso(dt, postura.P);
     if (gracia.tieso) gracia.paso(dt); else { pez.paso(dt, postura.P, compas, reloj.t); burbujea(); }
-    const bola = carril.bolas.find(carril.viva);
+    const bola = carril.bolas.find(a => carril.viva(a) && !a.corte);
     if (fase === 'portada') cuchillo.posa(dt); else cuchillo.paso(dt, bola ? bola.b - pulso : Infinity); particulas.paso(dt, cuchillo.tajo);
     if (gracia.servido) camara.miraPlato(FT.sm(cl(gracia.servido / 0.7)));
     else if (gracia.tieso) camara.mueve(dt, gracia.foco, gracia.zoom); else camara.mueve(dt, espina.at(0.13, 0, 0, aux), postura.P.zoom, fase === 'portada');
-    decorado.paso(dt); vuelo.paso(fase === 'practica' ? dt * 0.6 : dt);
+    decorado.paso(dt); vuelo.paso(fase === 'practica' && !espejo ? dt * 0.6 : dt, espejo ? a => cortes.desde(a, pulso) : null);
     camara.pinta();
   }
   // cuántos recortes de papel asoman ya
   function cuantosRecortes() { return { portada: 5, practica: 0, jugando: cl(Math.floor((pulso / guion.final) * (recortes.total + 1)), 0, recortes.total), gracia: recortes.total, fin: recortes.total }[fase]; }
+  // la manita cruza la comida justo en su pulso
+  function ensenaTajo(o, k) {
+    const s = cortes.desde(o.bola, pulso) + 0.284;
+    if (s > 0 && s < 0.85 && !toques.hay) capa.ensenaCorte(...camara.aPantalla(o.m.position), s, k);
+  }
+  function pintaBarra(dt) {
+    const golpes = redoble.estado.activo && { golpes: redoble.estado.golpes, queda: redoble.queda(pulso) };
+    if (!espejo) return capa.pintaCarril(carril, pulso, !!practica, dt, barra(), compasDe.dura(pulso), estiloBarra(), golpes);
+    capa.pintaEspejo({ carril, pulso, redoble: golpes, calor: practica ? 0 : cl(partida.estado.combo / 32) }, dt, barra(), estiloBarra());
+    for (const o of vuelo.enteras) if (o.bola && carril.viva(o.bola)) {
+      const s = -cortes.desde(o.bola, pulso);
+      capa.aro(...camara.aPantalla(o.m.position), tam.alto * 0.13 * Math.max(0.7, o.r), s, Math.abs(s) < R.clavado);
+    }
+  }
   function pintaPractica() {
     const k = tam.alto / 520, tapa = vuelo.enteras[0], bola = carril.bolas.find(carril.viva);
     capa.pintaPractica(practica, barra() === 'arriba' ? 40 : 0);
     if (practica.estado.fin) return;
+    if (espejo && practica.estado.paso) { if (tapa && tapa.bola) ensenaTajo(tapa, k); return; }
     if (practica.estado.paso) { if (tapa && !toques.hay) capa.ensenaCorte(...camara.aPantalla(tapa.m.position), reloj.t, k); return; }
     if (bola && bola.b - pulso < 3) capa.ensenaToque(...camara.aPantalla(aux.set(postura.P.x + 0.3, postura.P.y, 0.6)), bola.b - pulso, k);
   }
   function pintaCapa(dt) {
     const combo = partida.estado.combo;
     capa.borra();
-    recortes.pinta(camara.hc, dt, cuantosRecortes(), compas, fase === 'gracia' || fase === 'fin' || (jugando() && guion.fiesta(pulso)) ? 1 : Math.min(1, combo / 30));
+    recortes.pinta(camara.hc, dt, cuantosRecortes(), compas, fase === 'gracia' || fase === 'fin' || (jugando() && guion.fiesta(pulso)) ? 1 : Math.min(1, combo / 30), fase === 'portada' ? 0 : FT.baileDe(combo, partida.estado.mejor));
     if (gracia.servido) platos.pinta(resultado.premio, gracia.servido);
     toques.estelas().forEach(capa.pintaEstela); capa.pintaGotas(dt);
-    if (jugando() || (practica && !practica.estado.paso)) capa.pintaCarril(carril, pulso, !!practica, dt, barra(), compasDe.dura(pulso), estiloBarra(), redoble.estado.activo && { golpes: redoble.estado.golpes, queda: redoble.queda(pulso) });
+    if (jugando() || (practica && (espejo || !practica.estado.paso))) pintaBarra(dt);
     for (const o of vuelo.enteras) if (o.t.pica) capa.brasa(...camara.aPantalla(o.m.position), reloj.t);
     if (practica) pintaPractica();
-    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 1 && !toques.hay) capa.ensenaCorte(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), reloj.t, tam.alto / 520);
+    if (fase === 'gracia' && !gracia.tieso && pulso > guion.gracia.desde + 1 && !toques.hay) ensenaGracia(...camara.aPantalla(aux.set(postura.P.x, postura.P.y, 0.5)), tam.alto / 520);
     capa.pintaLetreros(dt);
     if (jugando() && combo >= 20) capa.pintaSudor(...camara.aPantalla(espina.at(0.1, 0.6, 0.3, aux)), reloj.t);
   }
@@ -4035,10 +5350,11 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
 
   const practicar = async () => { ponNivel(niveles[0].id); await preparaMusica(); ensena(); };
-  FT.creaOpciones(raiz, { almacen, sonido, estilos: () => FT.ESTILOS_BARRA.map(e => ({ ...e, abierto: barras().includes(e), pide: (niveles.find(n => n.id === e.supera) || {}).nombre })) });
+  const guia = FT.creaGuia(raiz, practicar);
+  FT.creaOpciones(raiz, { almacen, sonido, campo: CAMPO, estilos: () => ESTILOS.map(e => ({ ...e, abierto: barras().includes(e), pide: (niveles.find(n => n.id === e.supera) || {}).nombre })) });
   pantallas.engancha({
     jugar: async () => { if (almacen.datos.visto) return eligeNivel(); await preparaMusica(); ensena(); },
-    practicar,
+    como: async () => (espejo ? guia.abre() : practicar()),   // en espejo, las páginas; la práctica se abre desde ellas
     repetir: practicar,
     otra: async () => { await preparaMusica(); empieza(); },
     cambiar: eligeNivel,
@@ -4058,7 +5374,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   return {
     arranca() { postura.ponModo('portada'); antes = performance.now(); requestAnimationFrame(imagen); },
     get enPartida() { return activo(); },
-    get estado() { return { fase, pulso, partida, practica, carril, postura, vuelo, cuchillo, gracia }; },   // para las pruebas en local
+    get estado() { return { fase, pulso, partida, practica, carril, postura, vuelo, cuchillo, gracia, camara }; },   // para las pruebas en local
   };
 };
 
@@ -4076,12 +5392,15 @@ FT.creaTodo = raiz => {
   const taller = FT.creaTaller(raiz.querySelector('#ft-lienzo')), { sc } = taller;
   const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa') });
   FT.creaMesa(taller);
-  const deco = FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO);
-  const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj), ingredientes = FT.creaIngredientes(taller);
+  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo y los dibujos nuevos, a prueba: solo la alfa y el modo desarrollo (tareas 1047 y 1051)
+  const obrador = espejo ? FT.creaObrador(taller) : null;
+  const deco = obrador ? FT.creaDecoradoNuevo(taller, obrador) : FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO, obrador ? FT.creaCastanuelaNueva(obrador) : undefined);
+  const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj, obrador && FT.creaPompas(taller)), ingredientes = FT.creaIngredientes(taller, obrador);
   const trocea = medidas => FT.creaTrozos({ sc, camara, ingredientes }, medidas);
   const objetos = FT.creaObjetos(), almacen = FT.almacen, marca = raiz.querySelector('#ft-marca');
   const ranking = FT.creaRanking(CUENTA, almacen), logos = FT.creaLogos(objetos);
   return FT.creaJuego({
+    espejo,
     ranking, resenas: FT.creaResenas(raiz, { ranking, logos, almacen }),
     rendicion: FT.creaRendicion(taller, { espina, cuchillo }),
     R, L: LARGO, reloj, camara, espina, cuchillo, particulas, raiz,
@@ -4089,10 +5408,10 @@ FT.creaTodo = raiz => {
     pez: FT.creaMovimientoPez({ pez: malla, espina, esquiva: FT.creaEsquiva(malla, cuchillo), L: LARGO }),
     vuelo: FT.creaVuelo(sc, ingredientes),
     decorado: FT.creaCorteDecorado(deco, trocea({ veces: 5, espera: 4.5, empuje: 1.5 }), reloj),
-    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller)),
+    gracia: FT.creaGracia(taller, malla, trocea({ veces: 12, espera: Infinity, empuje: 1.3, tope: 70, ensena: 0.95 }), FT.creaGuarnicion(taller), espejo),
     platos: FT.creaCapaPlatos(camara.hc, camara.tam, taller.R.domElement),
-    recortes: FT.creaRecortes(FT.creaFiguras(), camara.tam),
-    capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth),
+    recortes: obrador ? FT.creaRecortes(FT.creaBailaoras(), camara.tam, FT.creaBailaores()) : FT.creaRecortes(FT.creaFiguras(), camara.tam),
+    capa: FT.creaCapa(camara.hc, camara.tam, R, () => marca.offsetLeft + marca.offsetWidth, espejo),
     sonido: FT.creaSonido(n => NUCLEO.ruta(`./audio/${n}.mp3`), R.pulso),
     pantallas: FT.creaPantallas(raiz, objetos, logos), almacen,
   });

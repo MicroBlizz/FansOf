@@ -10,7 +10,7 @@ function ppDiarioNiveles() {
   const lista = [];
   for (let m = 0; m < PP_MUNDOS_POR_REGION && m < PP_MUNDOS.length; m++) {
     const ini = ppInicioMundo(m);
-    for (let g = ini; g < ini + PP_MUNDOS[m].niveles; g++) if (!ppEsNim(g)) lista.push(g);
+    for (let g = ini; g < ini + PP_MUNDOS[m].niveles; g++) if (!ppEsNim(g, 1)) lista.push(g);
   }
   return lista;
 }

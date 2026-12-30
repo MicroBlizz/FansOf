@@ -1,0 +1,55 @@
+// Fans of Squish · aplicación · VICTORIA: lo que se gana al caber todos, la fiesta y a dónde se va después.
+'use strict';
+(() => {
+  function ganaRonda(E) {
+    const { r, vidas } = E.reto, premio = SQ.premioRonda(r, vidas, AJUSTES.reglas);
+    E.reto.ganado += premio.pago;
+    if (premio.vida) E.reto.vidas++;
+    E.guarda.record = Math.max(E.guarda.record, r);
+    E.reto.sig = SQ.ronda(r, E.puzle, SQ.puertos.azar);
+    return { pago: premio.pago, vida: premio.vida };
+  }
+  function ganaPuzle(E) {
+    const { guarda, n, hechas, ayuda } = E, premio = SQ.premioPuzle(guarda, { n, hechas, ayuda, limpio: !E.lios && !ayuda }, AJUSTES.reglas);
+    guarda.racha = premio.racha; guarda.estrellas[n] = premio.mejor;
+    if (premio.corona) guarda.corona[n] = 1;
+    return premio;
+  }
+  SQ.gana = () => {
+    const { E } = SQ, { voz, musica, pantalla, azar } = SQ.puertos;
+    E.hechas = SQ.estrellas(E.puzle, SQ.puestos());
+    const premio = E.reto ? ganaRonda(E) : ganaPuzle(E);
+    E.guarda.monedas += premio.pago;
+    SQ.salva();
+    E.fin = { pago: premio.pago, t: 0, sale: 0 };
+    SQ.muestra('fiesta');
+    for (const a of E.A) { a.contento = a.mal ? 0 : 99; a.sueno = 0; }
+    musica.llena(1);
+    pantalla.fiesta(E, premio);
+    E.papel = SQ.papelitos(E.hechas === 3 ? 70 : 30, azar);
+    E.A.forEach((a, i) => setTimeout(() => voz.habla(a.k, a.mal ? 'no' : 'bien'), 160 * i));
+  };
+  // las estrellas salen una a una
+  SQ.sigueFiesta = dt => {
+    const { E } = SQ, { fin, hechas } = E;
+    if (E.escena !== 'fiesta' || !fin) return;
+    fin.t += dt;
+    const toca = Math.min(hechas, Math.floor((fin.t - 0.1) / 0.32));
+    while (fin.sale < toca) { SQ.puertos.pantalla.saleEstrella(fin.sale); SQ.puertos.voz.campana(fin.sale); fin.sale++; }
+    if (fin.t > 0.1 + hechas * 0.32) SQ.puertos.pantalla.saleEstrella(-1);
+  };
+  SQ.dobla = () => {
+    const { fin, guarda } = SQ.E;
+    if (!fin || fin.doble) return false;
+    fin.doble = true; guarda.monedas += fin.pago;
+    SQ.salva();
+    return true;
+  };
+  // de la fiesta se pasa por la foto si están todos contentos, y luego al túnel
+  SQ.sigue = () => {
+    const { reto, hechas, n } = SQ.E;
+    if (!reto && hechas === 3) SQ.puertos.pantalla.foto(); else SQ.alTunel(reto ? 'ronda' : n + 1);
+  };
+  const COLORES = ['#ff5a4d', '#ffb41f', '#3ecf5a', '#2fb7d8', '#ff7fb0', '#fff3a8'];
+  SQ.papelitos = (cuantos, azar) => Array.from({ length: cuantos }, (_, i) => ({ x: azar() * SQ.W, y: -azar() * 5, v: 2.2 + azar() * 2, f: azar() * 9, c: COLORES[i % 6], a: 0.09 + azar() * 0.08 }));
+})();

@@ -21,7 +21,7 @@ const PORTADA_PRINCIPAL_REGLA = (() => {
     const reciente = id => fechas[id.slice(2)] || '';
     const juegos = PRINCIPALES.filter(id => !resumen.juegos[id]?.alfa).sort((a, b) => reciente(b).localeCompare(reciente(a)));
     const notas = juegos.flatMap(id => (resumen.juegos[id]?.ultima?.real || []).filter(es => !RELLENO.test(es))
-      .map(es => ({ juego: id.slice(2), texto: frase(ingles?.[id]?.[es] || es) })));
+      .map(es => ({ juego: id.slice(2), texto: frase(ingles?.[id]?.[es] || ingles?.['*']?.[es] || es) })));
     return notas.slice(0, cuantas);
   }
   return { abre, frase, novedades };

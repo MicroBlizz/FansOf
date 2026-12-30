@@ -14,7 +14,7 @@ const NOVEDADES_RESUMEN = (() => {
     return { entradas, faltan };
   }
   // De resumen-en.json ({ id: { frase: inglés } }) y los ids de las tarjetas: los diccionarios de las últimas notas (para IDIOMA.add), en el orden de los ids.
-  const inglesDe = (en, ids) => ids.filter(id => en && en[id]).map(id => en[id]);
+  const inglesDe = (en, ids) => ['*', ...ids].filter(id => en && en[id]).map(id => en[id]);
   // ¿falta por bajar lo anterior a la última nota?
   const faltaHistorial = e => !!e && !e.completo && e.notas > e.entries.length;
   // historialDe(id): Promise que baja (una sola vez por fuente, sin caché) el js/novedades.js del juego, saca su NEWS y, si la página no está en español,

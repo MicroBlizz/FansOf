@@ -1,8 +1,8 @@
 {
- "build": 2168,
- "hash": "f11cb50",
- "fecha": "2026-12-30T14:07:15Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2169,
+ "hash": "7c6f7d1",
+ "fecha": "2026-12-30T14:23:08Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ei0evk",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -38,6 +38,7 @@
   "snakes": "0.2.13",
   "soccer": "0.1.13",
   "spy": "0.3.13",
+  "squish": "0.1.0",
   "survivors": "0.1.99",
   "swipe": "0.2.12",
   "tacticas": "0.1.83",

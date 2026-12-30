@@ -1,0 +1,79 @@
+// Fans of Squish · PRINCIPAL: la composición. Trae los modelos y los dibujos, une las piezas y enseña el inicio. Es el único archivo que las
+// conoce todas. Prototipo solo para la alfa (tarea 1030): fuera de ella y del modo desarrollo enseña un aviso.
+'use strict';
+// lo guardado se lee nada más cargar, antes de cualquier espera: core lee SAVE para subirlo a la cuenta (core/js/sistema/ligero.js)
+SQ.puertos.almacen = SQ.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (progreso, nuevo) => {
+  window.SAVE = progreso;
+  if (nuevo) CUENTA.cambio();
+});
+SQ.E.guarda = SQ.puertos.almacen.lee();
+
+(() => {
+  const imagen = nombre => new Promise((bien, mal) => {
+    const i = new Image();
+    i.onload = () => bien(i); i.onerror = () => mal(new Error('no carga ' + nombre));
+    i.src = NUCLEO.ruta('./img/' + nombre);
+  });
+  const cede = ms => new Promise(r => setTimeout(r, ms));
+  const nombres = Object.keys(SQ.ANIMALES);
+
+  async function trae(escena, pantalla) {
+    const modelos = [...new Set([...nombres.map(k => SQ.ANIMALES[k].modelo || k), ...SQ.TRASTOS])];
+    let listos = 0;
+    const [fondo, caras] = await Promise.all([imagen('suelo.webp'), imagen('caras.webp'), document.fonts.load('700 20px Fredoka'), ...modelos.map(async k => { await escena.modelos.carga(k); pantalla.carga(8 + ++listos / modelos.length * 52); })]);
+    for (const k of nombres) { await cede(0); SQ.E.todos.push(new SQ.Animal(k, { escena, caras })); pantalla.carga(60 + SQ.E.todos.length / nombres.length * 40); }
+    return fondo;
+  }
+  // el retrato de cada animal y el de la zanahoria, para los bocadillos
+  function retrata(escena) {
+    const R = {}, z = escena.trasto('zana');
+    for (const a of SQ.E.todos) {
+      const w = a.w + 0.5, h = a.h + 0.75;
+      a.x = 3; a.y = 5; a.b.pon(3, 5, 0); a.mira = [0, 0]; a.pintaCara();
+      a.b.huesos({ dt: 0.4, tau: 0, alza: 0, mira: [0, 0], mimo: 0, lado: 0, vx: 0, vy: 0, cx: 3, cy: 5, fase: 0 });
+      R[a.k] = escena.retrato([a.b.g], [3 - w / 2, 5 - h / 2 - 0.17, w, h], 220);
+      a.b.ve(false);
+    }
+    z.position.set(3, 0, 5); z.rotation.y = -0.3;
+    R.zana = escena.retrato([z], [2.45, 4.38, 1.1, 1.2], 220);
+    z.visible = false;
+    return R;
+  }
+  // las otras posturas llegan con el juego ya abierto; si no cargan, se juega con las de siempre
+  async function traePosturas(escena) {
+    for (const a of SQ.E.todos) for (const m of SQ.ANIMALES[a.k].gestos || []) {
+      try { await escena.modelos.carga(m); } catch (e) { console.warn('Squish: no llega una postura; sale la de siempre', e); continue; }
+      await cede(60);
+      if (!a.cuerpos[m]) a.prepara(m).ve(false);
+    }
+  }
+  const AVISOS = { sin_gzip: () => tr('Tu navegador es antiguo. Prueba con otro.'), sin_3d: () => tr('Tu navegador no puede enseñar gráficos 3D. Prueba con otro.') };
+
+  async function monta(pantalla) {
+    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
+    const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica(i => NUCLEO.ruta(`./audio/pista${i}.mp3`));
+    const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now() });
+    pantalla.foto = SQ.creaFoto(escena, voz);
+    const fondo = await trae(escena, pantalla), lienzo = SQ.creaLienzo({ escena, fondo, retratos: retrata(escena) });
+    SQ.ponDedo($('caja'), $('aire'), suena);
+    SQ.ponBotones({ voz, musica, pantalla, suena, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
+    document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
+    window.enPartida = () => E.escena !== 'inicio';   // core pregunta con este nombre si se está jugando
+    $('carga').remove();
+    SQ.alInicio();
+    lienzo.arranca();
+    const posturas = traePosturas(escena);
+    if (NUCLEO.desarrollo) SQ.dev = { posturas, avanza(dt, veces = 1) { for (let i = 0; i < veces; i++) SQ.mueve(dt); lienzo.pinta(dt); } };   // solo en local: para las pruebas
+  }
+  (async () => {
+    const pantalla = SQ.creaPantalla();
+    pantalla.carga(4);
+    NUCLEO.listo();   // la splash de core espera a esto para irse: desde aquí se ve la carga del juego
+    if (!NUCLEO.alfa && !NUCLEO.desarrollo) { pantalla.carga(0, tr('Este prototipo está en obras. Vuelve pronto.')); return; }
+    try { await monta(pantalla); } catch (e) {
+      console.error(e);
+      pantalla.carga(0, (AVISOS[e.message] || (() => tr('No se ha podido abrir. Recarga la página.')))());
+    }
+  })();
+})();

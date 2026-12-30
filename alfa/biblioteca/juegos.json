@@ -456,6 +456,17 @@
    "favorito": false
   },
   {
+   "id": "squish",
+   "nombre": "FANS OF SQUISH",
+   "capturas": [
+    "squish-1.jpg",
+    "squish-2.jpg"
+   ],
+   "cartel": false,
+   "estado": "alfa",
+   "favorito": false
+  },
+  {
    "id": "tapas",
    "nombre": "FANS OF TAPAS",
    "capturas": [

@@ -262,10 +262,10 @@ const CUENTA = (() => {
     window.addEventListener('pagehide', alOcultar);
     window.addEventListener('pageshow', e => { if (e && e.persisted) alVolver(); });   // al abrir también salta pageshow: solo cuenta la que vuelve de la caché de páginas
   }
-  // llamada a una función de la base de datos con la sesión de aquí; cuerpo puede ser una función que se evalúa justo después de tener la sesión
-  const rpc = async (nombre, cuerpo, esperado) => {
+  // llamada a una función de la base de datos con la sesión de aquí; cuerpo puede ser una función que se evalúa justo después de tener la sesión; tope, los ms de RED_TOPE si no bastan los 15 s (un envío grande)
+  const rpc = async (nombre, cuerpo, esperado, tope) => {
     const t = await token();
-    try { return await pedir('/rest/v1/rpc/' + nombre, { method: 'POST', body: JSON.stringify(typeof cuerpo === 'function' ? cuerpo() : cuerpo) }, t); }
+    try { return await pedir('/rest/v1/rpc/' + nombre, Object.assign({ method: 'POST', body: JSON.stringify(typeof cuerpo === 'function' ? cuerpo() : cuerpo) }, tope === undefined ? {} : { tope }), t); }
     catch (e) { if (typeof ERRORES !== 'undefined' && !(esperado && esperado(e))) ERRORES.servidor(nombre, e); throw e; }   // se apuntan (core/js/sistema/errores.js), menos los que esperado(e) dice que son un «no» de las reglas
   };
   // llamada a una Edge Function (servidor/funciones/<nombre>) con la sesión de aquí; devuelve lo que conteste (JSON). Hoy solo son pagos

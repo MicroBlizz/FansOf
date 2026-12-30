@@ -1,7 +1,9 @@
 // Fans Of · /gestion: los DATOS de un reporte de prueba (el botón «!») hechos HTML: dónde estaba, cómo iba, el aparato y el recorrido.
 // Lo que llega lo escribe la cuenta de quien reporta y el servidor lo guarda sin mirar, así que aquí no se fía de nada: todo texto pasa por esc,
-// de las muestras solo valen los números y la captura solo si es un jpeg en base64. Puro: sin red ni página; lo usa reportes-prueba.js.
-// GESTION_REPORTE_DATOS.html(datos, esc) → HTML · .capturaValida(texto) → el data:image/jpeg tal cual, o null
+// de las muestras solo valen los números, la captura solo si es un jpeg en base64 y el audio solo si es webm, mp4 u ogg en base64.
+// También dice qué contar del audio de un reporte y qué tarea del tablero sale de él (tarea 1053). Puro: sin red ni página; lo usa reportes-prueba.js.
+// GESTION_REPORTE_DATOS.html(datos, esc) → HTML · .capturaValida(texto) y .audioValido(texto) → el data: tal cual, o null
+// .audio(reporte) → {dice, borrado} o null · .tarea(reporte, nombreDelJuego) → {titulo, descripcion}
 'use strict';
 const GESTION_REPORTE_DATOS = (() => {
   const ANCHO = 220, ALTO = 120;
@@ -12,6 +14,45 @@ const GESTION_REPORTE_DATOS = (() => {
   const cifra = v => (Number.isFinite(v) ? v : null);
 
   const capturaValida = c => (typeof c === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(c) ? c : null);
+
+  const AUDIO_MAX = 450000;
+  function audioValido(a) {
+    if (typeof a !== 'string' || a.length > AUDIO_MAX) return null;
+    const partes = /^data:audio\/(?:webm|mp4|ogg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(a);
+    return partes && partes[1].length % 4 === 0 ? a : null;
+  }
+
+  // --- el audio y su transcripción. Con un servidor antiguo no llegan las claves: null, y el reporte se ve como siempre
+  const NOTA_DE_VOZ = '(nota de voz)';   // lo que manda el botón «!» como texto cuando solo hay audio
+  const enUnaLinea = v => String(v || '').replace(/\s+/g, ' ').trim();
+  const recorta = (t, max) => (t.length > max ? t.slice(0, max - 1) + '…' : t);
+  function queDice(r) {
+    if (r.transcripcion_fallo) return 'No se ha podido transcribir: ' + r.transcripcion_fallo;
+    if (r.transcrito) return String(r.transcripcion || '').trim() || 'No se entiende nada en el audio';
+    return r.con_audio ? 'Transcribiendo: sale sola cuando Yoshi la termina' : null;
+  }
+  function audio(r) {
+    const dice = queDice(r);
+    return dice === null ? null : { dice, borrado: !r.con_audio && !!r.transcrito };
+  }
+
+  // «Pasar al tablero»: el título (120 como mucho en la base) y la descripción (4000) salen de lo escrito y de lo dicho, nunca de quién habla
+  function tituloDeVoz(r, dicho) {
+    if (dicho) return dicho;
+    return r.transcrito && !r.transcripcion_fallo ? 'nota de voz que no se entiende' : 'nota de voz sin transcribir';
+  }
+  function cuerpoDeTarea(escrito, dicho, esVoz) {
+    if (!dicho) return escrito;
+    const rotulado = 'Transcripción del audio: ' + dicho;
+    return esVoz ? rotulado : 'Texto escrito: ' + escrito + '\n' + rotulado;
+  }
+  function tarea(r, nombreDelJuego) {
+    const escrito = enUnaLinea(r.texto), dicho = enUnaLinea(r.transcripcion), esVoz = escrito === NOTA_DE_VOZ;
+    return {
+      titulo: nombreDelJuego + ': ' + recorta(esVoz ? tituloDeVoz(r, dicho) : escrito, 90),
+      descripcion: recorta('Reporte de prueba #' + r.id + ' (' + r.version + ', ' + r.plataforma + '): ' + cuerpoDeTarea(escrito, dicho, esVoz), 4000),
+    };
+  }
 
   const muestras = traza => (Array.isArray(traza) ? traza.filter(esObjeto).map(p => ({ x: cifra(p.x), z: cifra(p.z), fps: cifra(p.fps) || 0 })) : []);
   const marco = dentro => `<svg viewBox="0 0 ${ANCHO} ${ALTO}" width="${ANCHO}" height="${ALTO}" style="background:#1a1426;border-radius:6px" aria-label="recorrido">${dentro}</svg>`;
@@ -56,6 +97,6 @@ const GESTION_REPORTE_DATOS = (() => {
   }
   const aparato = (a, num, txt) => `${num(a.ancho)}×${num(a.alto)} dpr ${num(a.dpr)} · ${num(a.nucleos)} núcleos${a.gpu ? ' · ' + txt(a.gpu) : ''} · ${txt(texto(a.ua || '').slice(0, 90))}`;
 
-  return Object.freeze({ html, capturaValida });
+  return Object.freeze({ html, capturaValida, audioValido, audio, tarea });
 })();
 if (typeof module !== 'undefined') module.exports = GESTION_REPORTE_DATOS;

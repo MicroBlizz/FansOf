@@ -2,7 +2,7 @@
 //
 // Quién lo ve: solo las cuentas con el rol «admin» o «alfa» (tabla roles), en todos los juegos y en cualquier copia (release, alfa o desarrollo).
 // El servidor lo vuelve a comprobar al recibir el reporte (servidor/353-reportes-prueba-tambien-alfa.sql).
-// Qué manda: la nota del probador, una captura pequeña, los últimos 60 s de recorrido (una muestra por segundo) y lo que el juego
+// Qué manda: la nota del probador (escrita y, si quiere, de voz: nota-voz.js, tarea 1053), una captura pequeña, los últimos 60 s de recorrido (una muestra por segundo) y lo que el juego
 // quiera contar (dónde está, qué pasa…), más el aparato (pantalla, núcleos, gráfica). Va con su cuenta; no es telemetría, pero
 // igualmente solo sale si tiene encendido «Datos de partida anónimos» (DATOS.activo()).
 // Servidor: enviar_reporte_prueba (servidor/98-reportes-prueba.sql). Se lee y se comenta en /gestion → <juego> → Reportes de prueba.
@@ -17,7 +17,7 @@ const REPORTE = (() => {
   const MUESTRAS = 60;
 
   let juego = {};            // lo que aporta el juego: { datos, captura }
-  let boton = null, ventana = null;
+  let boton = null, ventana = null, nota = null, enviando = false;
   const trazaJuego = [], trazaFps = [];
 
   // --- cuándo y dónde
@@ -86,6 +86,7 @@ const REPORTE = (() => {
       <h3>${esc(tr_('Reportar una situación'))}</h3>
       ${imagen ? `<img src="${imagen}" alt="">` : ''}
       <textarea id="rp-texto" maxlength="1000" placeholder="${esc(tr_('Qué pasa aquí: qué esperabas y qué ves'))}"></textarea>
+      <div id="rp-voz"></div>
       <small>${esc(tr_('Se manda con tu nota: dónde estás, cómo va el juego, los últimos 60 s de recorrido y la captura.'))}</small>
       ${bloqueo ? `<div class="rp-aviso">${esc(bloqueo)}</div>` : ''}
       <div class="rp-fila">
@@ -96,28 +97,60 @@ const REPORTE = (() => {
     for (const ev of ['keydown', 'keyup', 'keypress']) ventana.addEventListener(ev, e => e.stopPropagation());   // lo que se teclea no llega al juego
     ventana.querySelector('#rp-no').onclick = cierra;
     ventana.querySelector('#rp-si').onclick = () => envia(ventana.querySelector('#rp-texto').value, imagen);
+    if (!bloqueo) montaVoz();
     // en pantallas táctiles no se enfoca solo: el teclado taparía media ventana antes de ver la captura
     if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => { const t = ventana && ventana.querySelector('#rp-texto'); if (t) t.focus(); }, 50);
   }
-  function cierra() { if (ventana) { ventana.remove(); ventana = null; } }
-  function cuerpo(texto, imagen) {
+  function montaVoz() {
+    if (typeof NOTA_VOZ === 'undefined' || !NOTA_VOZ.puede()) return;
+    nota = NOTA_VOZ.monta(ventana.querySelector('#rp-voz'), ponEnviar);
+  }
+  // «Enviar», parado mientras se envía o se graba
+  function ponEnviar() {
+    const b = ventana && ventana.querySelector('#rp-si');
+    if (!b) return;
+    b.disabled = enviando || !!aviso() || !!(nota && nota.ocupado());
+    b.textContent = enviando ? '…' : tr_('Enviar');
+  }
+  function cierra() {
+    if (nota) { nota.cierra(); nota = null; }
+    enviando = false;
+    if (ventana) { ventana.remove(); ventana = null; }
+  }
+  function cuerpo(texto, imagen, audio) {
     let datos = {};
     try { datos = (juego.datos && juego.datos()) || {}; } catch (e) { datos = { error: String(e && e.message) }; }
     datos.traza = (trazaJuego.length ? trazaJuego : trazaFps).slice(-MUESTRAS);
     datos.aparato = aparato();
     if (typeof CAJA !== 'undefined') datos.sucesos = CAJA.sucesos();
-    return { juego: idJuego(), version: String(NUCLEO.version || '').slice(0, 32), alfa: !!NUCLEO.alfa, plataforma: plataforma(),
-      nombre: null, texto: String(texto || '').trim() || '(sin nota)', datos, captura: imagen };
+    const r = { juego: idJuego(), version: String(NUCLEO.version || '').slice(0, 32), alfa: !!NUCLEO.alfa, plataforma: plataforma(),
+      nombre: null, texto: textoNota(texto, audio), datos, captura: imagen };
+    if (audio) r.audio = audio;
+    return r;
   }
+  const textoNota = (texto, audio) => (typeof NOTA_VOZ_REGLAS !== 'undefined' ? NOTA_VOZ_REGLAS.texto(texto, !!audio) : String(texto || '').trim() || '(sin nota)');
   async function envia(texto, imagen) {
-    const b = ventana.querySelector('#rp-si'); b.disabled = true; b.textContent = '…';
+    const mia = ventana;
+    const datos = cuerpo(texto, imagen, nota && nota.datos());
+    marcaEnviando(true);
     let r;
-    try { r = await CUENTA.rpc('enviar_reporte_prueba', { p_datos: cuerpo(texto, imagen) }); } catch (e) { r = { ok: false, motivo: String(e && e.message) }; }
-    if (r && r.ok) { cierra(); avisoBreve(tr_('Reporte enviado. ¡Gracias!')); return; }
-    b.disabled = false; b.textContent = tr_('Enviar');
-    let m = ventana.querySelector('.rp-aviso');
-    if (!m) { m = document.createElement('div'); m.className = 'rp-aviso'; b.parentNode.before(m); }
-    m.textContent = tr_('No se ha podido enviar') + (r && r.motivo ? ' (' + r.motivo + ')' : '');
+    try { r = await CUENTA.rpc('enviar_reporte_prueba', { p_datos: datos }, undefined, RED_TOPE.MS_LARGO); } catch (e) { r = { ok: false, motivo: String(e && e.message) }; }
+    const sigue = ventana === mia;   // se puede haber cancelado mientras se enviaba
+    if (r && r.ok) { if (sigue) cierra(); avisoBreve(tr_('Reporte enviado. ¡Gracias!')); return; }
+    if (!sigue) return;
+    marcaEnviando(false);
+    ponError(r && r.motivo);
+  }
+  function marcaEnviando(si) {
+    enviando = si;
+    if (nota) nota.congela(si);   // esto ya rehace «Enviar»
+    ponEnviar();
+  }
+  function ponError(motivo) {
+    let m = ventana.querySelector('#rp-fallo');
+    if (!m) { m = document.createElement('div'); m.id = 'rp-fallo'; m.className = 'rp-aviso'; ventana.querySelector('#rp-si').parentNode.before(m); }
+    const claro = motivo && typeof NOTA_VOZ_REGLAS !== 'undefined' ? NOTA_VOZ_REGLAS.errorEnvio(motivo) : '';
+    m.textContent = claro ? tr_(claro) : tr_('No se ha podido enviar') + (motivo ? ' (' + motivo + ')' : '');
   }
   function avisoBreve(texto) {
     const d = document.createElement('div'); d.className = 'rp-breve'; d.textContent = texto;
@@ -134,7 +167,7 @@ const REPORTE = (() => {
 #rp-caja img{width:100%;max-height:34vh;object-fit:contain;background:#20102c;border-radius:8px;border:2px solid #20102c}#rp-caja .rp-fila{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #rp-caja button{border:3px solid #20102c;border-radius:10px;padding:6px 14px;font:800 15px "Baloo 2",sans-serif;background:#cdb9ea;color:#20102c;box-shadow:0 3px 0 #20102c;cursor:pointer}
 #rp-caja button.rp-ok{background:#7ee04a}#rp-caja small{color:#5b5668}#rp-caja .rp-aviso{color:#b8202c}
-@media (orientation:landscape) and (max-height:520px){#rp-fondo{padding:8px}#rp-caja{width:min(760px,100%);max-height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;padding:10px 12px;gap:8px}#rp-caja h3{grid-column:1/-1;font-size:17px}#rp-caja img{grid-column:1;grid-row:2/span 4;max-height:calc(100dvh - 90px);align-self:start}#rp-caja>:not(h3):not(img){grid-column:2}#rp-caja textarea{min-height:70px}}
+@media (orientation:landscape) and (max-height:520px){#rp-fondo{padding:8px}#rp-caja{width:min(760px,100%);max-height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;padding:10px 12px;gap:8px}#rp-caja h3{grid-column:1/-1;font-size:17px}#rp-caja img{grid-column:1;grid-row:2/span 5;max-height:calc(100dvh - 90px);align-self:start}#rp-caja>:not(h3):not(img){grid-column:2}#rp-caja textarea{min-height:70px}}
 .rp-breve{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99992;background:#7ee04a;color:#20102c;border:3px solid #20102c;border-radius:12px;padding:8px 16px;font:800 18px "Baloo 2",sans-serif;box-shadow:0 3px 0 #20102c}`;
     document.head.appendChild(s);
   }

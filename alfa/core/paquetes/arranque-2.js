@@ -433,6 +433,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/actualizar-dev.js', // su diagnóstico en el panel DEV: versión de la app y qué respondió Google (tarea 777)
     'js/sistema/caja-negra.js',     // la lista de los últimos sucesos (pantallas, toques, habilidades, errores) para los reportes
     'js/sistema/captura-pantalla.js', // la foto de lo que ve el jugador (la página entera, con core/js/vendor/modern-screenshot.js pedida al usarse) para el reporte de prueba
+    'js/sistema/nota-voz-reglas.js', 'js/sistema/nota-voz.js',   // la nota de voz del reporte de prueba (tarea 1053); antes de reporte-prueba.js
     'js/sistema/reporte-prueba.js', // botón «!» solo para cuentas admin (todos los juegos): reportar una situación con nota, datos del juego y captura (REPORTE.activar)
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
     'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)
@@ -496,6 +497,7 @@ if (typeof module !== 'undefined') module.exports = PUERTA_CARGA;
     'js/sistema/actualizar-dev.js', // su diagnóstico en el panel DEV: versión de la app y qué respondió Google (tarea 777)
     'js/sistema/caja-negra.js',     // la lista de los últimos sucesos (pantallas, toques, habilidades, errores) para los reportes
     'js/sistema/captura-pantalla.js', // la foto de lo que ve el jugador (la página entera, con core/js/vendor/modern-screenshot.js pedida al usarse) para el reporte de prueba
+    'js/sistema/nota-voz-reglas.js', 'js/sistema/nota-voz.js',   // la nota de voz del reporte de prueba (tarea 1053); antes de reporte-prueba.js
     'js/sistema/reporte-prueba.js', // botón «!» solo para cuentas admin (todos los juegos): reportar una situación con nota, datos del juego y captura (REPORTE.activar)
     'js/sistema/telemetria.js',    // el progreso anónimo de una partida, en lotes (lo configura cada juego; respeta DATOS.activo())
     'js/sistema/tramos.js',        // cómo acaba cada intento de un tramo y los «raros», por una cola propia de TELEMETRIA (ADR 289)

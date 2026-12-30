@@ -1,4 +1,4 @@
-// Fans Of · paquete core/paquetes/comun-6.js (construir, ADR 276): 28 archivos; la tabla de líneas va en core/paquetes/comun-6.js.lineas.json
+// Fans Of · paquete core/paquetes/comun-6.js (construir, ADR 276): 30 archivos; la tabla de líneas va en core/paquetes/comun-6.js.lineas.json
 // Fans Of · AHORRO DE BATERÍA (ADR 218): el interruptor común para que los juegos vayan fluidos en móviles modestos y gasten menos.
 // Core guarda si está encendido en este aparato (vale para todos los juegos, como «Datos de partida anónimos»; viene apagado) y avisa
 // al cambiarlo con fire('ahorro', encendido). Cada juego decide qué baja: engancha hook('ahorro', fn) o pregunta AHORRO.activo() al pintar,
@@ -1154,11 +1154,260 @@ const CAPTURA_PANTALLA = (() => {
 })();
 
 ;
+// Fans Of · LA NOTA DE VOZ del reporte de prueba, las reglas puras: formato, tope de tamaño, contador y mensajes (tarea 1053).
+// El servidor exige lo mismo (servidor/359-reportes-prueba-audio.sql): `data:audio/(webm|mp4|ogg);base64,…` de 450.000 letras como mucho.
+'use strict';
+const NOTA_VOZ_REGLAS = (() => {
+  const MAX_LARGO = 450000, MAX_SEGUNDOS = 60, BITS = 32000, TROZO_MS = 500;
+  const FORMATOS = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  const VALIDOS = ['audio/webm', 'audio/mp4', 'audio/ogg'];
+
+  const formato = soporta => FORMATOS.find(f => soporta(f)) || '';
+  // sin parámetros de códec: 'audio/webm;codecs=opus' → 'audio/webm'; '' si el servidor no lo admite
+  function tipoLimpio(mime) {
+    const t = String(mime || '').split(';')[0].trim().toLowerCase();
+    return VALIDOS.includes(t) ? t : '';
+  }
+  const prefijo = tipo => 'data:' + tipo + ';base64,';
+  // cuántos bytes de audio caben para que la dirección data: entera no pase del tope
+  const maxBytes = tipo => Math.floor((MAX_LARGO - prefijo(tipo).length) / 4) * 3;
+  const cabe = (llevamos, trozo, tipo) => llevamos + trozo <= maxBytes(tipo);
+  // ¿cabe otro trozo como el último? Si no, se para ya, para que la cola que suelta el grabador al parar entre también
+  const hayQueParar = (llevamos, trozo, tipo) => !cabe(llevamos, trozo, tipo);
+
+  const reloj = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const contador = segundos => reloj(Math.min(MAX_SEGUNDOS, Math.max(0, Math.floor(segundos)))) + ' / ' + reloj(MAX_SEGUNDOS);
+  const texto = (escrito, hayAudio) => String(escrito || '').trim() || (hayAudio ? '(nota de voz)' : '(sin nota)');
+
+  // los errores, en español (quien los pinta los pasa por tr())
+  const DE_MICRO = {
+    NotAllowedError: 'No tenemos permiso para el micrófono. Puedes escribirlo y enviarlo igual.',
+    SecurityError: 'No tenemos permiso para el micrófono. Puedes escribirlo y enviarlo igual.',
+    NotFoundError: 'No encontramos ningún micrófono. Puedes escribirlo y enviarlo igual.',
+    OverconstrainedError: 'No encontramos ningún micrófono. Puedes escribirlo y enviarlo igual.',
+    NotReadableError: 'El micrófono está ocupado. Puedes escribirlo y enviarlo igual.',
+    AbortError: 'El micrófono está ocupado. Puedes escribirlo y enviarlo igual.',
+    vacia: 'La grabación ha salido vacía. Puedes escribirlo y enviarlo igual.',
+  };
+  const errorMicro = nombre => DE_MICRO[nombre] || 'No se ha podido grabar. Puedes escribirlo y enviarlo igual.';
+  const DE_ENVIO = {
+    audio: 'El servidor no admite este audio. Bórralo y graba otro, o envía solo el texto.',
+    tope_audio: 'Hoy ya has mandado 10 audios. Borra el audio y envía tu nota escrita.',
+  };
+  const errorEnvio = motivo => DE_ENVIO[motivo] || '';
+
+  return { MAX_LARGO, MAX_SEGUNDOS, BITS, TROZO_MS, formato, tipoLimpio, prefijo, maxBytes, cabe, hayQueParar, contador, texto, errorMicro, errorEnvio };
+})();
+
+;
+// Fans Of · LA NOTA DE VOZ del reporte de prueba (tarea 1053): el grabador (micrófono, tope de 60 s y de tamaño, sonido del juego
+// callado mientras tanto) y su trozo de la ventana del botón «!» (reporte-prueba.js). Las reglas están en nota-voz-reglas.js.
+'use strict';
+const NOTA_VOZ = (() => {
+  const R = NOTA_VOZ_REGLAS;
+  const tr_ = s => (typeof tr === 'function' ? tr(s) : s);
+  const soporta = f => MediaRecorder.isTypeSupported(f);
+
+  function puede() {
+    return window.isSecureContext !== false && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
+      typeof MediaRecorder !== 'undefined' && !!R.formato(soporta);
+  }
+
+  // --- el sonido del juego: el altavoz de core (sonido.js) y los <audio>/<video> de la página que estén sonando
+  function altavoz(callado) {
+    if (typeof M === 'undefined' || typeof applyVolume !== 'function') return;   // sin sonido.js, M puede ser otra cosa del juego
+    M.callado = callado;
+    applyVolume();
+  }
+  function calla() {
+    altavoz(true);
+    const sonando = [...document.querySelectorAll('audio,video')].filter(e => !e.paused && !e.muted);
+    sonando.forEach(e => e.pause());
+    return () => {
+      altavoz(false);
+      sonando.forEach(e => Promise.resolve(e.play()).catch(err => console.warn('Nota de voz: no vuelve a sonar', err && err.message)));
+    };
+  }
+
+  async function aDataURL(blob, tipo) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let letras = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) letras += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return R.prefijo(tipo) + btoa(letras);
+  }
+
+  // Estados: 'nada' → 'pidiendo' (permiso) → 'grabando' → 'parando' → 'listo'. `avisa()` se llama con cada cambio y cada segundo.
+  function grabador(avisa) {
+    const e = { estado: 'nada', segundos: 0, error: '', datos: null, url: null };
+    let grabadora = null, micro = null, vuelve = null, reloj = null, cerrado = false, turno = 0;
+    let trozos = [], bytes = 0, lleno = false, tipo = '';
+
+    const pasa = (estado, error = '') => { e.estado = estado; e.error = error; avisa(); };
+    // suelta el micrófono y devuelve el sonido; se puede llamar las veces que haga falta
+    function suelta() {
+      clearInterval(reloj); reloj = null;
+      if (micro) { micro.getTracks().forEach(p => p.stop()); micro = null; }
+      if (vuelve) { vuelve(); vuelve = null; }
+    }
+    function desengancha() {
+      if (!grabadora) return;
+      const g = grabadora; grabadora = null;
+      g.ondataavailable = g.onstop = g.onerror = null;
+      if (g.state !== 'inactive') g.stop();
+    }
+    function falla(nombre, causa) {
+      if (causa) console.warn('Nota de voz: ' + nombre, causa.message || causa);
+      try { desengancha(); } catch (err) { console.warn('Nota de voz: no se deja parar', err && err.message); }
+      suelta();
+      pasa('nada', R.errorMicro(nombre));
+    }
+    function trozo(ev) {
+      const n = ev.data.size;
+      if (!n || lleno) return;
+      if (R.cabe(bytes, n, tipo)) { trozos.push(ev.data); bytes += n; } else lleno = true;
+      if (lleno || R.hayQueParar(bytes, n, tipo)) para();
+    }
+    async function fin() {
+      const mio = turno;
+      grabadora = null;
+      if (e.estado === 'grabando') e.estado = 'parando';   // se ha parado sola (p. ej., se desenchufa el micrófono)
+      suelta(); avisa();
+      try {
+        const blob = new Blob(trozos, { type: tipo });
+        if (!blob.size) { pasa('nada', R.errorMicro('vacia')); return; }
+        const datos = await aDataURL(blob, tipo);
+        if (cerrado || mio !== turno) return;
+        e.datos = datos; e.url = URL.createObjectURL(blob);
+        pasa('listo');
+      } catch (err) { if (!cerrado && mio === turno) falla('lectura', err); }
+    }
+    function arranca(stream) {
+      micro = stream;
+      const formato = R.formato(soporta);
+      grabadora = new MediaRecorder(stream, { mimeType: formato, audioBitsPerSecond: R.BITS });
+      tipo = R.tipoLimpio(grabadora.mimeType) || R.tipoLimpio(formato);
+      trozos = []; bytes = 0; lleno = false;
+      grabadora.ondataavailable = trozo;
+      grabadora.onstop = fin;
+      grabadora.onerror = ev => falla('grabadora', ev && ev.error);
+      vuelve = calla();
+      grabadora.start(R.TROZO_MS);
+      const inicio = Date.now();
+      e.segundos = 0;
+      reloj = setInterval(() => {
+        e.segundos = (Date.now() - inicio) / 1000;
+        if (e.segundos >= R.MAX_SEGUNDOS) para(); else avisa();
+      }, 250);
+      pasa('grabando');
+    }
+    async function graba() {
+      if (cerrado || e.estado !== 'nada') return;
+      const mio = ++turno;
+      pasa('pidiendo');
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) {
+        if (!cerrado && mio === turno) falla(err && err.name, err);
+        return;
+      }
+      if (cerrado || mio !== turno) { stream.getTracks().forEach(p => p.stop()); return; }   // el permiso llega tarde: se suelta al momento
+      try { arranca(stream); } catch (err) { falla(err && err.name, err); }
+    }
+    function para() {
+      if (e.estado !== 'grabando') return;
+      clearInterval(reloj); reloj = null;
+      pasa('parando');
+      try { if (grabadora.state !== 'inactive') grabadora.stop(); } catch (err) { falla('parar', err); }
+    }
+    function olvida() {
+      if (e.url) URL.revokeObjectURL(e.url);
+      e.url = null; e.datos = null; e.segundos = 0; trozos = [];
+    }
+    function borra() { if (e.estado === 'listo') { olvida(); pasa('nada'); } }
+    function cierra() {
+      cerrado = true; turno++;
+      try { desengancha(); } catch (err) { console.warn('Nota de voz: no se deja parar', err && err.message); }
+      suelta(); olvida();
+    }
+    return { e, graba, para, borra, cierra };
+  }
+
+  // --- su trozo de la ventana
+  const MICRO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="#ffcb3d" stroke="#20102c" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 22h8" fill="none" stroke="#20102c" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  function marcado() {
+    return `<div class="nv-fila">
+      <button type="button" id="nv-grabar">${MICRO}<span>${tr_('Grabar un audio')}</span></button>
+      <span class="nv-punto" id="nv-punto" hidden></span><span id="nv-cuenta" hidden></span>
+      <button type="button" id="nv-parar" hidden>${tr_('Parar')}</button>
+      <button type="button" id="nv-oir" hidden></button>
+      <button type="button" id="nv-borrar" hidden>${tr_('Borrar')}</button>
+      </div>
+      <small>${tr_('Transcribimos tu voz y luego borramos el audio: a los 7 días, 30 como mucho.')}</small>
+      <div class="rp-aviso" id="nv-error" role="alert" hidden></div>`;
+  }
+  function estilo() {
+    if (document.getElementById('nv-estilo')) return;
+    const s = document.createElement('style'); s.id = 'nv-estilo';
+    s.textContent = `.nv{display:grid;gap:4px}.nv [hidden]{display:none!important}.nv-fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#rp-caja #nv-grabar{display:inline-flex;gap:6px;align-items:center}#rp-caja button:disabled{opacity:.55;cursor:default}
+.nv-punto{width:12px;height:12px;border-radius:50%;background:#e8323f;border:2px solid #20102c;animation:nv-late 1s infinite alternate}
+@keyframes nv-late{to{opacity:.3}}`;
+    document.head.appendChild(s);
+  }
+  // monta el trozo dentro de `hueco` y devuelve lo que necesita la ventana; `cambia()` avisa para rehacer el botón «Enviar»
+  function monta(hueco, cambia) {
+    estilo();
+    hueco.className = 'nv';
+    hueco.innerHTML = marcado();
+    const $ = id => hueco.querySelector('#nv-' + id);
+    let oyendo = null, congelado = false;
+    const calla = () => { if (oyendo) { oyendo.pause(); oyendo = null; } };
+    const g = grabador(pinta);
+    function pinta() {
+      const { estado, segundos, error } = g.e, grabando = estado === 'grabando';
+      if (estado !== 'listo') calla();
+      $('grabar').hidden = estado !== 'nada' && estado !== 'pidiendo';
+      $('grabar').disabled = congelado || estado === 'pidiendo';
+      $('punto').hidden = !grabando;
+      $('cuenta').hidden = estado === 'nada' || estado === 'pidiendo';
+      $('cuenta').textContent = R.contador(segundos);
+      $('parar').hidden = !grabando;
+      $('oir').hidden = $('borrar').hidden = estado !== 'listo';
+      $('oir').textContent = oyendo ? tr_('Pausa') : tr_('Escuchar');
+      $('oir').disabled = $('borrar').disabled = congelado;
+      $('error').hidden = !error;
+      $('error').textContent = error ? tr_(error) : '';
+      cambia();
+    }
+    function oir() {
+      if (oyendo) { calla(); pinta(); return; }
+      const a = new Audio(g.e.url);
+      a.onended = () => { oyendo = null; pinta(); };
+      oyendo = a;
+      Promise.resolve(a.play()).catch(err => { console.warn('Nota de voz: no se puede escuchar', err && err.message); oyendo = null; pinta(); });
+      pinta();
+    }
+    $('grabar').onclick = g.graba;
+    $('parar').onclick = g.para;
+    $('oir').onclick = oir;
+    $('borrar').onclick = g.borra;
+    pinta();
+    return {
+      ocupado: () => ['pidiendo', 'grabando', 'parando'].includes(g.e.estado),   // también mientras se pide el permiso: si no, se enviaría sin la voz
+      datos: () => g.e.datos,
+      congela: si => { congelado = si; if (si) calla(); pinta(); },   // mientras se envía no se toca
+      cierra: () => { calla(); g.cierra(); },
+    };
+  }
+
+  return { puede, grabador, monta };
+})();
+
+;
 // Fans Of · REPORTE DE PRUEBA: un botón «!» para mandarnos una situación mientras se juega, en CUALQUIER juego.
 //
 // Quién lo ve: solo las cuentas con el rol «admin» o «alfa» (tabla roles), en todos los juegos y en cualquier copia (release, alfa o desarrollo).
 // El servidor lo vuelve a comprobar al recibir el reporte (servidor/353-reportes-prueba-tambien-alfa.sql).
-// Qué manda: la nota del probador, una captura pequeña, los últimos 60 s de recorrido (una muestra por segundo) y lo que el juego
+// Qué manda: la nota del probador (escrita y, si quiere, de voz: nota-voz.js, tarea 1053), una captura pequeña, los últimos 60 s de recorrido (una muestra por segundo) y lo que el juego
 // quiera contar (dónde está, qué pasa…), más el aparato (pantalla, núcleos, gráfica). Va con su cuenta; no es telemetría, pero
 // igualmente solo sale si tiene encendido «Datos de partida anónimos» (DATOS.activo()).
 // Servidor: enviar_reporte_prueba (servidor/98-reportes-prueba.sql). Se lee y se comenta en /gestion → <juego> → Reportes de prueba.
@@ -1173,7 +1422,7 @@ const REPORTE = (() => {
   const MUESTRAS = 60;
 
   let juego = {};            // lo que aporta el juego: { datos, captura }
-  let boton = null, ventana = null;
+  let boton = null, ventana = null, nota = null, enviando = false;
   const trazaJuego = [], trazaFps = [];
 
   // --- cuándo y dónde
@@ -1242,6 +1491,7 @@ const REPORTE = (() => {
       <h3>${esc(tr_('Reportar una situación'))}</h3>
       ${imagen ? `<img src="${imagen}" alt="">` : ''}
       <textarea id="rp-texto" maxlength="1000" placeholder="${esc(tr_('Qué pasa aquí: qué esperabas y qué ves'))}"></textarea>
+      <div id="rp-voz"></div>
       <small>${esc(tr_('Se manda con tu nota: dónde estás, cómo va el juego, los últimos 60 s de recorrido y la captura.'))}</small>
       ${bloqueo ? `<div class="rp-aviso">${esc(bloqueo)}</div>` : ''}
       <div class="rp-fila">
@@ -1252,28 +1502,60 @@ const REPORTE = (() => {
     for (const ev of ['keydown', 'keyup', 'keypress']) ventana.addEventListener(ev, e => e.stopPropagation());   // lo que se teclea no llega al juego
     ventana.querySelector('#rp-no').onclick = cierra;
     ventana.querySelector('#rp-si').onclick = () => envia(ventana.querySelector('#rp-texto').value, imagen);
+    if (!bloqueo) montaVoz();
     // en pantallas táctiles no se enfoca solo: el teclado taparía media ventana antes de ver la captura
     if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => { const t = ventana && ventana.querySelector('#rp-texto'); if (t) t.focus(); }, 50);
   }
-  function cierra() { if (ventana) { ventana.remove(); ventana = null; } }
-  function cuerpo(texto, imagen) {
+  function montaVoz() {
+    if (typeof NOTA_VOZ === 'undefined' || !NOTA_VOZ.puede()) return;
+    nota = NOTA_VOZ.monta(ventana.querySelector('#rp-voz'), ponEnviar);
+  }
+  // «Enviar», parado mientras se envía o se graba
+  function ponEnviar() {
+    const b = ventana && ventana.querySelector('#rp-si');
+    if (!b) return;
+    b.disabled = enviando || !!aviso() || !!(nota && nota.ocupado());
+    b.textContent = enviando ? '…' : tr_('Enviar');
+  }
+  function cierra() {
+    if (nota) { nota.cierra(); nota = null; }
+    enviando = false;
+    if (ventana) { ventana.remove(); ventana = null; }
+  }
+  function cuerpo(texto, imagen, audio) {
     let datos = {};
     try { datos = (juego.datos && juego.datos()) || {}; } catch (e) { datos = { error: String(e && e.message) }; }
     datos.traza = (trazaJuego.length ? trazaJuego : trazaFps).slice(-MUESTRAS);
     datos.aparato = aparato();
     if (typeof CAJA !== 'undefined') datos.sucesos = CAJA.sucesos();
-    return { juego: idJuego(), version: String(NUCLEO.version || '').slice(0, 32), alfa: !!NUCLEO.alfa, plataforma: plataforma(),
-      nombre: null, texto: String(texto || '').trim() || '(sin nota)', datos, captura: imagen };
+    const r = { juego: idJuego(), version: String(NUCLEO.version || '').slice(0, 32), alfa: !!NUCLEO.alfa, plataforma: plataforma(),
+      nombre: null, texto: textoNota(texto, audio), datos, captura: imagen };
+    if (audio) r.audio = audio;
+    return r;
   }
+  const textoNota = (texto, audio) => (typeof NOTA_VOZ_REGLAS !== 'undefined' ? NOTA_VOZ_REGLAS.texto(texto, !!audio) : String(texto || '').trim() || '(sin nota)');
   async function envia(texto, imagen) {
-    const b = ventana.querySelector('#rp-si'); b.disabled = true; b.textContent = '…';
+    const mia = ventana;
+    const datos = cuerpo(texto, imagen, nota && nota.datos());
+    marcaEnviando(true);
     let r;
-    try { r = await CUENTA.rpc('enviar_reporte_prueba', { p_datos: cuerpo(texto, imagen) }); } catch (e) { r = { ok: false, motivo: String(e && e.message) }; }
-    if (r && r.ok) { cierra(); avisoBreve(tr_('Reporte enviado. ¡Gracias!')); return; }
-    b.disabled = false; b.textContent = tr_('Enviar');
-    let m = ventana.querySelector('.rp-aviso');
-    if (!m) { m = document.createElement('div'); m.className = 'rp-aviso'; b.parentNode.before(m); }
-    m.textContent = tr_('No se ha podido enviar') + (r && r.motivo ? ' (' + r.motivo + ')' : '');
+    try { r = await CUENTA.rpc('enviar_reporte_prueba', { p_datos: datos }, undefined, RED_TOPE.MS_LARGO); } catch (e) { r = { ok: false, motivo: String(e && e.message) }; }
+    const sigue = ventana === mia;   // se puede haber cancelado mientras se enviaba
+    if (r && r.ok) { if (sigue) cierra(); avisoBreve(tr_('Reporte enviado. ¡Gracias!')); return; }
+    if (!sigue) return;
+    marcaEnviando(false);
+    ponError(r && r.motivo);
+  }
+  function marcaEnviando(si) {
+    enviando = si;
+    if (nota) nota.congela(si);   // esto ya rehace «Enviar»
+    ponEnviar();
+  }
+  function ponError(motivo) {
+    let m = ventana.querySelector('#rp-fallo');
+    if (!m) { m = document.createElement('div'); m.id = 'rp-fallo'; m.className = 'rp-aviso'; ventana.querySelector('#rp-si').parentNode.before(m); }
+    const claro = motivo && typeof NOTA_VOZ_REGLAS !== 'undefined' ? NOTA_VOZ_REGLAS.errorEnvio(motivo) : '';
+    m.textContent = claro ? tr_(claro) : tr_('No se ha podido enviar') + (motivo ? ' (' + motivo + ')' : '');
   }
   function avisoBreve(texto) {
     const d = document.createElement('div'); d.className = 'rp-breve'; d.textContent = texto;
@@ -1290,7 +1572,7 @@ const REPORTE = (() => {
 #rp-caja img{width:100%;max-height:34vh;object-fit:contain;background:#20102c;border-radius:8px;border:2px solid #20102c}#rp-caja .rp-fila{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #rp-caja button{border:3px solid #20102c;border-radius:10px;padding:6px 14px;font:800 15px "Baloo 2",sans-serif;background:#cdb9ea;color:#20102c;box-shadow:0 3px 0 #20102c;cursor:pointer}
 #rp-caja button.rp-ok{background:#7ee04a}#rp-caja small{color:#5b5668}#rp-caja .rp-aviso{color:#b8202c}
-@media (orientation:landscape) and (max-height:520px){#rp-fondo{padding:8px}#rp-caja{width:min(760px,100%);max-height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;padding:10px 12px;gap:8px}#rp-caja h3{grid-column:1/-1;font-size:17px}#rp-caja img{grid-column:1;grid-row:2/span 4;max-height:calc(100dvh - 90px);align-self:start}#rp-caja>:not(h3):not(img){grid-column:2}#rp-caja textarea{min-height:70px}}
+@media (orientation:landscape) and (max-height:520px){#rp-fondo{padding:8px}#rp-caja{width:min(760px,100%);max-height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;padding:10px 12px;gap:8px}#rp-caja h3{grid-column:1/-1;font-size:17px}#rp-caja img{grid-column:1;grid-row:2/span 5;max-height:calc(100dvh - 90px);align-self:start}#rp-caja>:not(h3):not(img){grid-column:2}#rp-caja textarea{min-height:70px}}
 .rp-breve{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99992;background:#7ee04a;color:#20102c;border:3px solid #20102c;border-radius:12px;padding:8px 16px;font:800 18px "Baloo 2",sans-serif;box-shadow:0 3px 0 #20102c}`;
     document.head.appendChild(s);
   }

@@ -1,13 +1,14 @@
 // Fans Of · /gestion: REPORTES DE PRUEBA, una pestaña dentro de cada juego y otra en Jugadores con los de todos los juegos (tarea 551, ADR 291),
 // con fichas para quedarse con los de un juego. La captura sale sola al lado del texto cuando el reporte se ve en pantalla, los datos técnicos van
-// plegados y «Pasar al tablero» crea su tarea en Ideas y lo apunta en la conversación del reporte.
+// plegados y «Pasar al tablero» crea su tarea en Ideas y lo apunta en la conversación del reporte. Si trae nota de voz (tarea 1053), debajo del
+// texto van el botón para escucharla y su transcripción.
 //
 // Lo que mandan los probadores con el botón «!» (core/js/sistema/reporte-prueba.js): su nota, dónde estaban y cómo iba el juego,
 // los últimos 60 s de recorrido y una captura. Cada reporte tiene una conversación corta: quien lo arregla cuenta qué hizo y quien
 // prueba, lo que ve. El flujo: pendiente → Visto (quien arregla cree que está) → Hecho (quien prueba lo confirma) o Reabrir con un
 // comentario (vuelve a pendiente). Hecho y Descartado se borran solos 3 días después (servidor/100), con su conversación y captura.
 // Datos (servidor/98, 99 y 100): gestion_reportes_prueba, gestion_reporte_prueba_captura, gestion_reporte_prueba_estado,
-// gestion_reporte_prueba_comentar. Los datos técnicos y la captura, que vienen de fuera, los limpia reportes-prueba-datos.js. Usa lo de gestion/index.html: rpc(), leerToken(), esc(), fecha(), textoError() y $().
+// gestion_reporte_prueba_comentar y (servidor/359) gestion_reporte_prueba_audio. Los datos técnicos, la captura y el audio, que vienen de fuera, los limpia reportes-prueba-datos.js. Usa lo de gestion/index.html: rpc(), leerToken(), esc(), fecha(), textoError() y $().
 'use strict';
 (() => {
   let juegoActual = null, todos = false, filtro = '';
@@ -23,6 +24,14 @@
   const faltaSql = e => /does not exist|PGRST202|404/.test(String(e.message));
 
   // --- cómo se pinta un reporte
+  // el audio y su transcripción, en su bloque debajo de lo que escribió; el audio solo se pide al pulsar
+  function audioHtml(r) {
+    const a = GESTION_REPORTE_DATOS.audio(r); if (!a) return '';
+    return `<div class="rp-audio">${r.con_audio ? `<button type="button" data-audio="${r.id}">Escuchar el audio</button>` : ''}
+      <div class="meta"><b>Transcripción del audio</b></div>
+      <div class="rp-transcripcion">${esc(a.dice)}</div>
+      ${a.borrado ? '<div class="meta">El audio ya se ha borrado (7 días)</div>' : ''}</div>`;
+  }
   function conversacionHtml(r) {
     const mensajes = (r.comentarios || []).map(c => `<div class="meta"><b>${esc(c.autor)}</b> · ${fecha(c.creado)}<br>${esc(c.texto)}</div>`).join('');
     return `<div class="rp-conversacion">${mensajes}
@@ -38,6 +47,7 @@
     return `<article class="cuenta ${r.estado === 'pendiente' ? '' : 'apagado'}" data-id="${r.id}">
       <div class="cab">${cabecera}</div>
       <div class="rp-cuerpo">${r.con_captura ? `<button type="button" class="rp-captura" data-ver="${r.id}" aria-label="Ampliar la captura">captura</button>` : ''}<b class="rp-texto">${esc(r.texto)}</b></div>
+      ${audioHtml(r)}
       ${GESTION_REPORTE_DATOS.html(r.datos, esc)}
       ${conversacionHtml(r)}
       <div class="cab">${botones}</div>
@@ -92,14 +102,31 @@
       boton.replaceChildren(img);
     } finally { boton.disabled = false; }
   }
+  // Pide el audio y pone el reproductor en el sitio del botón, sonando
+  function avisoAudio(nodo, texto) {
+    const aviso = document.createElement('div'); aviso.className = 'meta'; aviso.setAttribute('role', 'status'); aviso.textContent = texto;
+    nodo.replaceWith(aviso);
+  }
+  async function escuchar(boton) {
+    boton.disabled = true;
+    let r = null;
+    try { r = await rpc('gestion_reporte_prueba_audio', { p_token: leerToken(), p_id: Number(boton.dataset.audio) }); }
+    finally { if (!r) boton.disabled = false; }   // si falla la red, se puede volver a pulsar
+    const src = GESTION_REPORTE_DATOS.audioValido(r.audio);
+    if (!src) { avisoAudio(boton, r.audio ? 'El audio no es válido' : 'El audio ya se ha borrado'); return; }
+    const reproductor = document.createElement('audio'); reproductor.controls = true; reproductor.src = src;
+    reproductor.onerror = () => avisoAudio(reproductor, 'Este navegador no puede reproducir el audio');
+    boton.replaceWith(reproductor);
+    // si el navegador no deja que empiece solo, se queda el reproductor con su botón
+    reproductor.play().catch(e => console.warn('Reportes: el audio no ha empezado solo (' + e.message + ')'));
+  }
   // «Pasar al tablero»: la tarea nace en Ideas con el texto del reporte, y el reporte lo dice en su conversación
   async function aTablero(boton) {
     const r = reportes.find(x => x.id === Number(boton.dataset.tablero)); if (!r) return;
     boton.disabled = true;
-    const texto = String(r.texto || '').replace(/\s+/g, ' ').trim();
-    const titulo = GESTION_NAV.nombreDe(r.juego) + ': ' + (texto.length > 90 ? texto.slice(0, 89) + '…' : texto);
+    const { titulo, descripcion } = GESTION_REPORTE_DATOS.tarea(r, GESTION_NAV.nombreDe(r.juego));
     let g = null;
-    try { g = await rpc('gestion_tarea_guardar', { p_token: leerToken(), p_tarea: { titulo, juego: r.juego, descripcion: 'Reporte de prueba #' + r.id + ' (' + r.version + ', ' + r.plataforma + '): ' + texto } }); }
+    try { g = await rpc('gestion_tarea_guardar', { p_token: leerToken(), p_tarea: { titulo, juego: r.juego, descripcion } }); }
     finally { if (!g || !g.ok) boton.disabled = false; }
     if (!g.ok) throw new Error('el tablero no la ha guardado (' + (g.motivo || '?') + ')');
     // la tarea ya existe: si la nota no se guarda, se dice su número para no crearla dos veces
@@ -123,6 +150,7 @@
     const b = ev.target.closest('button'); if (!b) return;
     try {
       if (b.dataset.ver) await verCaptura(b);
+      else if (b.dataset.audio) await escuchar(b);
       else if (b.dataset.tablero) await aTablero(b);
       else if (b.dataset.estado) await cambiaEstado(b);
       else if (b.dataset.comentar) await comenta(b, false);

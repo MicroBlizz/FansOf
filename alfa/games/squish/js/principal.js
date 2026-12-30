@@ -1,5 +1,5 @@
 // Fans of Squish · PRINCIPAL: la composición. Trae los modelos y los dibujos, une las piezas y enseña el inicio. Es el único archivo que las
-// conoce todas. Prototipo solo para la alfa (tarea 1030): fuera de ella y del modo desarrollo enseña un aviso.
+// conoce todas. Prototipo sin tarjeta en la librería de la web (data-alfa) ni en buscadores (noindex): fuera de la alfa entra quien tiene el enlace.
 'use strict';
 // lo guardado se lee nada más cargar, antes de cualquier espera: core lee SAVE para subirlo a la cuenta (core/js/sistema/ligero.js)
 SQ.puertos.almacen = SQ.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (progreso, nuevo) => {
@@ -72,7 +72,6 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     const pantalla = SQ.creaPantalla();
     pantalla.carga(4);
     NUCLEO.listo();   // la splash de core espera a esto para irse: desde aquí se ve la carga del juego
-    if (!NUCLEO.alfa && !NUCLEO.desarrollo) { pantalla.carga(0, tr('Este prototipo está en obras. Vuelve pronto.')); return; }
     try { await monta(pantalla); } catch (e) {
       console.error(e);
       pantalla.carga(0, (AVISOS[e.message] || (() => tr('No se ha podido abrir. Recarga la página.')))());

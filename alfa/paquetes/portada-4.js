@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 28 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
+// Fans Of · paquete paquetes/portada-4.js (construir, ADR 276): 29 archivos; la tabla de líneas va en paquetes/portada-4.js.lineas.json
 // Fans Of · LA PORTADA · qué marcas lleva cada tarjeta tras los cambios de /gestion → Juegos (ADR 203). Regla pura: sin pantalla, almacenamiento ni red.
 // La usa biblioteca/portada-juegos.js. Cada tarjeta se describe con lo que dice el repo en su <section> de index.html:
 //   { id, tipo: 'Prototipo'|'Archivo', favorito, archivo: texto de data-archivo, alfa: lleva data-alfa }.
@@ -571,6 +571,30 @@ const TRANSICION_CABECERA = (() => {
 if (typeof module !== 'undefined') module.exports = TRANSICION_CABECERA;
 
 ;
+// Fans Of · portada · COMPARTIR en la ficha de un juego (tarea 1062): con la web instalada no hay barra del navegador de la que copiar el enlace.
+// Abre el menú de compartir del móvil; donde no lo hay, copia el enlace. El enlace es siempre el de la web de verdad, también desde la alfa.
+// Un juego que solo existe en la alfa (data-alfa) no lo lleva: quien recibiera el enlace no podría abrirlo.
+'use strict';
+const COMPARTIR_FICHA = (() => {
+  const WEB = 'https://fansof.games/';
+  const ICONO = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 20L28 9M12 20l16 11" stroke="#20102c" stroke-width="8" stroke-linecap="round"/><path d="M12 20L28 9M12 20l16 11" stroke="#fff6ea" stroke-width="3" stroke-linecap="round"/><g fill="#ffb347" stroke="#20102c" stroke-width="3"><circle cx="11" cy="20" r="6"/><circle cx="29" cy="9" r="6"/><circle cx="29" cy="31" r="6"/></g></svg>';
+  const enlace = id => WEB + '#juego-' + String(id).replace(/^g-/, '');
+  const sale = ({ alfa, soloAlfa }) => !!alfa && !soloAlfa;   // de momento solo en la alfa, hasta que Daniel lo pruebe
+
+  // comparte(datos, { menu, copiar }) → 'menu' | 'cancelado' | 'copiado' | 'sin-copiar'. menu: navigator.share o nada; copiar: texto → promesa
+  async function comparte(datos, { menu, copiar }) {
+    if (menu) {
+      try { await menu(datos); return 'menu'; } catch (e) {
+        if (e && e.name === 'AbortError') return 'cancelado';   // la persona ha cerrado el menú
+        console.warn('[compartir-ficha] el menú del móvil no ha salido, se copia el enlace', e);
+      }
+    }
+    try { await copiar(datos.url); return 'copiado'; } catch (e) { console.warn('[compartir-ficha] no se ha podido copiar el enlace', e); return 'sin-copiar'; }
+  }
+  return Object.freeze({ ICONO, enlace, sale, comparte });
+})();
+
+;
 // Fans Of · LA TIENDA de la librería (index.html de la raíz), con el aire de Steam pero con nuestro estilo:
 //   · cada <section class="game"> de index.html se convierte en una tarjeta con su captura, su tipo, sus etiquetas y su versión;
 //   · DESTACADO, arriba: los juegos nuevos del boletín (novedades/lista.js), uno tras otro;
@@ -729,6 +753,10 @@ function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta qu
   const guia = document.getElementById('fi-guia');   // CÓMO SE JUEGA: solo en los juegos con página de texto (la tarjeta lleva a.guia hacia juegos/<id>/, lo comprueba tests/web/paginas-juegos.test.mjs)
   guia.hidden = !d.guia;
   if (d.guia) guia.href = d.guia;
+  const compartir = document.getElementById('fi-compartir'), conCompartir = COMPARTIR_FICHA.sale({ alfa: NUCLEO.alfa, soloAlfa: s.hasAttribute('data-alfa') });
+  compartir.hidden = !conCompartir;
+  document.getElementById('fi-par').classList.toggle('con-compartir', conCompartir);
+  if (conCompartir) compartir.innerHTML = `${COMPARTIR_FICHA.ICONO}<span>${esc(t('COMPARTIR'))}</span>`;
   document.getElementById('fi-ver').textContent = (e && e.ver) || '—';
   document.getElementById('fi-tipo').textContent = d.tipo || '—';
   document.getElementById('fi-texto').textContent = d.texto;
@@ -764,6 +792,14 @@ function segunHash() {
   if (m && document.getElementById('g-' + m[1])) abrirFicha('g-' + m[1], true); else cerrarFicha(true);
 }
 window.addEventListener('popstate', segunHash);
+document.getElementById('fi-compartir').onclick = async () => {
+  if (!ficha.id) return;
+  const nombre = document.getElementById('fi-nombre').textContent;
+  const fin = await COMPARTIR_FICHA.comparte({ title: nombre, text: nombre, url: COMPARTIR_FICHA.enlace(ficha.id) },
+    { menu: navigator.share && (d => navigator.share(d)), copiar: texto => navigator.clipboard.writeText(texto) });
+  if (fin === 'copiado') avisar(t('Enlace copiado'), true);
+  if (fin === 'sin-copiar') avisar(t('No se ha podido copiar. El enlace es {url}', { url: COMPARTIR_FICHA.enlace(ficha.id) }));
+};
 document.getElementById('fi-volver').onclick = () => cerrarFicha();
 // capturas a pantalla completa: ✕ para cerrar (o tocar fuera), flechas o deslizar para pasar, y la cuenta «1 / 2»
 const zoom = document.getElementById('fi-zoom');

@@ -101,6 +101,9 @@ IDIOMA.add({
   // guardar y recomendar (sin emojis)
   "Guardar": "Save",
   "GUARDAR": "SAVE",
+  "COMPARTIR": "SHARE",
+  "Enlace copiado": "Link copied",
+  "No se ha podido copiar. El enlace es {url}": "Could not copy. The link is {url}",
   "GUARDADO": "SAVED",
   "Quitar de guardados": "Remove from saved",
   "Ya tienes muchos guardados. Quita alguno.": "You have a lot of saved games already. Remove a few.",

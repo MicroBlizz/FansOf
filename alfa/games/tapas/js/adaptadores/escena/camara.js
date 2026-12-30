@@ -2,17 +2,18 @@
 // paso de un punto del dedo a la mesa y al revés, el temblor de cada tajo y el acercamiento a la cara. Si el móvil va justo, baja la
 // resolución y, si aún no basta, quita las sombras.
 'use strict';
-FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa }) => {
+FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa, grande = false }) => {
   const { PI, lerp } = FT, aux = new THREE.Vector3(), ray = new THREE.Raycaster(), mesa = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.5);
   const PLATO = { y: 0.15, baja: 4.6, lejos: 10.4 };   // y al plato final
   const PORTADA = { x: -2.45, y: 0.15, lejos: 6.1 };   // adónde mira la cámara en la portada y desde qué altura
-  const hc = capa.getContext('2d'), t = { ancho: 0, alto: 0, girado: false };
+  const hc = capa.getContext('2d'), t = { ancho: 0, alto: 0, girado: false, escala: 1 };   // escala: lo que se agrandan los menús y la barra en una pantalla grande
   let nitidez = Math.min(devicePixelRatio || 1, 1.75), retrato = 0, tiembla = 0, cuadros = 0, lentos = 0;
 
   function mide() {
     const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
     t.girado = h > w * 1.05; t.ancho = t.girado ? h : w; t.alto = t.girado ? w : h;
     Object.assign(raiz.style, { width: t.ancho + 'px', height: t.alto + 'px', transform: t.girado ? `translateX(${w}px) rotate(90deg)` : 'none' });
+    if (grande) { t.escala = FT.escalaPantalla(t.ancho, t.alto); raiz.style.setProperty('--ft-escala', t.escala); }
     R.setPixelRatio(nitidez); R.setSize(t.ancho, t.alto, false);
     capa.width = t.ancho * d; capa.height = t.alto * d; hc.setTransform(d, 0, 0, d, 0, 0);
     cam.aspect = t.ancho / t.alto;

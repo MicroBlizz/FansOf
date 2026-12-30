@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 20 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-1.js (construir, ADR 276): 21 archivos; la tabla de líneas va en games/tapas/paquetes/juego-1.js.lineas.json
 // Fans Of Tapas · datos · TEXTOS: los apodos de la cuenta final (desde cuántos puntos) y lo que dice el boquerón cuando vacila.
 'use strict';
 FT.APODOS = FT.congela([
@@ -519,7 +519,8 @@ FT.resenaDe = (nombre, nota, vez = 0, usadas = new Set()) => {
 ;
 // Fans Of Tapas · dominio · ATRÁS: qué toca hacer al pulsar el botón atrás del móvil según lo que haya delante. Puro: se le dice qué se ve.
 'use strict';
-FT.queHaceAtras = ({ parado, guia, opciones, resenas, pausa, jugando, fase, fin, niveles }) => {
+FT.queHaceAtras = ({ entrada, parado, guia, opciones, resenas, pausa, jugando, fase, fin, niveles }) => {
+  if (entrada) return pausa || jugando ? 'titulo' : 'salir';   // la pantalla derecha del móvil de pie lo tapa todo
   if (parado) return 'nada';            // el cartel de «toca para seguir» pide un toque de verdad
   if (guia) return 'cerrarGuia';
   if (opciones) return 'cerrarOpciones';
@@ -591,3 +592,15 @@ FT.creaRedoble = (ventanas, entre) => {
     queda: pulso => (s.activo ? FT.cl((s.activo.hasta - pulso) / (s.activo.hasta - s.activo.desde), 0, 1) : 0),
   };
 };
+
+;
+// Fans Of Tapas · dominio · ENTRADA: qué pantalla derecha toca con el móvil de pie, y cuánto se agrandan los menús en una pantalla grande. Puro.
+'use strict';
+// null: no toca ninguna. tumbar: un toque y el móvil se tumba solo. girar: hay que girarlo a mano (iPhone, o el navegador se ha negado).
+// Las de pausa, igual pero a media partida.
+FT.queEntrada = ({ dePie, tactil, asi, enPartida, fija }) => {
+  if (!dePie || !tactil || asi) return null;
+  return (enPartida ? 'pausa-' : '') + (fija ? 'tumbar' : 'girar');
+};
+// 1 en el móvil; en tableta y ordenador, lo que quepa hasta un poco más del doble
+FT.escalaPantalla = (ancho, alto) => FT.cl(Math.min(ancho / 800, alto / 520), 1, 2.2);

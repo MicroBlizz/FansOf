@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 65 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 66 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
 // Fans Of Tapas · adaptador · TALLER: la base de la escena 3D: el pintor de three.js, la cámara, las luces y las ayudas para hacer texturas (cv), mallas (mesh) y
 // materiales (M). `rnd` es un azar con semilla fija, para que la mesa salga siempre igual.
 'use strict';
@@ -75,17 +75,18 @@ FT.creaTaller = lienzo => {
 // paso de un punto del dedo a la mesa y al revés, el temblor de cada tajo y el acercamiento a la cara. Si el móvil va justo, baja la
 // resolución y, si aún no basta, quita las sombras.
 'use strict';
-FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa }) => {
+FT.creaCamara = ({ R, sc, cam, sol }, { raiz, capa, grande = false }) => {
   const { PI, lerp } = FT, aux = new THREE.Vector3(), ray = new THREE.Raycaster(), mesa = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.5);
   const PLATO = { y: 0.15, baja: 4.6, lejos: 10.4 };   // y al plato final
   const PORTADA = { x: -2.45, y: 0.15, lejos: 6.1 };   // adónde mira la cámara en la portada y desde qué altura
-  const hc = capa.getContext('2d'), t = { ancho: 0, alto: 0, girado: false };
+  const hc = capa.getContext('2d'), t = { ancho: 0, alto: 0, girado: false, escala: 1 };   // escala: lo que se agrandan los menús y la barra en una pantalla grande
   let nitidez = Math.min(devicePixelRatio || 1, 1.75), retrato = 0, tiembla = 0, cuadros = 0, lentos = 0;
 
   function mide() {
     const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
     t.girado = h > w * 1.05; t.ancho = t.girado ? h : w; t.alto = t.girado ? w : h;
     Object.assign(raiz.style, { width: t.ancho + 'px', height: t.alto + 'px', transform: t.girado ? `translateX(${w}px) rotate(90deg)` : 'none' });
+    if (grande) { t.escala = FT.escalaPantalla(t.ancho, t.alto); raiz.style.setProperty('--ft-escala', t.escala); }
     R.setPixelRatio(nitidez); R.setSize(t.ancho, t.alto, false);
     capa.width = t.ancho * d; capa.height = t.alto * d; hc.setTransform(d, 0, 0, d, 0, 0);
     cam.aspect = t.ancho / t.alto;
@@ -529,20 +530,20 @@ FT.creaDecoradoNuevo = (taller, obrador) => {
     sc.add(o);
   }
   obrador.siembra(11);
-  coloca(D.cuenco(obrador), 2.3, [TUMBADO - 0.3, 0, 0], -4.65, 2.5);
-  coloca(obrador.aceitunas.rellena(true), 0.56, [0, 0.4, 0], -3.55, 1.6, 0.5);
-  coloca(obrador.aceitunas.negra(true, true), 0.6, [0, 0.3, 0], -4.4, 1.35, 2.4);
+  coloca(D.cuenco(obrador), 2.3, [TUMBADO - 0.3, 0, 0], -3.95, 2.5);
+  coloca(obrador.aceitunas.rellena(true), 0.56, [0, 0.4, 0], -3.0, 1.45, 0.5);
+  coloca(obrador.aceitunas.negra(true, true), 0.6, [0, 0.3, 0], -3.75, 1.3, 2.4);
   coloca(obrador.aceitunas.rellena(true), 0.56, [0, 0.4, 0], 4.75, 1.0, -0.6);
   FT.creaJamon(taller);
-  coloca(D.huevosRotos(obrador), 1.9, [TUMBADO - 0.35, 0, 0], -5.55, -1.45);
-  coloca(D.servilletero(obrador), 1.5, [0.75, 0.3, 0], -4.35, -2.45, 0.1);
-  coloca(D.tortilla(obrador), 2.8, [TUMBADO - 0.4, 0.35, 0], 5.3, -2.2);
+  coloca(D.huevosRotos(obrador), 1.9, [TUMBADO - 0.35, 0, 0], -4.95, -1.4);
+  coloca(D.servilletero(obrador), 1.5, [0.75, 0.3, 0], -3.55, -2.45, 0.1);
+  coloca(D.tortilla(obrador), 2.8, [TUMBADO - 0.4, 0.35, 0], 4.6, -2.1);
   const gilda = D.gilda(obrador);
-  coloca(gilda, 2.1, [0.35, 0, 0], -2.5, 2.62, 0.12);
-  coloca(gilda, 2.1, [0.35, 0, 0], -2.45, 2.12, 0.22);
+  coloca(gilda, 2.1, [0.35, 0, 0], -1.75, 2.62, 0.12);
+  coloca(gilda, 2.1, [0.35, 0, 0], -1.7, 2.12, 0.22);
   const castanuela = D.creaCastanuela(obrador);
-  coloca(castanuela(true), 1.05, [0.1, 0.35, 0], -5.6, 0.35, 0.5);
-  coloca(castanuela(true), 1.05, [0.1, -0.45, 0], -5.05, -0.35, -0.9);
+  coloca(castanuela(true), 1.05, [0.1, 0.35, 0], -5.05, 0.45, 0.5);
+  coloca(castanuela(true), 1.05, [0.1, -0.45, 0], -4.5, -0.25, -0.9);
   const deco = sc.children.slice(antes);
   deco.forEach(FT.separaDecorado);
   return deco;
@@ -4445,7 +4446,7 @@ FT.creaGuia = (raiz, practicar) => {
 // Fans Of Tapas · adaptador · PAUSA Y ATRÁS: el botón de pausa de la partida, su pizarra (seguir o salir al título) y el atrás del móvil,
 // que core pregunta con el gancho 'atras' (core/js/sistema/atras.js). Qué hacer lo decide FT.queHaceAtras; el juego pone las acciones.
 'use strict';
-FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
+FT.creaPausa = (raiz, { sonido, estado, alTitulo, entrada = () => false }) => {
   const $ = id => raiz.querySelector('#ft-' + id);
   let pausado = false;
   function pon(si) { pausado = si; $('pausa').hidden = !si; sonido.pausa(si); }
@@ -4467,12 +4468,12 @@ FT.creaPausa = (raiz, { sonido, estado, alTitulo }) => {
   };
   hook('atras', () => {
     const { fase, activo } = estado();
-    const que = FT.queHaceAtras({ parado: sonido.parado && !$('sigue').hidden, guia: !$('guia').hidden, opciones: !$('opciones').hidden, resenas: !$('resenas').hidden, pausa: pausado, jugando: activo, fase, fin: !$('fin').hidden, niveles: !$('niveles').hidden });
+    const que = FT.queHaceAtras({ entrada: entrada(), parado: sonido.parado && !$('sigue').hidden, guia: !$('guia').hidden, opciones: !$('opciones').hidden, resenas: !$('resenas').hidden, pausa: pausado, jugando: activo, fase, fin: !$('fin').hidden, niveles: !$('niveles').hidden });
     HAZ[que]();
     return que;
   });
   return {
-    pon,
+    pon, sal,
     get pausado() { return pausado; },
     boton(si) { $('pausar').hidden = !si; },
   };
@@ -4504,6 +4505,58 @@ FT.creaTumbar = (raiz, { alSalir }) => {
   // al soltar la casilla se espera un momento: el toque en «Abrir mi bar» tiene que llegar antes de que todo vuelva a su sitio
   raiz.addEventListener('focusout', e => { if (e.target.matches('input')) setTimeout(() => escribe(escribiendo()), 250); });
   raiz.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+};
+
+;
+// Fans Of Tapas · adaptador · PANTALLA DE ENTRADA (tarea 1061): con el móvil de pie, una pantalla derecha antes del juego. En Android un toque
+// lo tumba (HORIZONTAL de core) y una cortina lisa tapa el giro; en iPhone se pide girarlo, y «Jugar así» entra con el dibujo girado.
+// A media partida para la canción. Cuál toca lo decide FT.queEntrada.
+'use strict';
+FT.creaEntrada = (doc, { enPartida, para, alTitulo }) => {
+  const $ = id => doc.querySelector('#ft-entrada' + id), caja = $(''), cortina = doc.querySelector('#ft-cortina');
+  const TEXTOS = {
+    tumbar: () => [tr('Se juega en horizontal'), tr('Toca y el juego se tumba solo.'), tr('Jugar')],
+    girar: () => [tr('Gira el móvil'), tr('Si no cambia, quita el bloqueo de giro.'), tr('Jugar así')],
+    'pausa-tumbar': () => [tr('En pausa: gira el móvil'), tr('La canción te espera donde la dejaste.'), tr('Tumbar el juego')],
+    'pausa-girar': () => [tr('En pausa: gira el móvil'), tr('La canción te espera donde la dejaste.'), ''],
+  };
+  const ESPERA = 1500;   // lo que se le da al móvil para girar después de decir que sí
+  let asi = false, negado = false, cual = null, conPartida = false;
+
+  function pinta() {
+    const dePie = HORIZONTAL.deCanto(), jugando = conPartida = enPartida();
+    if (!dePie) asi = negado = false;   // si ha girado de verdad, la próxima vez se vuelve a pedir
+    cual = FT.queEntrada({ dePie, tactil: matchMedia('(pointer: coarse)').matches, asi, enPartida: jugando, fija: HORIZONTAL.puedeFijar() && !negado });
+    caja.hidden = !cual;
+    if (!cual) return;
+    if (jugando) para();
+    const [titulo, texto, boton] = TEXTOS[cual]();
+    $('-titulo').textContent = titulo; $('-texto').textContent = texto; $('-ir').textContent = boton;
+    $('-ir').hidden = !boton; $('-ir').classList.toggle('ft-verde', cual.endsWith('tumbar')); $('-salir').hidden = !jugando;
+  }
+  const tumbada = () => new Promise(sigue => {
+    const fin = () => { removeEventListener('resize', mira); clearTimeout(tope); sigue(!HORIZONTAL.deCanto()); };
+    const mira = () => { if (!HORIZONTAL.deCanto()) fin(); };
+    const tope = setTimeout(fin, ESPERA);
+    addEventListener('resize', mira); mira();
+  });
+  async function tumba() {
+    cortina.hidden = false; cortina.classList.remove('ft-abre');
+    await HORIZONTAL.fijar();
+    negado = !(await tumbada());   // si no ha girado, se pide a mano
+    pinta();
+    cortina.classList.add('ft-abre');
+    setTimeout(() => { cortina.hidden = true; }, 450);
+  }
+  $('-ir').onclick = () => { if (cual.endsWith('tumbar')) return tumba(); asi = true; pinta(); };
+  $('-salir').onclick = () => { alTitulo(); pinta(); };
+  addEventListener('resize', pinta);
+  pinta();
+  return {
+    get abierta() { return !caja.hidden; },
+    // en cada imagen: si la partida empieza o acaba debajo (la música tardaba en cargar, el atrás del móvil), se repinta
+    vigila() { if (cual && enPartida() !== conPartida) pinta(); },
+  };
 };
 
 ;
@@ -4697,17 +4750,18 @@ FT.creaTumbar = (raiz, { alSalir }) => {
 
   // dónde va: su centro, el medio largo (m) y hacia dónde queda la escena (salta). Arriba deja libre la cuenta
   FT.sitioEspejo = (barra, tam, finCuenta) => {
+    const k = tam.escala || 1;   // en una pantalla grande la barra también crece
     if (barra === 'izquierda' || barra === 'derecha') {
       const derecha = barra === 'derecha';
-      return { centro: [derecha ? tam.ancho - 36 : 36, tam.alto / 2], m: Math.min(260, tam.alto * 0.43), giro: -PI / 2, salta: derecha ? -1 : 1, vista: 3 };
+      return { k, centro: [derecha ? tam.ancho - 36 * k : 36 * k, tam.alto / 2], m: Math.min(260, (tam.alto * 0.43) / k), giro: -PI / 2, salta: derecha ? -1 : 1, vista: 3 };
     }
-    const arriba = barra === 'arriba', x0 = arriba ? finCuenta + 16 : 0, m = Math.min(360, tam.ancho * 0.38, (tam.ancho - x0 - 14) / 2);
-    return { centro: [arriba ? Math.max(tam.ancho / 2, x0 + m) : tam.ancho / 2, arriba ? 29 : tam.alto - 29], m, giro: 0, salta: arriba ? 1 : -1, vista: 4 };
+    const arriba = barra === 'arriba', x0 = arriba ? finCuenta + 16 : 0, m = Math.min(360 * k, tam.ancho * 0.38, (tam.ancho - x0 - 14) / 2);
+    return { k, centro: [arriba ? Math.max(tam.ancho / 2, x0 + m) : tam.ancho / 2, arriba ? 29 * k : tam.alto - 29 * k], m: m / k, giro: 0, salta: arriba ? 1 : -1, vista: 4 };
   };
   // calor: de 0 a 1, según el combo: la barra se va encendiendo
-  FT.pintaEspejo = (hc, estilo, { centro, m, giro, salta, vista }, { carril, pulso, estallido, redoble, calor = 0 }) => {
+  FT.pintaEspejo = (hc, estilo, { k: escala, centro, m, giro, salta, vista }, { carril, pulso, estallido, redoble, calor = 0 }) => {
     const est = ESTILOS[estilo] || ESTILOS.aceitunas, late = 1 - cl((((pulso % 1) + 1) % 1) * 2.2), k = estallido.k;
-    hc.save(); hc.translate(centro[0], centro[1]); hc.rotate(giro); hc.lineCap = 'round';
+    hc.save(); hc.translate(centro[0], centro[1]); hc.rotate(giro); hc.scale(escala, escala); hc.lineCap = 'round';
     if (calor > 0) { for (const [f, ancho] of [[0.35, 20], [0.8, 9]]) { hc.globalAlpha = calor * f * (0.65 + 0.35 * late); caja(hc, -m - 4, -27, 2 * m + 8, 54, 27, null, f < 0.5 ? '#ff8a12' : ORO, ancho); } hc.globalAlpha = 1; }
     est.fondo(hc, m);
     if (redoble) zapateado(hc, { m, salta, giro, ...redoble });
@@ -5049,7 +5103,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const jugando = () => fase === 'jugando', activo = () => ['jugando', 'practica', 'gracia'].includes(fase);
   const vibra = n => { if (almacen.datos.vibra && navigator.vibrate) navigator.vibrate(n); };
   const barra = () => almacen.datos.barra;
-  const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - (barra() === 'abajo' ? (espejo ? 104 : 72) : 30), { fondo, t, dura, conBorde: true, canal: 'juicio' });
+  const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - (barra() === 'abajo' ? (espejo ? 104 * tam.escala : 72) : 30), { fondo, t: t * tam.escala, dura, conBorde: true, canal: 'juicio' });
   const pintaPuntos = () => { const s = partida.estado; pantallas.pintaPuntos(s.puntos, s.combo, partida.multiplo, FT.ritmoDe(s, R)); sonido.animaPalmas(s.combo); };
 
   function vacila(conTexto) {
@@ -5323,7 +5377,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function alTitulo() {
     sonido.calla(); limpia(); partida = FT.creaPartida(R, carril, guion); fase = 'portada'; postura.ponModo('portada'); ponCuchillo(); pantallas.portada();
   }
-  const pausa = FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo });
+  const pausa = FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo, entrada: () => !!entrada && entrada.abierta });
+  const entrada = espejo ? FT.creaEntrada(document, { enPartida: () => activo() || pausa.pausado, para: () => pausa.pon(true), alTitulo: pausa.sal }) : null;   // con el móvil de pie (tarea 1061)
   FT.creaTumbar(raiz, { alSalir: () => { if (activo()) pausa.pon(true); } });
 
   // ---- cada imagen
@@ -5378,7 +5433,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function pintaPractica() {
     const k = tam.alto / 520, tapa = vuelo.enteras[0], bola = carril.bolas.find(carril.viva);
-    capa.pintaPractica(practica, barra() === 'arriba' ? 40 : 0);
+    capa.pintaPractica(practica, barra() === 'arriba' ? 40 * tam.escala : 0);
     if (practica.estado.fin) return;
     if (espejo && practica.estado.paso) { if (tapa && tapa.bola) ensenaTajo(tapa, k); return; }
     if (practica.estado.paso) { if (tapa && !toques.hay) capa.ensenaCorte(...camara.aPantalla(tapa.m.position), reloj.t, k); return; }
@@ -5402,6 +5457,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const ms = ahora - antes, dt = cl(ms / 1000, 0, 0.05);   // la primera imagen puede llevar una hora anterior a la de arrancar
     antes = ahora;
     if (document.hidden) return;
+    if (entrada) entrada.vigila();
     if (pausa.pausado) { camara.pinta(); return; }   // todo quieto, hasta las burbujas
     reloj.t += dt; camara.vigila(ms);
     pasaTiempo(dt); mueveEscena(dt); pintaCapa(dt);
@@ -5448,9 +5504,10 @@ FT.almacen = FT.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (datos, n
 FT.creaTodo = raiz => {
   const LARGO = 6.6, R = AJUSTES.reglas, reloj = { t: 0 };   // LARGO del pez; reloj: los segundos que lleva la página en marcha
   const taller = FT.creaTaller(raiz.querySelector('#ft-lienzo')), { sc } = taller;
-  const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa') });
+  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo y los dibujos nuevos, a prueba: solo la alfa y el modo desarrollo (tareas 1047, 1051 y 1061)
+  raiz.classList.toggle('ft-horizontal', espejo);   // css/horizontal.css
+  const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa'), grande: espejo });
   FT.creaMesa(taller);
-  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo y los dibujos nuevos, a prueba: solo la alfa y el modo desarrollo (tareas 1047 y 1051)
   const obrador = espejo ? FT.creaObrador(taller) : null;
   const deco = obrador ? FT.creaDecoradoNuevo(taller, obrador) : FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO, obrador ? FT.creaCastanuelaNueva(obrador) : undefined);
   const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj, obrador && FT.creaPompas(taller)), ingredientes = FT.creaIngredientes(taller, obrador);

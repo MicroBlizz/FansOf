@@ -11,7 +11,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   const jugando = () => fase === 'jugando', activo = () => ['jugando', 'practica', 'gracia'].includes(fase);
   const vibra = n => { if (almacen.datos.vibra && navigator.vibrate) navigator.vibrate(n); };
   const barra = () => almacen.datos.barra;
-  const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - (barra() === 'abajo' ? (espejo ? 104 : 72) : 30), { fondo, t, dura, conBorde: true, canal: 'juicio' });
+  const abajo = (s, fondo, t, dura) => capa.letrero(s, tam.ancho / 2, tam.alto - (barra() === 'abajo' ? (espejo ? 104 * tam.escala : 72) : 30), { fondo, t: t * tam.escala, dura, conBorde: true, canal: 'juicio' });
   const pintaPuntos = () => { const s = partida.estado; pantallas.pintaPuntos(s.puntos, s.combo, partida.multiplo, FT.ritmoDe(s, R)); sonido.animaPalmas(s.combo); };
 
   function vacila(conTexto) {
@@ -285,7 +285,8 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   function alTitulo() {
     sonido.calla(); limpia(); partida = FT.creaPartida(R, carril, guion); fase = 'portada'; postura.ponModo('portada'); ponCuchillo(); pantallas.portada();
   }
-  const pausa = FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo });
+  const pausa = FT.creaPausa(raiz, { sonido, estado: () => ({ fase, activo: activo() }), alTitulo, entrada: () => !!entrada && entrada.abierta });
+  const entrada = espejo ? FT.creaEntrada(document, { enPartida: () => activo() || pausa.pausado, para: () => pausa.pon(true), alTitulo: pausa.sal }) : null;   // con el móvil de pie (tarea 1061)
   FT.creaTumbar(raiz, { alSalir: () => { if (activo()) pausa.pon(true); } });
 
   // ---- cada imagen
@@ -340,7 +341,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function pintaPractica() {
     const k = tam.alto / 520, tapa = vuelo.enteras[0], bola = carril.bolas.find(carril.viva);
-    capa.pintaPractica(practica, barra() === 'arriba' ? 40 : 0);
+    capa.pintaPractica(practica, barra() === 'arriba' ? 40 * tam.escala : 0);
     if (practica.estado.fin) return;
     if (espejo && practica.estado.paso) { if (tapa && tapa.bola) ensenaTajo(tapa, k); return; }
     if (practica.estado.paso) { if (tapa && !toques.hay) capa.ensenaCorte(...camara.aPantalla(tapa.m.position), reloj.t, k); return; }
@@ -364,6 +365,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const ms = ahora - antes, dt = cl(ms / 1000, 0, 0.05);   // la primera imagen puede llevar una hora anterior a la de arrancar
     antes = ahora;
     if (document.hidden) return;
+    if (entrada) entrada.vigila();
     if (pausa.pausado) { camara.pinta(); return; }   // todo quieto, hasta las burbujas
     reloj.t += dt; camara.vigila(ms);
     pasaTiempo(dt); mueveEscena(dt); pintaCapa(dt);

@@ -19,6 +19,7 @@
   }
   function entrada(E, dt) {
     if (E.entrada > 0) E.entrada -= dt;
+    E.iris = Math.min(1, E.iris + dt / 0.4);
     for (const a of E.A) if (a.cae !== undefined) cae(a, dt);
   }
   // cuánto lleva sin tocar nada: la mano de ayuda sale sola
@@ -28,12 +29,12 @@
   const fijos = E => E.lio || E.tun || E.vuelos.length;   // en un lío, en el túnel o volando, el cuerpo va clavado a su sitio
   SQ.mueveCuerpo = (a, dt) => {
     const { E } = SQ, N = Math.max(1, Math.round(dt * 200)), feliz = a.contento > 0, asusta = a.susto > 0 || a.nocabe, redondea = v => Math.round(v * 20) / 20;
-    if (fijos(E)) a.b.pon(a.x, a.y, 0); else for (let i = 0; i < N; i++) a.b.paso(dt / N, a.x, a.y, 0, a.tira);
+    if (fijos(E)) a.b.pon(a.x, a.y, a.ang); else for (let i = 0; i < N; i++) a.b.paso(dt / N, a.x, a.y, a.ang, a.tira);
     a.b.pinta({ rojo: redondea(a.rojo), hollin: redondea(Math.max(a.hollin, a.sucio * 0.45)), nitidez: redondea(a.nitidez) });
     const brinca = a.brinco > 0 ? Math.abs(Math.sin(a.brinco / 0.4 * Math.PI)) * 0.45 : 0, baila = feliz ? Math.abs(Math.sin(E.tau * 6.5 + a.fila * 0.7)) * 0.35 : 0;
     a.b.huesos({
       dt, tau: E.tau, alza: a.alza, mira: a.mira, mimo: a.mimo, lado: a.lado, baila: feliz, tiembla: asusta || a.tiembla, susto: asusta, tapa: a.nocabe,
-      vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s, sy: a.sy, gy: a.gy, bota: a.salto + brinca + baila,
+      vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s, sy: a.sy, gy: a.gy + Math.sin(E.tau * 7 + a.fila) * 0.09 * Math.min(1.6, a.mareado || 0), bota: a.salto + brinca + baila,
     });
   };
   const viven = (lista, dt, dura) => lista.filter(q => (q.t += dt) < (dura || q.d));
@@ -54,7 +55,8 @@
     if (E.escena === 'foto') return;
     SQ.sigueLio(dt); SQ.sigueVuelos(dt); SQ.sigueTunel(dt);
     tablero(E, dt); entrada(E, dt); SQ.sigueFiesta(dt); espera(E, dt);
-    for (const a of E.A) SQ.siente(a, dt);
+    SQ.sigueHuerto(dt);
+    for (const a of E.A) { SQ.siente(a, dt); SQ.sigueGiro(a, dt); }
     voz.ronronea(E.suj && E.suj.modo !== 'lleva' ? E.suj.a.mimo : 0, E.suj ? E.suj.a.d : '');
     for (const a of E.A) SQ.mueveCuerpo(a, dt);
     SQ.mueveEfectos(dt);

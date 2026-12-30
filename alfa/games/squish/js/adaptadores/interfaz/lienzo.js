@@ -1,7 +1,8 @@
 // Fans of Squish · adaptador · LIENZO: el tamaño de la pantalla, lo que se pinta en cada cuadro (suelo, 3D y lo de encima) y el bucle.
 'use strict';
-SQ.creaLienzo = ({ escena, fondo, retratos, madriguera }) => {
+SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
   const { $, E, W, H, dibujo } = SQ, cs = $('suelo').getContext('2d'), ca = $('aire').getContext('2d');
+  const luces = {};   // a oscuras: lo que alumbra ahora cada uno
   let casilla = 60, dpr = 1, enCasa = false, cargando = true;
   const nitidez = { casa: 2.2, tablero: 2.2 };   // cada uno la suya: que el inicio vaya justo no deja borrosos los puzles
   // en el inicio, el 3D mira solo a la cocina; en lo demás, al tablero entero
@@ -18,7 +19,7 @@ SQ.creaLienzo = ({ escena, fondo, retratos, madriguera }) => {
   function bocadillo(a) {
     if (a.boca <= 0.02) return;
     const [cx, cy] = a.b.donde(), izq = cx > 3.4, fiesta = E.escena === 'fiesta', lejos = fiesta ? 1.6 : 1.35;
-    dibujo.bocadillo(ca, SQ.entre(cx + (izq ? -lejos : lejos), 0.95, W - 0.95), fiesta ? Math.max(2.45, cy - 0.2) : Math.max(1, cy - 1.15), a.boca * 1.05, SQ.especie(a.k), retratos, izq);
+    dibujo.bocadillo(ca, SQ.entre(cx + (izq ? -lejos : lejos), E.x0 + 0.95, E.x1 - 0.95), fiesta ? Math.max(2.45, cy - 0.2) : Math.max(1, cy - 1.15), a.boca * 1.05, a.dice, retratos, izq);
   }
   // la mano enseña un movimiento bueno, sin texto: al empezar el primer puzle y, en los cuatro primeros, si te quedas parado
   const tocaGuia = () => E.escena === 'juego' && !E.suj && !E.reto && SQ.libre() && ((E.n === 0 && !E.mano.visto && E.mano.t > 0.7) || (E.n < 4 && E.mano.quieto > 8));
@@ -33,20 +34,51 @@ SQ.creaLienzo = ({ escena, fondo, retratos, madriguera }) => {
     ca.globalAlpha = 1;
     if (k > 0.75) for (const [r, c] of SQ.celdas(a.k, mano.q.sitio)) escena.enciende(r, c, 0.7);
   }
+  // en el huerto: un toque para girar, o un tirón a la zanahoria
+  function senala({ a, brote }) {
+    const t = (E.mano.t % 1.5) / 1.5, [x, y] = brote ? [E.OX + brote[1] + 0.5, E.OY + brote[0] + 0.45 - (t > 0.45 ? Math.min(1, (t - 0.45) * 4) * 0.6 : 0)] : [a.x, a.y];
+    ca.globalAlpha = Math.min(1, t / 0.1, (1 - t) / 0.1);
+    dibujo.mano(ca, x + 0.1, y + (brote ? 0.1 : 0.35), brote ? t > 0.3 : t > 0.35 && t < 0.6);
+    ca.globalAlpha = 1;
+  }
+  // el suelo de detrás: la habitación o, durante el viaje, el túnel
+  function fondo() {
+    const u = E.tun && E.tun.fase ? E.tun : null;
+    if (!u) cs.drawImage(E.huerto ? fondos.huerto : fondos.cocina, 0, 0, W, H);
+    else if (u.espiral) { cs.fillStyle = '#1c0a06'; cs.fillRect(0, 0, W, H); } else dibujo.tunel(cs, W, H, u.y, u.tapon);
+  }
+  // la mano que enseña: la de cada cosa nueva o la guía del principio
+  function mano() {
+    const aqui = SQ.senala();
+    if (aqui) senala(aqui); else if (tocaGuia()) guia();
+  }
+  // lo que tapa la pantalla al cambiar de puzle
+  function telon(bombilla) {
+    const { tun: u } = E, espiral = !!u && u.espiral;
+    if (espiral && u.fase) dibujo.espiral(ca, u, E.topo, bombilla);
+    dibujo.iris(ca, espiral ? u.iris : E.iris, W, H);
+  }
   function pinta(dt) {
     if (E.escena === 'foto') return;
-    if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; enfoca(); if (enCasa) madriguera.entra(); }
-    if (enCasa) { madriguera.pinta(E, dt); return; }
+    if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; enfoca(); if (enCasa) { madriguera.entra(); escena.pintaHuerto(E, dt); } }   // el topo no sale en el inicio
+    if (enCasa) { escena.aleja(1); madriguera.pinta(E, dt); return; }
     const e = casilla * dpr;
     cs.setTransform(e, 0, 0, e, 0, 0);
-    if (E.tun && E.tun.fase) dibujo.tunel(cs, W, H, E.tun.y, E.tun.tapon); else cs.drawImage(fondo, 0, 0, W, H);
+    fondo();
     for (const a of E.A) a.pintaCara();
+    escena.aleja(E.z);
+    const bombilla = escena.pintaHuerto(E, dt);
+    escena.estrellas.pinta(dt, E.tau, E.z, 1.85);
     escena.pinta();
-    ca.setTransform(1, 0, 0, 1, 0, 0); ca.clearRect(0, 0, $('aire').width, $('aire').height); ca.setTransform(e, 0, 0, e, 0, 0);
+    ca.setTransform(1, 0, 0, 1, 0, 0); ca.clearRect(0, 0, $('aire').width, $('aire').height); ca.setTransform(e / E.z, 0, 0, e / E.z, -E.x0 * e / E.z, 0);
+    if (E.puzle.oscuro && !E.tun) dibujo.oscuro(ca, E, luces);
+    escena.tierra.pinta(ca, dt);
     for (const a of E.A) dibujo.sobreUno(ca, a, E.tau);
     dibujo.vuelan(ca, E); E.A.forEach(bocadillo);
-    if (E.escena === 'fiesta') dibujo.confeti(ca, E.papel, dt, H);
-    if (tocaGuia()) guia();
+    if (E.escena === 'fiesta') { ca.setTransform(e, 0, 0, e, 0, 0); dibujo.confeti(ca, E.papel, dt, H); }
+    mano();
+    ca.setTransform(e, 0, 0, e, 0, 0);
+    telon(bombilla);
   }
   // si el móvil va justo, baja un poco la nitidez del 3D en vez de ir a tirones
   let cuadros = 0, suma = 0, antes = performance.now();

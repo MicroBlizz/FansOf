@@ -2,11 +2,11 @@
 // que vuela entre ellos. Lo usan el tablero (interfaz/lienzo.js) y la cocina del inicio (inicio/vivos.js).
 'use strict';
 SQ.dibujo.sobreUno = (g, a, t) => {
-  const { dibujo, W } = SQ, [x, y] = a.b.donde();
+  const { dibujo, E } = SQ, [x, y] = a.b.donde();
   if (a.sueno && !a.mimo) dibujo.zetas(g, x, y, t + a.fila);
-  if (a.estrellas) dibujo.mareo(g, x, y - 0.55, t);
+  if (a.estrellas || a.mareado > 1.3) dibujo.mareo(g, x, y - 0.55, t);
   if (a.chorros) for (const s of [-1, 1]) dibujo.chorro(g, x + s * 0.20, y - 0.02, s, t + a.fila);
-  if (a.nube > 0.03) dibujo.nube(g, SQ.entre(x + 0.80, 0.75, W - 0.75), Math.max(0.8, y - 1.22), a.nube * (1.05 + Math.sin(t * 7) * 0.03), t);
+  if (a.nube > 0.03) dibujo.nube(g, SQ.entre(x + 0.80, E.x0 + 0.75, E.x1 - 0.75), Math.max(0.8, y - 1.22), a.nube * (1.05 + Math.sin(t * 7) * 0.03), t);
 };
 SQ.dibujo.vuelan = (g, E) => {
   const { dibujo } = SQ;

@@ -1,5 +1,5 @@
 // Fans of Squish · adaptador · inicio · MADRIGUERA: junta lo que se mueve en la pantalla de inicio: los animales (vivos.js), el título
-// (titulo.js) y la casa: humo de la olla, farolillos, nubes y los ojos de las habitaciones a oscuras, que miran al dedo y parpadean.
+// (titulo.js) y la casa: humo de la olla, farolillos y los ojos de la copa del árbol y de las habitaciones a oscuras, que miran al dedo y parpadean.
 'use strict';
 // un farolillo de papel encendido, colgado de su cuerda
 SQ.FAROL = `<svg viewBox="0 0 60 116" aria-hidden="true"><defs><radialGradient id="sq-luz" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#fffbd6"/><stop offset=".45" stop-color="#ffdf55"/><stop offset="1" stop-color="#ff9a26"/></radialGradient></defs>
@@ -15,11 +15,9 @@ SQ.creaMadriguera = ({ escena, voz, suena, letras }) => {
     casa.insertBefore(q, $('vivos'));
     return q;
   };
-  const foto = n => `<img src="${NUCLEO.ruta(`./img/inicio/${n}.webp`)}" alt="">`;
-  INICIO.nubes.forEach(q => cosa('sq-nube', q, foto('nube-' + q.n)));
   cosa('sq-humo', INICIO.humo, '<i></i><i></i><i></i><i></i>');
   INICIO.faroles.forEach(q => cosa('sq-farol', q, SQ.FAROL));
-  const ojos = INICIO.ojos.map(q => { const d = cosa('sq-ojos', q, '<i><b></b></i><i><b></b></i>'); d.style.setProperty('--c', q.color); return { d, x: q.x, y: q.y, parp: 1 + azar() * 4, mira: 0 }; });
+  const ojos = INICIO.ojos.map(q => { const d = cosa('sq-ojos' + (q.sala ? ' sq-ojos-' + q.sala : ''), q, '<i><b></b></i><i><b></b></i>'); d.style.setProperty('--c', q.color); return { d, x: q.x, y: q.y, parp: 1 + azar() * 4, mira: 0 }; });
   const vivos = SQ.creaVivos(escena, $('vivos')), titulo = SQ.creaTitulo($('logo'), voz, letras);
   let casilla = 60, dedo = null, tocado = false;
 

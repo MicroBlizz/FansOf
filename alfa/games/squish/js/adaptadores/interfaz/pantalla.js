@@ -4,22 +4,40 @@
 SQ.$ = id => document.getElementById('sq-' + id);
 SQ.creaPantalla = () => {
   const { $, iconos } = SQ, CAPAS = { juego: ['juego'], fiesta: ['fiesta'], foto: ['foto'], fin: ['fin'], inicio: ['inicio', 'barra'], tunel: [] };
+  const CON_BOLSA = ['juego', 'fiesta', 'fin'], bolsa = SQ.creaBolsa();
   let reloj = 0;
   const vidas = n => { $('mejor').innerHTML = iconos.vidas(n); };
 
   function muestra(escena, E) {
     for (const [cual, capas] of Object.entries(CAPAS)) for (const c of capas) $(c).hidden = cual !== escena;
-    $('lista').hidden = $('ranking').hidden = true;
+    $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta');
+    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = true;
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
     $('marca').textContent = E.guarda.record || '';
+    $('casa').classList.toggle('sq-con-huerto', SQ.abierta(1));
+    $('huerto').hidden = $('letrero-huerto').hidden = !SQ.existe(1);
+    const faltan = SQ.faltanEstrellas(1, E.guarda.estrellas), pide = SQ.HABITACIONES[1].pide;
+    $('letrero-huerto').innerHTML = tr('Huerto') + (faltan && !SQ.abierta(1) ? ` <b>${pide - faltan}/${pide}${iconos.estrella}</b>` : '');
   }
-  // sin monedas la pista sale gratis (iría con anuncio) y no se enseña el precio; en el reto siempre cuesta
-  const precio = ({ guarda, reto }) => { $('precio').hidden = !reto && guarda.monedas < AJUSTES.reglas.pista; };
-  function cartel({ n, reto, guarda }) {
-    precio({ guarda, reto });
+  // lo que cuesta la siguiente pista; al acabarse, el botón se apaga. Sin monedas iría con anuncio y no se enseña el precio
+  function precio({ guarda, reto, pistas }) {
+    bolsa.pon(guarda.monedas);
+    const q = SQ.precioPista(pistas, guarda.monedas, !!reto, AJUSTES.reglas.pistas);
+    $('pis').classList.toggle('sq-gastada', !q);
+    $('precio').hidden = !q || (q.anuncio && !q.paga);
+    if (q) $('precio').lastChild.textContent = q.cuesta;
+  }
+  // desde la segunda se elige: monedas o anuncio
+  function eligePista({ cuesta, paga }) {
+    $('con-monedas').lastElementChild.textContent = cuesta; $('con-monedas').classList.toggle('sq-gastada', !paga);
+    $('elige').hidden = false;
+  }
+  const titulo = n => (SQ.esDuro(n) ? '¡Difícil! {n}' : SQ.habitacionDe(n) ? 'Huerto {n}' : 'Cocina {n}');
+  function cartel({ n, reto, guarda, pistas }) {
+    precio({ guarda, reto, pistas }); $('elige').hidden = true;
     const duro = !reto && SQ.esDuro(n);
-    $('nombre').textContent = reto ? tr('Reto {n}', { n: reto.r }) : tr(duro ? '¡Difícil! {n}' : 'Cocina {n}', { n: n + 1 });
+    $('nombre').textContent = reto ? tr('Reto {n}', { n: reto.r }) : tr(titulo(n), { n: n + 1 });
     if (reto) vidas(reto.vidas); else $('mejor').innerHTML = iconos.estrellas(guarda.estrellas[n]);
     $('cartel').classList.toggle('sq-duro', !!reto || duro);
   }
@@ -35,7 +53,9 @@ SQ.creaPantalla = () => {
     $('ganadas').innerHTML = iconos.estrellas(hechas, '#ffd23a', '#b9794a');
     $('gano').lastElementChild.textContent = '+' + pago;
     $('gano').style.visibility = pago ? 'visible' : 'hidden'; $('doble').style.visibility = pago && !reto ? 'visible' : 'hidden';
-    $('otra').hidden = hechas === 3 || !!reto;
+    [...$('ganadas').children].forEach((s, i) => s.classList.toggle('sq-ganada', i < hechas));   // esas las pone el 3D, de gelatina
+    bolsa.vuelan(guarda.monedas, $('gano'));
+    $('otra').hidden = hechas === 3 || !!reto; $('a-casa').hidden = $('a-lista').hidden = !!reto;
     $('fiesta').classList.toggle('sq-solo', !!reto || !pago);
   }
   const FINALES = {
@@ -47,19 +67,27 @@ SQ.creaPantalla = () => {
     $('ganadas2').lastElementChild.textContent = '+' + ganado;
   }
   const colorDe = (q, i) => (q === 3 ? 'verde' : q ? 'oro' : SQ.esDuro(i) ? 'rojo' : 'naranja');
-  function lista({ estrellas, corona }) {
-    const toca = SQ.siguiente(estrellas);
-    $('puz').innerHTML = estrellas.map((q, i) => `<button type="button" class="sq-gel sq-${colorDe(q, i)}${i === toca && !q ? ' sq-sig' : ''}" data-i="${i}" aria-label="${tr('Puzle {n}, {q} estrellas', { n: i + 1, q })}">${corona[i] ? iconos.corona : ''}${i + 1}<span class="sq-tres">${iconos.estrellas(q)}</span></button>`).join('');
+  function lista({ estrellas, corona }, cual = 0) {
+    const { desde, hasta } = SQ.HABITACIONES[cual], toca = SQ.tocaEn(cual, estrellas);
+    $('lista-titulo').textContent = tr(cual ? 'El huerto' : 'La cocina'); $('lista').classList.toggle('sq-del-huerto', !!cual);
+    $('puz').innerHTML = estrellas.slice(desde, hasta).map((q, j) => [q, desde + j]).map(([q, i]) => `<button type="button" class="sq-gel sq-${colorDe(q, i)}${i === toca && !q ? ' sq-sig' : ''}" data-i="${i}" aria-label="${tr('Puzle {n}, {q} estrellas', { n: i + 1, q })}">${corona[i] ? iconos.corona : ''}${i + 1}<span class="sq-tres">${iconos.estrellas(q)}</span></button>`).join('');
     $('lista').hidden = false;
     const suyo = $('puz').querySelector('.sq-sig');
     if (suyo) suyo.scrollIntoView({ block: 'center' });
   }
+  // la puerta cerrada: cuántas estrellas faltan, y el botón para ir a buscarlas
+  function puerta(cual, estrellas) {
+    const faltan = SQ.faltanEstrellas(cual, estrellas);
+    $('faltan').innerHTML = faltan + iconos.estrella;
+    $('puerta').hidden = false;
+  }
   return {
+    puerta, eligePista, cierraPista() { $('elige').hidden = true; },
     muestra, vidas, cartel, fiesta, final, lista,
     foto() {},   // la pone principal.js (foto.js)
     // i: la estrella que sale ahora; -1, todas las que falten
     saleEstrella(i) { [...$('ganadas').children].forEach((s, j) => { if (i < 0 || i === j) s.classList.add('sq-sale'); }); },
-    doblado(pago) { $('gano').lastElementChild.textContent = '+' + pago; $('doble').style.visibility = 'hidden'; },
+    doblado(pago, monedas) { bolsa.vuelan(monedas, $('doble')); $('gano').lastElementChild.textContent = '+' + pago; $('doble').style.visibility = 'hidden'; },
     precio,
     musica(si) { for (const b of document.querySelectorAll('.sq-musica')) b.classList.toggle('sq-no', !si); },
     aviso(texto, ms = 1500) {

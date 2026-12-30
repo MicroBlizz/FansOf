@@ -224,6 +224,9 @@ body {
   transform: none;
   transition: transform 0.45s cubic-bezier(0.3, 2.1, 0.5, 1);
 }
+#sq-fiesta .sq-tres svg.sq-ganada {
+  visibility: hidden;
+}
 #sq-foto {
   background: rgba(58, 22, 10, 0.72);
 }

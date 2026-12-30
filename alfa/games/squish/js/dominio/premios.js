@@ -2,7 +2,6 @@
 // devuelve lo nuevo: no guarda nada.
 'use strict';
 SQ.esDuro = i => i >= 9 && (i + 1) % 5 === 0;   // uno de cada cinco es difícil y paga el doble
-SQ.siguiente = estrellas => Math.max(0, estrellas.findIndex(q => !q));
 
 // `hechas`: estrellas de ahora; `ayuda`: si se usó la pista; `limpio`: sin líos ni pista
 SQ.premioPuzle = (guarda, { n, hechas, ayuda, limpio }, reglas) => {

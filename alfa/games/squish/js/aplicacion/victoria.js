@@ -35,7 +35,7 @@
     if (E.escena !== 'fiesta' || !fin) return;
     fin.t += dt;
     const toca = Math.min(hechas, Math.floor((fin.t - 0.1) / 0.32));
-    while (fin.sale < toca) { SQ.puertos.pantalla.saleEstrella(fin.sale); SQ.puertos.voz.campana(fin.sale); fin.sale++; }
+    while (fin.sale < toca) { SQ.puertos.pantalla.saleEstrella(fin.sale); SQ.puertos.escena.estrellas.sale(fin.sale); SQ.puertos.voz.campana(fin.sale); fin.sale++; }
     if (fin.t > 0.1 + hechas * 0.32) SQ.puertos.pantalla.saleEstrella(-1);
   };
   SQ.dobla = () => {

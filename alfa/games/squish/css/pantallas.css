@@ -22,10 +22,49 @@
   top: calc(var(--u) * 7.95);
 }
 #sq-otra {
-  left: calc(var(--u) * 1.6);
-  bottom: calc(var(--u) * 1.75);
-  width: calc(var(--u) * 2.8);
-  height: calc(var(--u) * 0.92);
+  left: calc(var(--u) * 2.3);
+  bottom: calc(var(--u) * 1.72);
+  width: calc(var(--u) * 2.2);
+  height: calc(var(--u) * 0.86);
+}
+#sq-a-casa {
+  left: calc(var(--u) * 0.2);
+  bottom: calc(var(--u) * 1.72);
+}
+#sq-a-lista {
+  left: calc(var(--u) * 1.24);
+  bottom: calc(var(--u) * 1.72);
+}
+/* las monedas que se tienen */
+#sq-bolsa {
+  right: calc(var(--u) * 0.24);
+  bottom: calc(var(--u) * 1.2);
+  height: calc(var(--u) * 0.52);
+  font-size: calc(var(--u) * 0.33);
+  pointer-events: none;
+}
+#sq-bolsa.sq-en-fiesta {
+  bottom: calc(var(--u) * 1.86);
+}
+#sq-bolsa[hidden] {
+  display: none;
+}
+.sq-bote {
+  animation: sq-bote 0.3s;
+}
+@keyframes sq-bote {
+  40% {
+    transform: scale(1.16, 0.88);
+  }
+  70% {
+    transform: scale(0.94, 1.1);
+  }
+}
+.sq-vuela {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
 }
 #sq-sigue {
   left: calc(var(--u) * 0.2);
@@ -223,4 +262,56 @@
 }
 #sq-mote-aviso:not(:empty) {
   margin-top: calc(var(--u) * 0.14);
+}
+/* con una pista ya dada, se elige: monedas o anuncio */
+#sq-elige {
+  position: absolute;
+  right: calc(var(--u) * 0.2);
+  bottom: calc(var(--u) * 1.85);
+  display: flex;
+  gap: calc(var(--u) * 0.16);
+  padding: calc(var(--u) * 0.18);
+  background: #ffedcf;
+  border: calc(var(--u) * 0.05) solid #35121a;
+  border-radius: calc(var(--u) * 0.4);
+}
+#sq-elige[hidden] {
+  display: none;
+}
+#sq-elige .sq-gel {
+  position: relative;
+  height: calc(var(--u) * 0.98);
+  min-width: calc(var(--u) * 1.1);
+}
+#sq-con-monedas {
+  width: calc(var(--u) * 1.8);
+}
+#sq-pis.sq-gastada {
+  filter: saturate(0.35) brightness(0.85);
+}
+#sq-puerta p {
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+  font-size: calc(var(--u) * 0.42);
+  color: #8a3f14;
+}
+#sq-faltan {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 0.14);
+  margin: calc(var(--u) * 0.16) 0 calc(var(--u) * 0.3);
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.05);
+  color: #8a3f14;
+}
+#sq-faltan svg {
+  width: calc(var(--u) * 1);
+  height: auto;
+}
+#sq-por-estrellas {
+  position: relative;
+  width: 100%;
+  height: calc(var(--u) * 1.1);
 }

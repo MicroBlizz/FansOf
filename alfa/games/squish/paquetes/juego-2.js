@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 27 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 37 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
 // Fans of Squish · adaptador · MODELOS: trae y abre las mallas de modelos/<nombre>.bin (comprimidas con gzip). Dentro: 4 bytes con lo que ocupa
 // la ficha, la ficha en JSON (j: articulaciones, x: piezas que cuelgan, cara, m: mallas con el [inicio, bytes] de cada lista) y las listas.
 'use strict';
@@ -35,7 +35,8 @@ SQ.creaModelos = ruta => {
 // Fans of Squish · adaptador · TALLER: el 3D (three.js): la cámara mirando al suelo desde el techo, las luces y las pinturas. Una unidad es una casilla.
 'use strict';
 SQ.creaTaller = lienzo => {
-  const { W, H } = SQ, ALTO = 26, TINTA = '#35121a';
+  const { W, H } = SQ, ALTO = 26, TINTA = '#35121a', sol = new THREE.DirectionalLight('#fff0d2', 2.15);
+  let lejos = 1;
   const ren = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true, powerPreference: 'high-performance' });
   ren.setClearColor(0, 0); ren.toneMapping = THREE.NoToneMapping;
   ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -43,7 +44,7 @@ SQ.creaTaller = lienzo => {
   cam.up.set(0, 0, -1); cam.position.set(W / 2, ALTO, H / 2); cam.lookAt(W / 2, 0, H / 2);
 
   function luces() {
-    const sol = new THREE.DirectionalLight('#fff0d2', 2.15), rosa = new THREE.DirectionalLight('#ffc9d8', 0.55);
+    const rosa = new THREE.DirectionalLight('#ffc9d8', 0.55);
     sc.add(new THREE.HemisphereLight('#fff8f2', '#f0a58c', 1.15));
     sol.position.set(W / 2 - 4.2, 9, H / 2 - 4.6); sol.target.position.set(W / 2, 0, H / 2); sol.castShadow = true;
     sol.shadow.mapSize.set(1024, 2048); Object.assign(sol.shadow.camera, { left: -5, right: 5, top: 8.5, bottom: -8.5, near: 1, far: 26 });
@@ -52,7 +53,7 @@ SQ.creaTaller = lienzo => {
     sc.add(sol, sol.target, rosa);
   }
   function suelo() {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.5, H * 1.2), new THREE.ShadowMaterial({ color: '#4a1c0a', opacity: 0.34 }));
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.2, H * 1.7), new THREE.ShadowMaterial({ color: '#4a1c0a', opacity: 0.34 }));
     p.rotation.x = -Math.PI / 2; p.position.set(W / 2, 0, H / 2); p.receiveShadow = true;
     sc.add(p);
   }
@@ -83,7 +84,17 @@ SQ.creaTaller = lienzo => {
     pinturas: () => ({ piel: piel.clone(), pulido: pulido.clone(), linea: linea() }),
     mide(ancho, alto, nitidez) { ren.setPixelRatio(nitidez); ren.setSize(ancho, alto, false); },
     pinta: () => ren.render(sc, cam),
-    tiembla(k) { cam.position.x = W / 2 + (Math.random() - 0.5) * k; cam.position.z = H / 2 + (Math.random() - 0.5) * k; },
+    // z: cuántas veces más mundo se ve (dominio/encuadre.js); el borde de arriba no se mueve
+    aleja(z) {
+      if (z === lejos) return z;
+      const antes = lejos, medio = H / 2 * z;
+      lejos = z;
+      cam.position.set(W / 2, ALTO * z, medio);
+      sol.position.set(W / 2 - 4.2, 9, medio - 4.6); sol.target.position.set(W / 2, 0, medio);
+      Object.assign(sol.shadow.camera, { left: -5 * z, right: 5 * z, top: 8.5 * z, bottom: -8.5 * z }); sol.shadow.camera.updateProjectionMatrix();
+      return antes;
+    },
+    tiembla(k) { cam.position.x = W / 2 + (Math.random() - 0.5) * k; cam.position.z = H / 2 * lejos + (Math.random() - 0.5) * k; },
   };
 };
 
@@ -326,11 +337,283 @@ SQ.trozoDeCara = (geo, [cx, cz, lado]) => {
 };
 
 ;
+// Fans of Squish · adaptador · huerto · COSAS: lo que hay en el tablero del huerto (agujeros, zanahorias enterradas, barro, setas, vallas, la
+// calabaza) y lo que cambia al jugar: la sombra que avanza, la calabaza que crece y las zanahorias que saltan.
+'use strict';
+SQ.creaCosasHuerto = taller => {
+  let l = null, g = null, sombras = [], nube = null, calabaza = null, brotes = [], setas = [], saltan = [], trasto = null;
+  const GIRO = (dr, dc) => (dc ? (dc > 0 ? 0 : Math.PI) : (dr > 0 ? -Math.PI / 2 : Math.PI / 2));   // la seta del modelo mira a la derecha
+
+  // una columna de sombra con el borde ondulado
+  function columna(c) {
+    const cv = document.createElement('canvas'), q = cv.getContext('2d'), w = 128, h = l.R * 128;
+    cv.width = w; cv.height = h; q.fillStyle = '#142c30'; q.beginPath(); q.moveTo(4, 0);
+    for (let y = 0; y <= h; y += 16) q.lineTo(3 + 4 * Math.sin(y / 24 + c), y);
+    for (let y = h; y >= 0; y -= 16) q.lineTo(w - 3 + 4 * Math.sin(y / 19 + c), y);
+    q.fill();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, l.R), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(c + 0.5 - l.C / 2, 0.02, 0); m.renderOrder = 9;
+    g.add(m);
+    return m;
+  }
+  function limpia() {
+    for (const m of sombras) { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
+    for (const q of saltan) taller.sc.remove(q.m);
+    sombras = []; brotes = []; setas = []; saltan = []; nube = calabaza = null;
+  }
+  // `mete(modelo, [fila, columna])` lo pone el tablero, que también se los lleva por el agujero al acabar
+  function monta(puzle, grupo, mete, hazTrasto) {
+    limpia();
+    l = puzle; g = grupo; trasto = hazTrasto;
+    for (const q of l.barro || []) mete('barro', q).scale.setScalar(1.25);
+    for (const q of l.agujeros || []) mete('monton', q);
+    for (const q of l.cerca || []) mete('valla', q);
+    brotes = (l.brotes || []).map(q => ({ q: String(q), m: mete('brote', q) }));
+    setas = (l.setas || []).map(([r, c, dr, dc]) => { const m = mete('seta', [r, c]); m.rotation.y = GIRO(dr, dc); m.userData.giro = m.rotation.y; return { q: r + ',' + c, m, bota: 0 }; });
+    if (l.calabaza) { calabaza = mete('calabaza', l.calabaza); Object.assign(calabaza.userData, { x: calabaza.position.x, z: calabaza.position.z, k: 0 }); }
+    if (!l.sombra) return;
+    sombras = Array.from({ length: l.C }, (_, c) => columna(c));
+    nube = trasto('nube'); nube.scale.setScalar(1.5); nube.position.set(0, 0.6, -l.R / 2 - 0.35); g.add(nube);
+  }
+  function sombrea(quienes, dt) {
+    const f = Math.min(1, dt * 7), cuales = [...quienes], centro = cuales.length ? cuales.reduce((s, c) => s + c, 0) / cuales.length + 0.5 - l.C / 2 : l.C;   // sin sombra, la nube se aparta
+    sombras.forEach((m, c) => { m.material.opacity += ((quienes.has(c) ? 0.42 : 0) - m.material.opacity) * f; });
+    nube.position.x += (centro + Math.sin(performance.now() / 700) * 0.08 - nube.position.x) * f;
+  }
+  function engorda(grande, dt) {
+    const u = calabaza.userData, antes = u.k;
+    u.k += ((grande ? 1 : 0) - u.k) * Math.min(1, dt * 6);
+    const gordo = 1 + u.k * 1.05 + Math.sin(Math.min(1, Math.abs(u.k - antes) * 40) * 3) * 0.06;
+    calabaza.scale.setScalar(gordo); calabaza.position.x = u.x + u.k * 0.5; calabaza.position.z = u.z + u.k * 0.5;
+  }
+  // la zanahoria sale disparada, da vueltas y desaparece
+  function salta(dt) {
+    for (const s of saltan) {
+      s.t += dt;
+      const k = SQ.entre(s.t / 0.8, 0, 1);
+      s.m.visible = s.t > 0;
+      s.m.position.set(s.x + s.lado * k * 1.3, 0.3 + Math.sin(k * Math.PI) * 3.2, s.z - k * 0.8); s.m.rotation.y = k * 9 * s.lado; s.m.scale.setScalar(Math.max(0.001, k < 0.7 ? 0.7 + k * 0.6 : (1 - k) * 3.7));
+      if (s.t > 0 && s.brote) { s.brote.visible = false; s.brote = null; s.alSalir(); }
+    }
+    for (const s of saltan.filter(q => q.t >= 0.8)) taller.sc.remove(s.m);
+    saltan = saltan.filter(q => q.t < 0.8);
+  }
+  return {
+    monta, limpia,
+    vivo({ sombra, grande }, dt = 1) {
+      if (sombra && nube) sombrea(sombra, dt);
+      if (calabaza) engorda(grande, dt);
+      salta(dt);
+      for (const s of setas) { s.bota = Math.max(0, s.bota - dt * 1.8); const q = Math.sin(s.bota * 22) * 0.35 * s.bota; s.m.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5); }
+    },
+    saca([r, c], retraso, alSalir) {
+      const b = brotes.find(q => q.q === r + ',' + c);
+      if (!b) return;
+      const m = trasto('zana');
+      taller.sc.add(m); m.visible = false;
+      saltan.push({ m, brote: b.m, alSalir, t: -retraso, x: g.position.x + c + 0.5 - l.C / 2, z: g.position.z + r + 0.5 - l.R / 2, lado: c % 2 ? 1 : -1 });
+    },
+    botaSeta(celdas) { for (const s of setas) if (celdas.some(q => String(q) === s.q)) s.bota = 1; },
+  };
+};
+
+;
+// Fans of Squish · adaptador · huerto · TIERRA: los terrones y las gotas de barro que saltan. Se pintan encima de todo.
+'use strict';
+SQ.creaTierra = () => {
+  let granos = [];
+  const TIERRA = ['#9c6b4c', '#c98d5a', '#6b3d26'], BARRO = ['#6b3d26', '#7a4a2e', '#8a5636'];
+  function salta(x, y, cuantos, fuerza, colores) {
+    for (let i = 0; i < cuantos; i++) {
+      const a = i * 2.4 + Math.random(), v = fuerza * (0.5 + Math.random());
+      granos.push({ x, y, z: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 3 + Math.random() * 4, r: 0.05 + Math.random() * 0.10, c: colores[i % 3] });
+    }
+  }
+  return {
+    terrones: (x, y, cuantos, fuerza) => salta(x, y, cuantos, fuerza, TIERRA),
+    salpica: (x, y) => salta(x, y, 5, 2.6, BARRO),
+    pinta(g, dt) {
+      for (const q of granos) { q.vz -= 16 * dt; q.z += q.vz * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+      granos = granos.filter(q => q.z > -0.2);
+      g.strokeStyle = '#35121a';
+      for (const q of granos) {
+        const r = q.r * (1 + Math.max(0, q.z) * 0.35);
+        g.beginPath(); g.ellipse(q.x, q.y - q.z * 0.25, r * 1.15, r, q.x, 0, SQ.TAU); g.fillStyle = q.c; g.fill(); g.lineWidth = r * 0.3; g.stroke();
+      }
+    },
+  };
+};
+
+;
+// Fans of Squish · adaptador · huerto · TOPO en 3D: su cuerpo, sus seis caras (img/topo.webp) y el montón donde duerme. Lo mueve aplicacion/topo.js.
+'use strict';
+SQ.creaTopo3d = (escena, caras) => {
+  const CARAS = ['dormido', 'susto', 'loco', 'base', 'feliz', 'apre'], b = escena.cuerpo('topo', 1.4, 2), g = b.cv.getContext('2d'), monton = escena.trasto('topera');
+  let puesta = '';
+  function cara(c) {
+    if (c === puesta) return;
+    puesta = c;
+    g.clearRect(0, 0, 384, 384); g.drawImage(caras, CARAS.indexOf(c) * 320, 0, 320, 320, 0, 0, 384, 384);
+    b.tx.needsUpdate = true;
+  }
+  b.ve(false); monton.visible = false;
+  return {
+    grupo: b.g,
+    pinta(u, dt, tau) {
+      const ve = !!u && u.ve;
+      b.ve(ve); monton.visible = !!u && !!u.casa && u.casaSeVe !== false;
+      if (monton.visible) { const [x, y, s] = u.casa; monton.position.set(x, 0, y + 0.05 * s); monton.scale.setScalar(s); }
+      if (!ve) return;
+      cara(u.cara);
+      b.pon(u.x, u.y, 0);
+      b.huesos({ dt, tau, alza: 0, mira: [0, 0], mimo: 0, lado: 0, vx: 0, vy: 0, cx: u.x, cy: u.y, fase: 1, s: Math.max(0.001, u.s), sy: u.sy, gy: u.gy, bota: u.bota, tiembla: u.tiembla, baila: u.risa > 0 });
+    },
+  };
+};
+
+;
+// Fans of Squish · adaptador · huerto · TUBO: la pared del túnel en espiral, visto desde dentro. Un tubo que baja hacia el fondo, con tres
+// surcos que giran; el color, la luz y el dibujo los pone la tarjeta gráfica (shader). `radio(s)`: lo ancho que es a `s` de la boca.
+'use strict';
+SQ.TUBO = SQ.congela({ largo: 44, boca: 14 });
+SQ.radioTubo = s => { const { largo, boca } = SQ.TUBO, y = boca - s; return y > 0 ? 3.25 + y * 0.05 : 0.42 + 2.83 * Math.pow(Math.max(0, 1 + y / (largo - boca)), 1.35); };
+SQ.creaTubo = () => {
+  const { largo, boca } = SQ.TUBO, VUELTA = 72, HONDO = 150, puntos = [], caras = [];
+  for (let j = 0; j <= HONDO; j++) for (let i = 0; i <= VUELTA; i++) puntos.push(i / VUELTA * SQ.TAU, j / HONDO * largo, 0);
+  for (let j = 0; j < HONDO; j++) for (let i = 0; i < VUELTA; i++) { const a = j * (VUELTA + 1) + i, c = a + VUELTA + 1; caras.push(a, c, a + 1, a + 1, c, c + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(puntos, 3)); g.setIndex(caras);
+  const u = { t: { value: 0 }, av: { value: 0 }, disco: { value: 0 }, brillo: { value: 1 }, liso: { value: 0 } };
+  for (const c of ['c0', 'c1', 'c2', 'luz']) u[c] = { value: new THREE.Color() };
+  const vertexShader = `uniform float t, av; varying float vS, vA, vF, vH;
+    float rad(float s) { float y = ${boca}. - s; return y > 0. ? 3.25 + y * .05 : .42 + 2.83 * pow(max(0., 1. + y / ${largo - boca}.), 1.35); }
+    void main() {
+      float a = position.x, s = position.y, f = a * 3. + (s + av) * .62, h = 1. - pow(1. - (sin(f) * .5 + .5), 1.6);
+      float r = rad(s) * (1.06 - .17 * h), hon = max(0., s - ${boca}.) / ${largo - boca}.;
+      vec2 cen = vec2(sin(t * 1.3 + s * .11), cos(t * 1.05 + s * .13)) * 1.5 * hon * hon;
+      vS = s; vA = a; vF = f; vH = h;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(cos(a) * r + cen.x, ${boca}. - s, sin(a) * r + cen.y, 1.);
+    }`;
+  const fragmentShader = `uniform vec3 c0, c1, c2, luz; uniform float av, liso, disco, brillo; varying float vS, vA, vF, vH;
+    void main() {
+      float k = vF / 6.28318, b = fract(k), id = mod(floor(k), 3.), hon = max(0., vS - ${boca}.) / ${largo - boca}.;
+      vec3 c = mix(c0, c1, smoothstep(.0, .55, vH));
+      if (disco > .5) { c = id < .5 ? c0 : id < 1.5 ? c1 : c2; c *= .62 + .38 * vH; }
+      float canto = smoothstep(.30, .36, b) * (1. - smoothstep(.40, .47, b));
+      c = mix(c, c2, canto * (disco > .5 ? .0 : .55)); c += canto * .16;
+      float an = fwidth(k) * 1.1 + .018;
+      c = mix(vec3(.10, .035, .04), c, smoothstep(an * .55, an * 1.5, abs(b - .75)));   // la tinta del surco
+      float lunar = smoothstep(.30, .24, length(vec2(fract(vA * 3.82 + floor((vS + av) * .8) * .37) - .5, (fract((vS + av) * .8) - .5) * .8))) * step(.16, b) * step(b, .6);
+      c = mix(c, c2, lunar * .28 * (1. - disco) * (1. - liso));
+      float l = mix(1.12, .10, smoothstep(.0, .92, hon)) * mix(1., .55, smoothstep(8., 0., vS));
+      c = c * l + luz * .20 * (1. - smoothstep(.0, .35, abs(vS - ${boca}.) / 16.)) * vH;
+      gl_FragColor = vec4(c * brillo, 1.);
+      #include <colorspace_fragment>
+    }`;
+  const malla = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, depthTest: false, depthWrite: false, vertexShader, fragmentShader }));
+  malla.frustumCulled = false; malla.renderOrder = -5; malla.visible = false;
+  return { malla, u };
+};
+
+;
+// Fans of Squish · adaptador · huerto · ESPIRAL en 3D: los seis túneles del topo. Cada uno tiene sus colores y lo que cuelga de la pared; todo
+// gira y viene hacia aquí, y los animales (aplicacion/espiral.js) se quedan en medio.
+'use strict';
+// c: colores de la pared; o: lo que cuelga; n: cuántos; k: tamaño; luz: la de la bombilla
+SQ.TUNELES = SQ.congela([
+  { c: ['#7d4a2e', '#b87848', '#e0a56c'], o: ['raiz', 'gusano', 'raiz', 'hueso', 'gusano'], n: 15, luz: '#ffd890' },
+  { c: ['#e8364f', '#ffb52e', '#2fc4e0'], o: ['bombR', 'bombA', 'bombV', 'bombC'], n: 26, luz: '#fff2c0', disco: 1 },
+  { c: ['#22708a', '#3fa6b8', '#ffd060'], o: ['moneda', 'gema', 'hueso', 'cofre', 'moneda', 'moneda'], n: 22, luz: '#fff0b0' },
+  { c: ['#3f9a3a', '#7fd04c', '#ffd9a0'], o: ['zana'], n: 17, k: 2.3, luz: '#fff0c0' },
+  { c: ['#140c18', '#251826', '#3a2638'], o: ['ojos'], n: 22, luz: '#ffb850', negro: 1 },
+  { c: ['#50301f', '#74452b', '#9a6040'], o: ['barro', 'barro', 'gusano'], n: 16, k: 1.3, luz: '#ffd890', barro: 1 },
+]);
+SQ.creaEspiral3d = (sc, trasto) => {
+  const { largo, boca } = SQ.TUBO, { malla, u } = SQ.creaTubo(), g = new THREE.Group();
+  let v = null, cosas = [], cual = -1;
+  g.add(malla); sc.add(g); g.visible = false;
+  function viste(i) {
+    cual = i; v = SQ.TUNELES[i];
+    for (const q of cosas) g.remove(q.m);
+    ['c0', 'c1', 'c2'].forEach((c, j) => u[c].value.set(v.c[j])); u.luz.value.set(v.luz);
+    u.liso.value = v.negro || 0; u.disco.value = v.disco || 0;
+    cosas = Array.from({ length: v.n }, (_, k) => {
+      const m = trasto(v.o[k % v.o.length]);
+      m.traverse(q => { q.castShadow = q.receiveShadow = false; });
+      g.add(m);
+      return { m, s: (k + 0.5) / v.n * largo, a: k * 2.399, k: (v.k || 1.75) * (0.85 + 0.3 * ((k * 7) % 5) / 5), g: k * 1.7 };
+    });
+  }
+  function cuelga(q, t, av) {
+    const s = ((q.s - av) % largo + largo) % largo, y = boca - s, r = SQ.radioTubo(s) * 0.86, h = Math.max(0, s - boca) / (largo - boca);
+    q.m.visible = y < 9;
+    q.m.position.set(Math.cos(q.a) * r + Math.sin(t * 1.3 + s * 0.11) * 1.5 * h * h, y, Math.sin(q.a) * r + Math.cos(t * 1.05 + s * 0.13) * 1.5 * h * h);
+    q.m.scale.setScalar(Math.max(0.001, q.k * Math.min(1, 0.30 + SQ.radioTubo(s) / 3.25 * 0.7) * (s < boca ? 1 : 1 - h * 0.6)));
+    q.m.rotation.y = v.negro ? -g.rotation.y : -q.a + q.g * 0.2 + Math.sin(t * 3 + q.g) * 0.25;   // los ojos siempre del derecho
+  }
+  return {
+    // tun: el de la partida, o null. Devuelve la fuerza de la bombilla (en el oscuro, parpadea)
+    pinta(tun) {
+      const va = !!tun && !!tun.espiral && !!tun.fase;
+      g.visible = malla.visible = va;
+      if (!va) return 1;
+      if (cual !== tun.variante) viste(tun.variante);
+      const t = tun.reloj + 0.6, av = t * 15, luz = v.negro && Math.sin(t * 31) * Math.sin(t * 13 + 1) > 0.45 ? 0.35 : 1;
+      u.t.value = t; u.av.value = av; u.brillo.value = luz * (v.negro ? 1.5 : 1);
+      g.position.set(3, 0, 6.3); g.rotation.y = -t * 2.3;
+      for (const q of cosas) cuelga(q, t, av);
+      return luz;
+    },
+  };
+};
+
+;
+// Fans of Squish · adaptador · ESTRELLAS de gelatina: las que se ganan caen sobre la pantalla, se aplastan, rebotan y se empujan.
+'use strict';
+SQ.creaEstrellas = (sc, trasto) => {
+  const SITIOS = [[-1.5, 0.16, -0.25], [0, -0.14, 0], [1.5, 0.16, 0.25]], ALTO = 3.2;
+  let todas = null, lista = [];
+  const cae = (m, i) => ({ m, i, h: 7, v: 0, sq: 1, vs: 0, bx: 0, vx: 0, a: SITIOS[i][2], va: 0 });
+  function choca(e) {
+    e.vs -= -e.v * 1.05; e.v = e.v < -1.5 ? -e.v * 0.34 : 0; e.h = 0;
+    for (const o of lista) if (o !== e && o.h <= 0.4) { const d = Math.sign(o.i - e.i); o.vx += d * 1.9; o.va += d * 2.4; o.vs += 2.6; }
+  }
+  function mueve(e, dt) {
+    if (e.h > 0 || e.v > 0) { e.v -= 26 * dt; e.h += e.v * dt; if (e.h < 0) choca(e); }
+    e.vs += ((1 - e.sq) * 210 - e.vs * 9) * dt; e.sq = SQ.entre(e.sq + e.vs * dt, 0.45, 1.5);
+    e.vx += (-e.bx * 60 - e.vx * 5) * dt; e.bx += e.vx * dt;
+    e.va += (-(e.a - SITIOS[e.i][2]) * 60 - e.va * 5) * dt; e.a += e.va * dt;
+  }
+  return {
+    sale(i) {
+      if (!todas) todas = SITIOS.map(() => { const m = trasto('estrella'); sc.add(m); m.visible = false; return m; });
+      if (!lista.some(e => e.i === i)) lista.push(cae(todas[i], i));
+    },
+    quita() { for (const e of lista) e.m.visible = false; lista = []; },
+    // z: desde dónde se mira; y, a qué altura de la pantalla, en casillas de las de siempre
+    pinta(dt, tau, z, y) {
+      for (const e of lista) {
+        for (let q = 0; q < 2; q++) mueve(e, dt / 2);
+        const late = 1 + Math.sin(tau * 3 + e.i) * 0.03, w = 1.4 * z / Math.sqrt(e.sq) * late;
+        e.m.visible = true; e.m.rotation.y = -e.a - Math.sin(tau * 2 + e.i * 2) * 0.06;
+        e.m.position.set(3 + (SITIOS[e.i][0] + e.bx) * z, ALTO + e.h, (y + SITIOS[e.i][1]) * z); e.m.scale.set(w, 1.4 * z * e.sq, w);
+      }
+    },
+  };
+};
+
+;
 // Fans of Squish · adaptador · TABLERO: la alfombra, las casillas que se encienden, los trastos, los charcos y el agujero del túnel.
 'use strict';
 SQ.creaTablero = (taller, modelos) => {
   const { sc } = taller, casillas = new Map(), LUZ = new THREE.Color('#ffe066');
-  let g = null, trastos = [];
+  const cosas = SQ.creaCosasHuerto(taller);
+  // los colores de la alfombra (de fuera a dentro) y de las casillas, y los trastos que estorban
+  const TEMAS = {
+    cocina: { alfombra: ['#0b8c86', '#ffe9c2', '#12998c'], casillas: ['#45c9ad', '#5fd9bd'], trastos: ['caja', 'maceta', 'olla'] },
+    huerto: { alfombra: ['#7a4526', '#e2a867', '#4f9a3a'], casillas: ['#7fd450', '#94e05f'], trastos: ['lechuga', 'regadera', 'caja'] },
+  };
+  let g = null, trastos = [], ancho = 0, alto = 0;
   function losa(w, h, r, color, y, aspero = 0.7) {
     const s = new THREE.Shape(), a = -w / 2, b = -h / 2;
     s.moveTo(a + r, b); s.lineTo(-a - r, b); s.quadraticCurveTo(-a, b, -a, b + r); s.lineTo(-a, -b - r); s.quadraticCurveTo(-a, -b, -a - r, -b);
@@ -352,24 +635,37 @@ SQ.creaTablero = (taller, modelos) => {
   }
   function limpia() {
     if (!g) return;
+    cosas.limpia();
     sc.remove(g);
     g.traverse(m => { if (m.isMesh && m.geometry.type === 'ExtrudeGeometry') { m.geometry.dispose(); m.material.dispose(); } });
     casillas.clear(); trastos = [];
   }
+  // tres capas. En un tablero con huecos, cada casilla lleva las suyas y así dibujan su forma
+  const CAPAS = [[0.72, 0.20, -0.06], [0.54, 0.16, -0.045], [0.34, 0.12, -0.03]];
+  function alfombra(l, colores, fuera, pon) {
+    CAPAS.forEach(([mas, r, y], i) => {
+      if (!fuera.size) { g.add(losa(l.C + mas, l.R + mas, r, colores[i], y)); return; }
+      for (let f = 0; f < l.R; f++) for (let c = 0; c < l.C; c++) if (!fuera.has(f + ',' + c)) pon(losa(1 + mas, 1 + mas, r, colores[i], y), f, c);
+    });
+  }
   function monta(l, ox, oy) {
     limpia();
+    ancho = l.C; alto = l.R;
     g = new THREE.Group(); g.position.set(ox + l.C / 2, 0, oy + l.R / 2);
     sc.add(g);
     const pon = (m, r, c) => { m.position.x = c + 0.5 - l.C / 2; m.position.z = r + 0.5 - l.R / 2; g.add(m); };
-    g.add(losa(l.C + 0.72, l.R + 0.72, 0.20, '#0b8c86', -0.06), losa(l.C + 0.54, l.R + 0.54, 0.16, '#ffe9c2', -0.045), losa(l.C + 0.34, l.R + 0.34, 0.12, '#12998c', -0.03));
+    const tema = TEMAS[l.tema || 'cocina'], fuera = new Set((l.vacio || []).map(String));
+    alfombra(l, tema.alfombra, fuera, pon);
     for (let r = 0; r < l.R; r++) for (let c = 0; c < l.C; c++) {
-      const m = losa(0.95, 0.95, 0.10, (r + c) % 2 ? '#5fd9bd' : '#45c9ad', -0.015, 0.55);
+      if (fuera.has(r + ',' + c)) continue;
+      const m = losa(0.95, 0.95, 0.10, tema.casillas[(r + c) % 2], -0.015, 0.55);
       m.userData = { base: m.material.color.clone(), k: 0, quiere: 0 };
       pon(m, r, c); casillas.set(r + ',' + c, m);
     }
-    const mete = (k, [r, c]) => { const t = trasto(k); t.userData = { r, c, salta: 0 }; pon(t, r, c); trastos.push(t); };
-    l.tapa.forEach((p, i) => mete(['caja', 'maceta', 'olla'][(i + l.tapa.length + l.R + (l.zana ? 0 : 1)) % 3], p));
+    const mete = (k, [r, c]) => { const t = trasto(k); t.userData = { r, c, salta: 0 }; pon(t, r, c); trastos.push(t); return t; };
+    l.tapa.forEach((p, i) => mete(tema.trastos[(i + l.tapa.length + l.R + (l.zana ? 0 : 1)) % 3], p));
     if (l.zana) mete('zana', l.zana);
+    if (l.tema) cosas.monta(l, g, mete, trasto);
   }
   // t: { s: tamaño, oculto, hueco: de 0 a 1, cuánto se ha tragado ya el agujero }
   function anima(dt, t) {
@@ -385,8 +681,9 @@ SQ.creaTablero = (taller, modelos) => {
       const u = q.userData;
       u.salta = Math.max(0, u.salta - dt * 2.2);
       q.position.y = Math.abs(Math.sin(u.salta * 9)) * 0.22 * u.salta; q.rotation.z = Math.sin(u.salta * 22) * 0.13 * u.salta;
-      q.scale.setScalar(Math.max(0.001, 1 - hueco));
-      if (hueco) { q.rotation.y = hueco * 6; q.position.x *= 1 - hueco * 0.1; q.position.z *= 1 - hueco * 0.1; }
+      if (hueco) {
+        q.scale.setScalar(Math.max(0.001, 1 - hueco)); q.rotation.y = hueco * 6; q.position.x *= 1 - hueco * 0.1; q.position.z *= 1 - hueco * 0.1;
+      }
     }
   }
   // manchas planas sobre el suelo
@@ -400,7 +697,7 @@ SQ.creaTablero = (taller, modelos) => {
   }
   const charcos = [0, 1].map(() => mancha('#5cc4ff', 0.75, 0.035, 1)), agujero = [mancha('#35180e', 1, 0.06, 1), mancha('#1c0a06', 1, 0.08, 2)];
   return {
-    monta, anima, trasto,
+    monta, anima, trasto, donde: ([r, c]) => [g.position.x + c + 0.5 - ancho / 2, g.position.z + r + 0.5 - alto / 2], vivo: cosas.vivo, saca: cosas.saca, botaSeta: cosas.botaSeta,
     get grupo() { return g; },
     enciende(r, c, k = 0.85) { const m = casillas.get(r + ',' + c); if (m) m.userData.quiere = k; },
     saltaTrasto(r, c) { for (const t of trastos) if (t.userData.r === r && t.userData.c === c) t.userData.salta = 1; },
@@ -429,7 +726,7 @@ SQ.creaEscena = (lienzo, ruta) => {
   const taller = SQ.creaTaller(lienzo), modelos = SQ.creaModelos(ruta), tablero = SQ.creaTablero(taller, modelos), { sc, cam, ren } = taller;
   // pinta solo a unos cuantos y devuelve un lienzo con ese trozo del mundo; `fondo(g, c)` pinta antes lo de detrás
   function retrato(ver, [x, y, w, h], px, fondo) {
-    const cosas = sc.children.filter(q => q.isGroup || q.isMesh), seVeian = cosas.map(q => q.visible), nitidez = ren.getPixelRatio(), antes = ren.getSize(new THREE.Vector2());
+    const cosas = sc.children.filter(q => q.isGroup || q.isMesh), seVeian = cosas.map(q => q.visible), nitidez = ren.getPixelRatio(), antes = ren.getSize(new THREE.Vector2()), lejos = taller.aleja(1), vista = cam.view && cam.view.enabled ? { ...cam.view } : null;
     cosas.forEach(q => { q.visible = ver.includes(q); });
     cam.setViewOffset(SQ.W * 100, SQ.H * 100, x * 100, y * 100, w * 100, h * 100);
     taller.mide(px, Math.round(px * h / w), 1); taller.pinta();
@@ -437,15 +734,23 @@ SQ.creaEscena = (lienzo, ruta) => {
     c.width = px; c.height = Math.round(px * h / w);
     if (fondo) fondo(g, c);
     g.drawImage(ren.domElement, 0, 0);
-    cam.clearViewOffset(); taller.mide(antes.x, antes.y, nitidez);
+    if (vista) cam.setViewOffset(vista.fullWidth, vista.fullHeight, vista.offsetX, vista.offsetY, vista.width, vista.height); else cam.clearViewOffset();
+    taller.mide(antes.x, antes.y, nitidez); taller.aleja(lejos);
     cosas.forEach((q, i) => { q.visible = seVeian[i]; });
     return c;
   }
+  const tierra = SQ.creaTierra(), estrellas = SQ.creaEstrellas(sc, tablero.trasto);
+  let topo = null, espiral = null;   // del huerto: llegan con sus modelos
   return {
-    retrato, modelos,
+    retrato, modelos, tierra, estrellas,
     cuerpo: (k, w, h) => new SQ.Cuerpo(taller, modelos.de(k), w, h),
     trasto(k) { const t = tablero.trasto(k); sc.add(t); return t; },
     tablero: tablero.monta, anima: tablero.anima, enciende: tablero.enciende, saltaTrasto: tablero.saltaTrasto, charcos: tablero.charcos, agujero: tablero.agujero,
+    vivo: tablero.vivo, botaSeta: tablero.botaSeta, saca: (q, retraso) => tablero.saca(q, retraso, () => tierra.terrones(...tablero.donde(q), 7, 2.6)),
+    terrones: tierra.terrones, salpica: tierra.salpica, aleja: taller.aleja,
+    abreHuerto(caras) { topo = SQ.creaTopo3d({ cuerpo: this.cuerpo, trasto: this.trasto }, caras); espiral = SQ.creaEspiral3d(sc, tablero.trasto); },
+    // el topo y su túnel; devuelve la fuerza de la bombilla
+    pintaHuerto(E, dt) { if (!topo) return 1; topo.pinta(E.topo, dt, E.tau); return espiral.pinta(E.tun); },
     lienzo,
     mide(ancho, alto, nitidez) { cam.clearViewOffset(); taller.mide(ancho, alto, nitidez); },
     // mira solo a un trozo del mundo, [x, y, ancho, alto], y lo pinta de `ancho` por `alto` píxeles
@@ -830,7 +1135,7 @@ SQ.creaEscena = (lienzo, ruta) => {
 })();
 
 ;
-// Fans of Squish · adaptador · dibujo plano · BOCADILLO: lo que quiere cada especie, sin una palabra. R: los retratos ya pintados de cada animal.
+// Fans of Squish · adaptador · dibujo plano · BOCADILLO: lo que quiere cada especie, sin una palabra (las del huerto, en huerto/bocadillos.js). R: los retratos ya pintados de cada animal.
 'use strict';
 (() => {
   const LUZ = '#ffe066', MENTA = '#bfeee0', CLARO = '#e8fbf5', ROJO = '#e8403a';
@@ -851,7 +1156,7 @@ SQ.creaEscena = (lienzo, ruta) => {
   function rejilla(g, filas, columnas, [ancho, alto], l, pinta) {
     for (let i = 0; i < filas; i++) for (let j = 0; j < columnas; j++) celda(g, (j - (columnas - 1) / 2) * ancho, (i - 1) * alto - 0.04, l, pinta(i, j) ? LUZ : MENTA);
   }
-  const QUIERE = {
+  const QUIERE = SQ.dibujo.quiere = {
     bunny(g, R) { pon(g, R.zana, -0.36, -0.04, 0.92); SQ.dibujo.corazon(g, 0.12, -0.02, 0.30, 1); pon(g, R.bunny, 0.50, -0.04, 0.62); },
     sq(g, R) { pon(g, R.sq1, -0.40, -0.02, 0.74); pon(g, R.sq2, 0.40, -0.02, 0.74); SQ.dibujo.corazon(g, 0, -0.26, 0.28, 1); },
     fox(g, R) { rejilla(g, 3, 3, [0.33, 0.33], 0.30, (i, j) => i !== 1 && j !== 1); pon(g, R.fox, -0.33, -0.37, 0.46); },
@@ -864,6 +1169,7 @@ SQ.creaEscena = (lienzo, ruta) => {
       g.setLineDash([0.07, 0.06]); g.beginPath(); g.moveTo(-0.16, -0.10); g.lineTo(0.16, -0.10); g.lineWidth = 0.05; g.lineCap = 'butt'; g.strokeStyle = ROJO; g.stroke(); g.setLineDash([]);
     },
   };
+  SQ.dibujo.piezas = { pon, celda, aspa, aSuAire, rejilla, LUZ, MENTA };
   function globo(g) {
     const caja = new Path2D();
     caja.roundRect(-0.82, -0.62, 1.64, 1.16, 0.40);
@@ -887,11 +1193,11 @@ SQ.creaEscena = (lienzo, ruta) => {
 // que vuela entre ellos. Lo usan el tablero (interfaz/lienzo.js) y la cocina del inicio (inicio/vivos.js).
 'use strict';
 SQ.dibujo.sobreUno = (g, a, t) => {
-  const { dibujo, W } = SQ, [x, y] = a.b.donde();
+  const { dibujo, E } = SQ, [x, y] = a.b.donde();
   if (a.sueno && !a.mimo) dibujo.zetas(g, x, y, t + a.fila);
-  if (a.estrellas) dibujo.mareo(g, x, y - 0.55, t);
+  if (a.estrellas || a.mareado > 1.3) dibujo.mareo(g, x, y - 0.55, t);
   if (a.chorros) for (const s of [-1, 1]) dibujo.chorro(g, x + s * 0.20, y - 0.02, s, t + a.fila);
-  if (a.nube > 0.03) dibujo.nube(g, SQ.entre(x + 0.80, 0.75, W - 0.75), Math.max(0.8, y - 1.22), a.nube * (1.05 + Math.sin(t * 7) * 0.03), t);
+  if (a.nube > 0.03) dibujo.nube(g, SQ.entre(x + 0.80, E.x0 + 0.75, E.x1 - 0.75), Math.max(0.8, y - 1.22), a.nube * (1.05 + Math.sin(t * 7) * 0.03), t);
 };
 SQ.dibujo.vuelan = (g, E) => {
   const { dibujo } = SQ;
@@ -902,6 +1208,151 @@ SQ.dibujo.vuelan = (g, E) => {
   }
   for (const p of E.part) if (p.t > 0) dibujo.corazon(g, p.x + Math.sin(p.t * 4 + p.f) * 0.14, p.y - p.t * p.v, p.k * Math.min(1, p.t * 8), Math.max(0, 1 - p.t / 1.3));
 };
+
+;
+// Fans of Squish · adaptador · huerto · BOCADILLOS: lo que quieren las variantes, el sol, la sombra, el barro y «gírame». Sigue a dibujo/bocadillo.js.
+'use strict';
+(() => {
+  const { pon, celda, aspa, aSuAire, LUZ, MENTA } = SQ.dibujo.piezas, corazon = SQ.dibujo.corazon, TINTA = '#35121a';
+  function sol(g, x, y, r) {
+    g.strokeStyle = TINTA; g.lineCap = 'round';
+    for (const [ancho, color] of [[0.10, TINTA], [0.055, '#ffb41f']]) {
+      g.lineWidth = ancho; g.strokeStyle = color; g.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.moveTo(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 1.35); g.lineTo(x + Math.cos(a) * r * 1.75, y + Math.sin(a) * r * 1.75); }
+      g.stroke();
+    }
+    g.beginPath(); g.arc(x, y, r, 0, SQ.TAU); g.fillStyle = '#ffd23c'; g.fill(); g.lineWidth = 0.03; g.strokeStyle = TINTA; g.stroke();
+  }
+  function nube(g, x, y, r) {
+    const bolas = [[-0.9, 0.15, 0.6], [0, -0.2, 0.85], [0.9, 0.15, 0.6], [0, 0.3, 0.6]];
+    for (const [extra, color] of [[0.03, TINTA], [0, '#ffffff']]) { g.fillStyle = color; g.beginPath(); for (const [a, b, c] of bolas) { g.moveTo(x + a * r + c * r + extra, y + b * r); g.arc(x + a * r, y + b * r, c * r + extra, 0, SQ.TAU); } g.fill(); }
+  }
+  function charco(g, x, y, r) {
+    g.beginPath(); g.ellipse(x, y, r, r * 0.62, 0, 0, SQ.TAU); g.ellipse(x + r * 0.75, y + r * 0.42, r * 0.36, r * 0.26, 0, 0, SQ.TAU);
+    g.lineWidth = 0.05; g.strokeStyle = TINTA; g.stroke(); g.fillStyle = '#7a4a2e'; g.fill();
+    g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.2, r * 0.3, r * 0.12, -0.3, 0, SQ.TAU); g.fillStyle = '#a8704c'; g.fill();
+  }
+  // la flecha redonda: «gírame»
+  SQ.dibujo.flechaGiro = (g, x, y, r) => {
+    const fin = 4.35, [px, py] = [x + Math.cos(fin) * r, y + Math.sin(fin) * r], a = fin + Math.PI / 2 + 0.2, l = r * 0.62;
+    const punta = () => { g.beginPath(); g.moveTo(px + Math.cos(a) * l, py + Math.sin(a) * l); g.lineTo(px + Math.cos(a + 2.2) * l * 0.95, py + Math.sin(a + 2.2) * l * 0.95); g.lineTo(px + Math.cos(a - 2.2) * l * 0.95, py + Math.sin(a - 2.2) * l * 0.95); g.closePath(); };
+    g.lineJoin = g.lineCap = 'round';
+    for (const [ancho, color] of [[r * 0.52, TINTA], [r * 0.30, '#2fa8ff']]) {
+      g.lineWidth = ancho; g.strokeStyle = g.fillStyle = color; g.beginPath(); g.arc(x, y, r, -0.55, fin); g.stroke();
+      punta(); if (color === TINTA) { g.lineWidth = r * 0.22; g.stroke(); } g.fill();
+    }
+  };
+  Object.assign(SQ.dibujo.quiere, {
+    conejoN(g, R) { pon(g, R.zana, -0.34, -0.04, 0.86); aspa(g, -0.34, -0.02, 0.24, 0.10); pon(g, R.conejoN, 0.42, -0.04, 1.02); },
+    sqA(g, R) { aSuAire(g, R, 'sqA', { lados: [[-0.42, 0], [0.42, 0]], l: 0.32, q: 0.08, grosor: 0.055, h: 0.96 }); },
+    zorroB(g, R) {
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const borde = i !== 1 || j % 4 === 0, x = (j - 2) * 0.31, y = (i - 1) * 0.33; celda(g, x, y - 0.04, 0.28, borde ? MENTA : LUZ); if (borde && (i + j) % 2 === 0) aspa(g, x, y, 0.06, 0.045); }
+      pon(g, R.zorroB, 0, -0.05, 0.56);
+    },
+    castorV(g, R) { for (const s of [-1, 1]) { celda(g, s * 0.52, -0.04, 0.36, LUZ); corazon(g, s * 0.52, -0.06, 0.20, 1); } pon(g, R.castorV, 0, -0.04, 0.72); },
+    mapacheD(g, R) { charco(g, -0.50, -0.26, 0.17); aspa(g, -0.48, -0.20, 0.13, 0.07); pon(g, R.caja, -0.48, 0.22, 0.34); aspa(g, -0.48, 0.26, 0.13, 0.07); pon(g, R.mapacheD, 0.26, -0.04, 0.98); },
+    huronR(g, R) {
+      for (let i = 0; i < 3; i++) celda(g, -0.36, (i - 1) * 0.33 - 0.04, 0.30, LUZ);
+      g.save(); g.translate(0.22, -0.04); g.rotate(Math.PI / 2); pon(g, R.huronR, 0, 0, 0.24); g.restore();
+    },
+    meer(g, R) { sol(g, -0.36, -0.04, 0.19); pon(g, R.meer, 0.36, -0.04, 0.96); },
+    cow(g, R) { nube(g, -0.40, -0.22, 0.20); g.fillStyle = '#3b6b5a88'; g.beginPath(); g.ellipse(-0.40, 0.24, 0.30, 0.10, 0, 0, SQ.TAU); g.fill(); pon(g, R.cow, 0.32, -0.02, 0.62); },
+    barroSi(g, R) { charco(g, -0.38, 0, 0.30); corazon(g, -0.38, -0.26, 0.22, 1); pon(g, R.coon, 0.38, -0.04, 0.96); },
+    barroNo(g) { charco(g, -0.04, -0.04, 0.38); aspa(g, 0, 0, 0.30, 0.11); },
+    gira(g) { SQ.dibujo.flechaGiro(g, 0, -0.04, 0.32); },
+  });
+})();
+
+;
+// Fans of Squish · adaptador · huerto · A OSCURAS: una manta negra sobre el tablero con un círculo de luz por cada animal contento y otro por el
+// que se lleva en la mano. El suelo donde esperan queda en penumbra, para poder verlos.
+'use strict';
+// lo que alumbra un animal, en casillas
+SQ.dibujo.alcance = (E, a) => {
+  if (a.puesto && a.bien) return 1.05 + Math.max(a.w, a.h) * 0.62;
+  if (E.suj && E.suj.a === a) return 1.15;
+  return a.puesto ? 0.7 : 0;
+};
+// los círculos de luz de ahora, [x, y, radio]; `memoria` los hace crecer y apagarse poco a poco
+SQ.dibujo.luces = (E, memoria) => {
+  const luces = [], { alcance } = SQ.dibujo;
+  for (const a of E.A) {
+    memoria[a.k] = (memoria[a.k] || 0) + (alcance(E, a) - (memoria[a.k] || 0)) * 0.12;
+    if (memoria[a.k] > 0.05) luces.push([a.x, a.y, memoria[a.k] * (1 + 0.02 * Math.sin(E.tau * 9 + a.x))]);
+  }
+  return luces;
+};
+SQ.dibujo.oscuro = (g, E, memoria) => {
+  const { puzle: l, OX, OY } = E, luces = SQ.dibujo.luces(E, memoria);
+  const manto = E.escena === 'fiesta' ? 0 : 1;
+  memoria.manto = (memoria.manto || 0) + (manto - (memoria.manto || 0)) * 0.08;
+  if (memoria.manto < 0.02) return;
+  const luz = (paradas, [x, y, r]) => { const q = g.createRadialGradient(x, y, 0, x, y, r); paradas.forEach(([k, c]) => q.addColorStop(k, c)); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, SQ.TAU); g.fill(); };
+  g.save(); g.globalAlpha = memoria.manto;
+  g.fillStyle = 'rgba(16,8,20,.42)'; g.fillRect(E.x0, 0, E.x1 - E.x0, 30);
+  g.fillStyle = 'rgba(16,8,20,.90)'; g.beginPath(); g.roundRect(OX - 0.36, OY - 0.36, l.C + 0.72, l.R + 0.72, 0.3); g.fill();
+  g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out';
+  for (const q of luces) luz([[0, 'rgba(0,0,0,1)'], [0.62, 'rgba(0,0,0,.94)'], [1, 'rgba(0,0,0,0)']], q);
+  g.globalCompositeOperation = 'source-over';
+  for (const q of luces) luz([[0, 'rgba(255,214,120,.20)'], [1, 'rgba(255,190,90,0)']], q);
+  g.restore();
+};
+
+;
+// Fans of Squish · adaptador · huerto · dibujo plano por encima del túnel: la luz de la bombilla del topo, los terrones que pasan, el barro que
+// se estampa en la pantalla y el círculo que se cierra al entrar y al salir.
+'use strict';
+(() => {
+  const { TAU } = SQ, TINTA = '#35121a';
+  const MANCHAS = [[1.0, 3.0, 0.62], [4.9, 4.4, 0.72], [2.5, 1.8, 0.42], [5.2, 9.4, 0.55], [0.8, 8.8, 0.7], [3.7, 11.2, 0.6], [1.7, 6.0, 0.34]].map(([x, y, r], i) => ({ x, y, r, sale: 0.15 + i * 0.18 }));
+  function luz(g, x, y, r, paradas) {
+    const q = g.createRadialGradient(x, y, 0, x, y, r);
+    paradas.forEach(([k, c]) => q.addColorStop(k, c));
+    g.fillStyle = q; g.fillRect(0, 0, SQ.W, SQ.H + 0.2);
+  }
+  function bombilla(g, x, y, v, fuerza, t) {
+    if (v.negro) luz(g, x, y + 1, fuerza > 0.5 ? 4.6 : 1.8, [[0, 'rgba(10,4,14,0)'], [0.55, 'rgba(10,4,14,.12)'], [1, 'rgba(10,4,14,.52)']]);
+    g.globalCompositeOperation = 'lighter';
+    const z = fuerza * (1 + 0.05 * Math.sin(t * 23));
+    for (const [r, o] of [[2.4, 0.15], [0.75, 0.55]]) luz(g, x, y, r * z, [[0, `rgba(255,226,130,${o})`], [1, 'rgba(255,180,70,0)']]);
+    g.globalCompositeOperation = 'source-over';
+  }
+  function terrones(g, v, t) {
+    const colores = v.disco ? ['#ffe27a', '#ff8a9a', '#a0ecff'] : v.negro ? ['#3a2638', '#3a2638', '#4a3248'] : ['#8f5434', '#c98d5a', '#6b3d26'];
+    for (let i = 0; i < 22; i++) {
+      const k = (t * 1.5 + i * 0.381) % 1, a = i * 2.4 - t * 2.6, r = 1.9 + k * k * 7, w = 0.03 + 0.13 * k * k;
+      g.beginPath(); g.ellipse(3 + Math.cos(a) * r, 6.3 + Math.sin(a) * r, w * 1.2, w, a * 3, 0, TAU);
+      g.fillStyle = colores[i % 3]; g.fill(); g.lineWidth = w * 0.28; g.strokeStyle = TINTA; g.stroke();
+    }
+  }
+  // un pegote que se estampa y va chorreando
+  function mancha(g, { x, y, r, sale }, reloj) {
+    const k = reloj - sale;
+    if (k < 0) return;
+    const s = Math.min(1, k / 0.10) * (1 + 0.25 * Math.max(0, 1 - k / 0.3) * Math.cos(k * 30)), chorrea = Math.max(0, k - 0.35) * 0.9;
+    g.save(); g.translate(x, y); g.beginPath();
+    for (let j = 0; j <= 60; j++) {
+      const a = j / 60 * TAU, q = r * s * (1 + 0.07 * Math.sin(a * 5 + x * 3) + 0.09 * Math.sin(a * 3 + y)), px = Math.cos(a) * q;
+      let py = Math.sin(a) * q;
+      if (py > 0) for (const [dx, largo] of [[-0.4, 0.7], [0.12, 1.2], [0.5, 0.5]]) py += Math.exp(-((px / r - dx) ** 2) * 13) * chorrea * largo;
+      g[j ? 'lineTo' : 'moveTo'](px, py);
+    }
+    g.closePath(); g.fillStyle = '#7a4a2e'; g.fill(); g.lineWidth = 0.055; g.lineJoin = 'round'; g.strokeStyle = TINTA; g.stroke();
+    g.beginPath(); g.ellipse(-r * 0.3 * s, -r * 0.35 * s, r * 0.24 * s, r * 0.13 * s, -0.6, 0, TAU); g.fillStyle = 'rgba(255,226,196,.65)'; g.fill();
+    g.restore();
+  }
+  SQ.dibujo.espiral = (g, tun, topo, fuerza) => {
+    const v = SQ.TUNELES[tun.variante], t = tun.reloj + 0.6;
+    bombilla(g, topo.x, topo.y - 0.95 * topo.s, v, fuerza, t); terrones(g, v, t);
+    if (v.barro) for (const m of MANCHAS) mancha(g, m, tun.reloj);
+  };
+  // k: de 0, cerrado, a 1, abierto del todo. W y H, lo que se ve
+  SQ.dibujo.iris = (g, k, W, H) => {
+    if (k >= 1) return;
+    const r = Math.max(0.001, k * Math.hypot(W, H) / 2 * 1.05);
+    g.fillStyle = '#1c0a06'; g.beginPath(); g.rect(-1, -1, W + 2, H + 2); g.moveTo(W / 2 + r, H / 2); g.arc(W / 2, H / 2, r, 0, TAU, true); g.fill('evenodd');
+  };
+})();
 
 ;
 // Fans of Squish · adaptador · VOCES: los ruiditos de los animales y los efectos, por código. Provisionales: los definitivos los graban ellos.
@@ -1082,73 +1533,61 @@ SQ.creaVoz = () => {
 };
 
 ;
-// Fans of Squish · adaptador · MÚSICA: la charanga en cinco pistas que suenan a la vez: la base siempre, y las demás entran con cada animal contento.
+// Fans of Squish · adaptador · MÚSICA: cada habitación tiene su canción, en cinco pistas que suenan a la vez: la base siempre, y las demás
+// entran con cada animal contento. Las dos duran lo mismo y van al mismo compás. La de una habitación no se baja hasta que se entra.
 'use strict';
 SQ.creaMusica = ruta => {
-  const N = 5,
-    ENTRA = (4 * 60) / 148,
-    DURA = (96 * 60) / 148,
-    VOL = 0.42;
-  let ac = null,
-    g = [],
-    general = null,
-    quiero = [1, 0, 0, 0, 0],
-    si = true,
-    cargando = null,
-    fallo = '';
-  async function carga() {
-    const b = await Promise.all(
-      [...Array(N).keys()].map(async i => {
-        const r = await fetch(ruta(i));
-        if (!r.ok) throw new Error('pista ' + i + ': ' + r.status);
-        return ac.decodeAudioData(await r.arrayBuffer());
-      }),
-    );
-    general = ac.createGain();
-    general.gain.value = si ? VOL : 0;
-    general.connect(ac.destination);
-    const t = ac.currentTime + 0.08;
-    b.forEach((x, i) => {
-      const s = ac.createBufferSource();
-      s.buffer = x;
-      s.loop = true;
-      s.loopStart = ENTRA;
-      s.loopEnd = ENTRA + DURA;
-      g[i] = ac.createGain();
-      g[i].gain.value = quiero[i];
-      s.connect(g[i]);
-      g[i].connect(general);
-      s.start(t);
-    });
+  const N = 5, ENTRA = (4 * 60) / 148, DURA = (96 * 60) / 148, VOL = 0.42, PRISA = 1.3;
+  const salas = {};   // las que ya se han pedido: { mando, pistas: [{ s, g }] }
+  let ac = null, general = null, sala = 'cocina', llenas = 0, si = true, fallo = '';
+  const hasta = (parametro, valor, tarda) => parametro.setTargetAtTime(valor, ac.currentTime, tarda);
+
+  async function baja(cual, i) {
+    const r = await fetch(ruta(cual, i));
+    if (!r.ok) throw new Error(cual + ' ' + i + ': ' + r.status);
+    return ac.decodeAudioData(await r.arrayBuffer());
   }
-  function arranca(c) {
-    if (!c || cargando) return;
-    ac = c;
-    cargando = carga().catch(e => {
-      fallo = e.message;
-      console.warn('Squish: sin música: ' + fallo);
-    });
+  function pista(buffer, i, mando, cuando) {
+    const s = ac.createBufferSource(), g = ac.createGain();
+    Object.assign(s, { buffer, loop: true, loopStart: ENTRA, loopEnd: ENTRA + DURA });
+    g.gain.value = i <= llenas ? 1 : 0;
+    s.connect(g); g.connect(mando); s.start(cuando);
+    return { s, g };
   }
-  // de 0 a 1: que parte de los animales esta contenta
-  function llena(k) {
-    const n = Math.round(k * (N - 1));
-    quiero = quiero.map((_, i) => (i <= n ? 1 : 0));
-    g.forEach((x, i) => x.gain.setTargetAtTime(quiero[i], ac.currentTime, 0.1));
+  async function trae(cual) {
+    const sonidos = await Promise.all(Array.from({ length: N }, (_, i) => baja(cual, i))), mando = ac.createGain(), cuando = ac.currentTime + 0.08;
+    mando.gain.value = 0; mando.connect(general);
+    salas[cual] = { mando, pistas: sonidos.map((b, i) => pista(b, i, mando, cuando)) };
+    mezcla();
   }
-  function suena(v) {
-    si = v;
-    if (general) general.gain.setTargetAtTime(v ? VOL : 0, ac.currentTime, 0.08);
+  // se oye solo la de esta habitación; mientras se baja, sigue la que hubiera
+  function mezcla() {
+    if (!salas[sala] || !salas[sala].mando) return;
+    for (const [cual, q] of Object.entries(salas)) if (q.mando) hasta(q.mando.gain, cual === sala ? 1 : 0, 0.15);
+  }
+  function pide(cual) {
+    if (!ac || salas[cual]) return;
+    salas[cual] = {};
+    trae(cual).catch(e => { delete salas[cual]; fallo = e.message; console.warn('Squish: sin música: ' + fallo); });
   }
   return {
-    arranca,
-    llena,
-    suena,
-    get si() {
-      return si;
+    arranca(c) {
+      if (!c || ac) return;
+      ac = c; general = ac.createGain(); general.gain.value = si ? VOL : 0; general.connect(ac.destination);
+      pide(sala);
     },
-    get fallo() {
-      return fallo;
+    // cambia a la canción de esa habitación
+    entra(cual) { sala = cual; pide(cual); if (ac) mezcla(); },
+    // de 0 a 1: qué parte de los animales está contenta
+    llena(k) {
+      llenas = Math.round(k * (N - 1));
+      for (const { pistas = [] } of Object.values(salas)) pistas.forEach((q, i) => hasta(q.g.gain, i <= llenas ? 1 : 0, 0.1));
     },
+    // por el túnel del huerto, la canción se acelera
+    prisa(v) { for (const { pistas = [] } of Object.values(salas)) for (const q of pistas) hasta(q.s.playbackRate, v ? PRISA : 1, v ? 0.5 : 0.08); },
+    suena(v) { si = v; if (general) hasta(general.gain, v ? VOL : 0, 0.08); },
+    get si() { return si; },
+    get fallo() { return fallo; },
   };
 };
 
@@ -1164,7 +1603,7 @@ SQ.Animal = class {
     this.viste(this.deSiempre);
     this.fila = SQ.CARAS.indexOf(this.d);
     this.o = SQ.OJOS[this.d].map(q => ({ ...q, p: new Path2D(q.d) }));
-    this.mira = [0, 0]; this.esp = 0; this.en = [3, 9];   // a dónde mira, cuánto ha girado el ojo en espiral y dónde espera en el suelo
+    this.mira = [0, 0]; this.esp = 0; this.giro = 0; this.en = [3, 9];   // a dónde mira, cuánto ha girado el ojo en espiral y dónde espera en el suelo
     this.reset();
   }
   reset() {
@@ -1172,6 +1611,8 @@ SQ.Animal = class {
     this.puesto = null; this.liado = this.mal = this.bien = this.nocabe = false;
     this.mimo = this.susto = this.cierra = this.alza = this.lado = this.vx = this.vy = this.nube = this.boca = this.contento = this.sueno = this.quieto = 0;
     this.ox = null; this.parp = 1 + Math.random() * 4; this.brinco = 0; this.sello = '';
+    this.ang = this.quiereAng = this.mareado = 0;   // lo que lleva girado y hasta dónde va
+    this.dice = '';   // el dibujo de su bocadillo
     this.limpio();
     this.b.pon(this.x, this.y, 0); this.b.ve(true);
   }
@@ -1179,7 +1620,7 @@ SQ.Animal = class {
   limpio() {
     Object.assign(this, { cara: '', salto: 0, gy: 0, s: 1, sy: 1, rojo: 0, hollin: 0, sucio: 0, nitidez: 1, chorros: false, estrellas: false, tiembla: false });
   }
-  prepara(modelo) { return this.cuerpos[modelo] || (this.cuerpos[modelo] = this.cosas.escena.cuerpo(modelo, this.w, this.h)); }
+  prepara(modelo) { return this.cuerpos[modelo] || (this.cuerpos[modelo] = this.cosas.escena.cuerpo(modelo, SQ.ANIMALES[this.k].w, SQ.ANIMALES[this.k].h)); }
   viste(modelo) { this.mod = modelo; this.b = this.prepara(modelo); this.g = this.b.cv.getContext('2d'); }
   // la mitad de las veces, el de siempre; la otra mitad, otra postura de las que ya han cargado
   gesto() {
@@ -1192,7 +1633,7 @@ SQ.Animal = class {
   // qué cara pone: la que mande el lío y, si no, la primera que toque
   modo() {
     if (this.cara) return this.cara === 'fantasma' ? 'base' : this.cara;
-    const toca = [[this.nocabe, 'apre'], [this.susto > 0, 'susto'], [this.mimo > 0.25 || this.contento > 0, 'mimo'], [this.mal, 'enfado'], [this.sueno > 0, 'cerr'], [this.cierra > 0, this.guina ? 'guino' : 'cerr']];
+    const toca = [[this.nocabe, 'apre'], [this.susto > 0, 'susto'], [this.mareado > 0, 'mareo'], [this.mimo > 0.25 || this.contento > 0, 'mimo'], [this.mal, 'enfado'], [this.sueno > 0, 'cerr'], [this.cierra > 0, this.guina ? 'guino' : 'cerr']];
     return (toca.find(q => q[0]) || [true, 'base'])[1];
   }
   pintaCara() {
@@ -1270,9 +1711,41 @@ SQ.iconos = (() => {
     estrellas: (n, si = '#ffd23a', no = '#e9cfa6') => tres(i => dibujo(ESTRELLA, i <= n ? si : no)),
     vidas: n => tres(i => dibujo(CORAZON, i <= n ? '#ff5d8a' : '#d9b48c')),
     vida: dibujo(CORAZON, '#ff5d8a'),
+    estrella: dibujo(ESTRELLA, '#ffd23a'),
     corona: dibujo('M3 19L2 7l5.500 4L12 4l4.500 7L22 7l-1 12z', '#ffd23a', ' class="sq-cor"'),
   };
 })();
+
+;
+// Fans of Squish · adaptador · BOLSA: las monedas que se tienen, encima del botón Pista. Las que se ganan vuelan hasta ella una a una.
+'use strict';
+SQ.creaBolsa = () => {
+  const { $ } = SQ, bolsa = $('bolsa'), cifra = bolsa.lastElementChild, sinMoverse = matchMedia('(prefers-reduced-motion: reduce)');
+  const VUELO = 620, CADA = 75, MAXIMO = 10;
+  let tiene = 0, turno = 0;
+  const escribe = n => { cifra.textContent = n; };
+  function bote() { bolsa.classList.remove('sq-bote'); void bolsa.offsetWidth; bolsa.classList.add('sq-bote'); }
+  const centro = q => { const r = q.getBoundingClientRect(), c = $('caja').getBoundingClientRect(); return [r.left - c.left + r.width / 2, r.top - c.top + r.height / 2]; };
+  function moneda([x0, y0], [x1, y1], i, llega) {
+    const m = document.createElement('i');
+    m.className = 'sq-mon sq-vuela'; $('caja').append(m);
+    const lado = (i % 2 ? 1 : -1) * (14 + i * 5), en = (x, y, s) => ({ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})` });
+    const vuelo = m.animate([en(x0, y0, 0.4), { ...en(x0 + lado, y0 - 34, 1.25), offset: 0.3 }, en(x1, y1, 0.8)], { duration: VUELO, delay: i * CADA, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'both' });
+    vuelo.onfinish = () => { m.remove(); llega(); };
+  }
+  return {
+    pon(n) { turno++; tiene = n; escribe(n); },
+    // de lo que había a `n`, saliendo de `origen`
+    vuelan(n, origen) {
+      const suyo = ++turno, antes = tiene, gana = n - antes, cuantas = Math.min(MAXIMO, gana);
+      tiene = n;
+      if (gana <= 0 || sinMoverse.matches) { escribe(n); return; }
+      const a = centro(origen), b = centro(bolsa.firstElementChild);
+      let van = 0;
+      for (let i = 0; i < cuantas; i++) moneda(a, b, i, () => { if (suyo !== turno) return; van++; escribe(Math.round(antes + gana * van / cuantas)); bote(); });
+    },
+  };
+};
 
 ;
 // Fans of Squish · adaptador · PANTALLA (puerto `pantalla`): lo que se escribe encima del juego. Qué capa se ve, el cartel de arriba, la
@@ -1281,22 +1754,40 @@ SQ.iconos = (() => {
 SQ.$ = id => document.getElementById('sq-' + id);
 SQ.creaPantalla = () => {
   const { $, iconos } = SQ, CAPAS = { juego: ['juego'], fiesta: ['fiesta'], foto: ['foto'], fin: ['fin'], inicio: ['inicio', 'barra'], tunel: [] };
+  const CON_BOLSA = ['juego', 'fiesta', 'fin'], bolsa = SQ.creaBolsa();
   let reloj = 0;
   const vidas = n => { $('mejor').innerHTML = iconos.vidas(n); };
 
   function muestra(escena, E) {
     for (const [cual, capas] of Object.entries(CAPAS)) for (const c of capas) $(c).hidden = cual !== escena;
-    $('lista').hidden = $('ranking').hidden = true;
+    $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta');
+    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = true;
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
     $('marca').textContent = E.guarda.record || '';
+    $('casa').classList.toggle('sq-con-huerto', SQ.abierta(1));
+    $('huerto').hidden = $('letrero-huerto').hidden = !SQ.existe(1);
+    const faltan = SQ.faltanEstrellas(1, E.guarda.estrellas), pide = SQ.HABITACIONES[1].pide;
+    $('letrero-huerto').innerHTML = tr('Huerto') + (faltan && !SQ.abierta(1) ? ` <b>${pide - faltan}/${pide}${iconos.estrella}</b>` : '');
   }
-  // sin monedas la pista sale gratis (iría con anuncio) y no se enseña el precio; en el reto siempre cuesta
-  const precio = ({ guarda, reto }) => { $('precio').hidden = !reto && guarda.monedas < AJUSTES.reglas.pista; };
-  function cartel({ n, reto, guarda }) {
-    precio({ guarda, reto });
+  // lo que cuesta la siguiente pista; al acabarse, el botón se apaga. Sin monedas iría con anuncio y no se enseña el precio
+  function precio({ guarda, reto, pistas }) {
+    bolsa.pon(guarda.monedas);
+    const q = SQ.precioPista(pistas, guarda.monedas, !!reto, AJUSTES.reglas.pistas);
+    $('pis').classList.toggle('sq-gastada', !q);
+    $('precio').hidden = !q || (q.anuncio && !q.paga);
+    if (q) $('precio').lastChild.textContent = q.cuesta;
+  }
+  // desde la segunda se elige: monedas o anuncio
+  function eligePista({ cuesta, paga }) {
+    $('con-monedas').lastElementChild.textContent = cuesta; $('con-monedas').classList.toggle('sq-gastada', !paga);
+    $('elige').hidden = false;
+  }
+  const titulo = n => (SQ.esDuro(n) ? '¡Difícil! {n}' : SQ.habitacionDe(n) ? 'Huerto {n}' : 'Cocina {n}');
+  function cartel({ n, reto, guarda, pistas }) {
+    precio({ guarda, reto, pistas }); $('elige').hidden = true;
     const duro = !reto && SQ.esDuro(n);
-    $('nombre').textContent = reto ? tr('Reto {n}', { n: reto.r }) : tr(duro ? '¡Difícil! {n}' : 'Cocina {n}', { n: n + 1 });
+    $('nombre').textContent = reto ? tr('Reto {n}', { n: reto.r }) : tr(titulo(n), { n: n + 1 });
     if (reto) vidas(reto.vidas); else $('mejor').innerHTML = iconos.estrellas(guarda.estrellas[n]);
     $('cartel').classList.toggle('sq-duro', !!reto || duro);
   }
@@ -1312,7 +1803,9 @@ SQ.creaPantalla = () => {
     $('ganadas').innerHTML = iconos.estrellas(hechas, '#ffd23a', '#b9794a');
     $('gano').lastElementChild.textContent = '+' + pago;
     $('gano').style.visibility = pago ? 'visible' : 'hidden'; $('doble').style.visibility = pago && !reto ? 'visible' : 'hidden';
-    $('otra').hidden = hechas === 3 || !!reto;
+    [...$('ganadas').children].forEach((s, i) => s.classList.toggle('sq-ganada', i < hechas));   // esas las pone el 3D, de gelatina
+    bolsa.vuelan(guarda.monedas, $('gano'));
+    $('otra').hidden = hechas === 3 || !!reto; $('a-casa').hidden = $('a-lista').hidden = !!reto;
     $('fiesta').classList.toggle('sq-solo', !!reto || !pago);
   }
   const FINALES = {
@@ -1324,19 +1817,27 @@ SQ.creaPantalla = () => {
     $('ganadas2').lastElementChild.textContent = '+' + ganado;
   }
   const colorDe = (q, i) => (q === 3 ? 'verde' : q ? 'oro' : SQ.esDuro(i) ? 'rojo' : 'naranja');
-  function lista({ estrellas, corona }) {
-    const toca = SQ.siguiente(estrellas);
-    $('puz').innerHTML = estrellas.map((q, i) => `<button type="button" class="sq-gel sq-${colorDe(q, i)}${i === toca && !q ? ' sq-sig' : ''}" data-i="${i}" aria-label="${tr('Puzle {n}, {q} estrellas', { n: i + 1, q })}">${corona[i] ? iconos.corona : ''}${i + 1}<span class="sq-tres">${iconos.estrellas(q)}</span></button>`).join('');
+  function lista({ estrellas, corona }, cual = 0) {
+    const { desde, hasta } = SQ.HABITACIONES[cual], toca = SQ.tocaEn(cual, estrellas);
+    $('lista-titulo').textContent = tr(cual ? 'El huerto' : 'La cocina'); $('lista').classList.toggle('sq-del-huerto', !!cual);
+    $('puz').innerHTML = estrellas.slice(desde, hasta).map((q, j) => [q, desde + j]).map(([q, i]) => `<button type="button" class="sq-gel sq-${colorDe(q, i)}${i === toca && !q ? ' sq-sig' : ''}" data-i="${i}" aria-label="${tr('Puzle {n}, {q} estrellas', { n: i + 1, q })}">${corona[i] ? iconos.corona : ''}${i + 1}<span class="sq-tres">${iconos.estrellas(q)}</span></button>`).join('');
     $('lista').hidden = false;
     const suyo = $('puz').querySelector('.sq-sig');
     if (suyo) suyo.scrollIntoView({ block: 'center' });
   }
+  // la puerta cerrada: cuántas estrellas faltan, y el botón para ir a buscarlas
+  function puerta(cual, estrellas) {
+    const faltan = SQ.faltanEstrellas(cual, estrellas);
+    $('faltan').innerHTML = faltan + iconos.estrella;
+    $('puerta').hidden = false;
+  }
   return {
+    puerta, eligePista, cierraPista() { $('elige').hidden = true; },
     muestra, vidas, cartel, fiesta, final, lista,
     foto() {},   // la pone principal.js (foto.js)
     // i: la estrella que sale ahora; -1, todas las que falten
     saleEstrella(i) { [...$('ganadas').children].forEach((s, j) => { if (i < 0 || i === j) s.classList.add('sq-sale'); }); },
-    doblado(pago) { $('gano').lastElementChild.textContent = '+' + pago; $('doble').style.visibility = 'hidden'; },
+    doblado(pago, monedas) { bolsa.vuelan(monedas, $('doble')); $('gano').lastElementChild.textContent = '+' + pago; $('doble').style.visibility = 'hidden'; },
     precio,
     musica(si) { for (const b of document.querySelectorAll('.sq-musica')) b.classList.toggle('sq-no', !si); },
     aviso(texto, ms = 1500) {
@@ -1394,11 +1895,13 @@ SQ.creaFoto = (escena, voz) => {
     g.restore();
   }
   function retrata(A) {
-    const antes = A.map(a => [a.x, a.y]), sitios = pose(A);
+    const antes = A.map(a => [a.x, a.y, a.giro]);
+    for (const a of A) SQ.ponGiro(a, 0);   // en la foto salen todos derechos
+    const sitios = pose(A);
     for (const a of A) posa(a, sitios[a.k], A.length === 1);
     const x0 = Math.min(...A.map(a => a.x - a.w / 2)), x1 = Math.max(...A.map(a => a.x + a.w / 2)), y0 = Math.min(...A.map(a => a.y - a.h / 2 - 0.35)), y1 = Math.max(...A.map(a => a.y + a.h / 2));
     const lado = Math.max(x1 - x0, y1 - y0) * 1.16, c = escena.retrato(A.map(a => a.b.g), [(x0 + x1) / 2 - lado / 2, (y0 + y1) / 2 - lado / 2, lado, lado], 720, rayos);
-    A.forEach((a, i) => { [a.x, a.y] = antes[i]; a.b.pon(a.x, a.y, 0); a.contento = 99; a.limpio(); a.sello = ''; });
+    A.forEach((a, i) => { [a.x, a.y] = antes[i]; SQ.ponGiro(a, antes[i][2]); a.b.pon(a.x, a.y, 0); a.contento = 99; a.limpio(); a.sello = ''; });
     return c;
   }
   return () => {
@@ -1478,10 +1981,18 @@ SQ.creaRankingUi = (ranking, guarda, salva) => {
 SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
   const { $, E } = SQ, pulsa = (id, haz) => $(id).addEventListener('click', () => { suena(); voz.pop(); haz(); });
   const precio = () => pantalla.precio(E);
+  function pista(como) {
+    const puede = SQ.ofrecePista(), puesta = SQ.compraPista(como);
+    if (puesta && como === 'anuncio') pantalla.aviso(tr('Aquí saldría un anuncio'));
+    if (puede && !puesta) pantalla.aviso(tr('Así ya no se puede. ¡Dale a Repetir!'));   // gastó el tirón en otra zanahoria
+    pantalla.cierraPista(); precio();
+  }
   const QUE = {
     // el inicio
-    jugar: () => (E.guarda.estrellas.every(q => q) ? pantalla.lista(E.guarda) : SQ.abre(SQ.siguiente(E.guarda.estrellas))),
+    jugar: () => (E.guarda.estrellas.every(q => q) ? pantalla.lista(E.guarda, 1) : SQ.abre(SQ.tocaAhora(E.guarda.estrellas, SQ.abierta))),
     cocina: () => pantalla.lista(E.guarda), cierra: () => { $('lista').hidden = true; },
+    huerto: () => (SQ.abierta(1) ? pantalla.lista(E.guarda, 1) : pantalla.puerta(1, E.guarda.estrellas)),
+    'cierra-puerta': () => { $('puerta').hidden = true; }, 'por-estrellas': () => SQ.abre(SQ.tocaEn(0, E.guarda.estrellas)),
     tienda: () => pantalla.aviso(tr('La tienda de JunkCoon llega más adelante')), pase: () => pantalla.aviso(tr('El pase llega más adelante')),
     podio: rankingUi.abre, podio2: rankingUi.abre, 'cierra-ranking': rankingUi.cierra,
     retar: SQ.abreReto, denuevo: SQ.abreReto, salir: SQ.alInicio,
@@ -1489,16 +2000,18 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
     volver() { if (!E.lio) SQ.alInicio(); },
     rep: SQ.repite,
     pis() {
-      const pista = SQ.compraPista();
-      if (pista === 'anuncio') pantalla.aviso(tr('Sin monedas: aquí saldría un anuncio'));
-      if (pista === 'sin_monedas') pantalla.aviso(tr('En el reto, sin monedas no hay pista'));
-      precio();
+      const q = SQ.ofrecePista();
+      if (!q) { if (E.pistas >= AJUSTES.reglas.pistas.length) pantalla.aviso(tr('¡Ya no quedan pistas aquí!')); return; }
+      if (q.paga && q.anuncio) pantalla.eligePista(q); else if (q.paga) pista('monedas'); else if (q.anuncio) pista('anuncio');
+      else pantalla.aviso(tr('En el reto, sin monedas no hay pista'));
     },
+    'con-monedas': () => pista('monedas'), 'con-anuncio': () => pista('anuncio'), 'cierra-elige': pantalla.cierraPista,
     // al ganar
-    sigue: SQ.sigue, sigue2: () => SQ.alTunel(E.n + 1), otra: () => SQ.abre(E.n),
+    sigue: SQ.sigue, sigue2: () => SQ.alTunel(E.n + 1), otra: () => SQ.abre(E.n), 'a-casa': SQ.alInicio,
+    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.alInicio(); pantalla.lista(E.guarda, cual); },
     doble() {
       if (!SQ.dobla()) return;
-      pantalla.doblado(E.fin.pago * 2); voz.campana(3); pantalla.aviso(tr('Aquí saldría un anuncio'));
+      pantalla.doblado(E.fin.pago * 2, E.guarda.monedas); voz.campana(3); pantalla.aviso(tr('Aquí saldría un anuncio'));
     },
   };
   for (const [id, haz] of Object.entries(QUE)) pulsa(id, haz);
@@ -1516,7 +2029,7 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
 // Fans of Squish · adaptador · DEDO: del toque en la pantalla a casillas del juego (aplicacion/coger.js).
 'use strict';
 SQ.ponDedo = (caja, aire, suena) => {
-  const pos = e => { const r = caja.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SQ.W, (e.clientY - r.top) / r.height * SQ.H]; };
+  const pos = e => { const r = caja.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SQ.W * SQ.E.z + SQ.E.x0, (e.clientY - r.top) / r.height * SQ.H * SQ.E.z]; };
   const esElSuyo = e => SQ.E.suj && e.pointerId === SQ.E.suj.id;
   aire.addEventListener('pointerdown', e => {
     e.preventDefault(); suena();
@@ -1532,8 +2045,9 @@ SQ.ponDedo = (caja, aire, suena) => {
 ;
 // Fans of Squish · adaptador · LIENZO: el tamaño de la pantalla, lo que se pinta en cada cuadro (suelo, 3D y lo de encima) y el bucle.
 'use strict';
-SQ.creaLienzo = ({ escena, fondo, retratos, madriguera }) => {
+SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
   const { $, E, W, H, dibujo } = SQ, cs = $('suelo').getContext('2d'), ca = $('aire').getContext('2d');
+  const luces = {};   // a oscuras: lo que alumbra ahora cada uno
   let casilla = 60, dpr = 1, enCasa = false, cargando = true;
   const nitidez = { casa: 2.2, tablero: 2.2 };   // cada uno la suya: que el inicio vaya justo no deja borrosos los puzles
   // en el inicio, el 3D mira solo a la cocina; en lo demás, al tablero entero
@@ -1550,7 +2064,7 @@ SQ.creaLienzo = ({ escena, fondo, retratos, madriguera }) => {
   function bocadillo(a) {
     if (a.boca <= 0.02) return;
     const [cx, cy] = a.b.donde(), izq = cx > 3.4, fiesta = E.escena === 'fiesta', lejos = fiesta ? 1.6 : 1.35;
-    dibujo.bocadillo(ca, SQ.entre(cx + (izq ? -lejos : lejos), 0.95, W - 0.95), fiesta ? Math.max(2.45, cy - 0.2) : Math.max(1, cy - 1.15), a.boca * 1.05, SQ.especie(a.k), retratos, izq);
+    dibujo.bocadillo(ca, SQ.entre(cx + (izq ? -lejos : lejos), E.x0 + 0.95, E.x1 - 0.95), fiesta ? Math.max(2.45, cy - 0.2) : Math.max(1, cy - 1.15), a.boca * 1.05, a.dice, retratos, izq);
   }
   // la mano enseña un movimiento bueno, sin texto: al empezar el primer puzle y, en los cuatro primeros, si te quedas parado
   const tocaGuia = () => E.escena === 'juego' && !E.suj && !E.reto && SQ.libre() && ((E.n === 0 && !E.mano.visto && E.mano.t > 0.7) || (E.n < 4 && E.mano.quieto > 8));
@@ -1565,20 +2079,51 @@ SQ.creaLienzo = ({ escena, fondo, retratos, madriguera }) => {
     ca.globalAlpha = 1;
     if (k > 0.75) for (const [r, c] of SQ.celdas(a.k, mano.q.sitio)) escena.enciende(r, c, 0.7);
   }
+  // en el huerto: un toque para girar, o un tirón a la zanahoria
+  function senala({ a, brote }) {
+    const t = (E.mano.t % 1.5) / 1.5, [x, y] = brote ? [E.OX + brote[1] + 0.5, E.OY + brote[0] + 0.45 - (t > 0.45 ? Math.min(1, (t - 0.45) * 4) * 0.6 : 0)] : [a.x, a.y];
+    ca.globalAlpha = Math.min(1, t / 0.1, (1 - t) / 0.1);
+    dibujo.mano(ca, x + 0.1, y + (brote ? 0.1 : 0.35), brote ? t > 0.3 : t > 0.35 && t < 0.6);
+    ca.globalAlpha = 1;
+  }
+  // el suelo de detrás: la habitación o, durante el viaje, el túnel
+  function fondo() {
+    const u = E.tun && E.tun.fase ? E.tun : null;
+    if (!u) cs.drawImage(E.huerto ? fondos.huerto : fondos.cocina, 0, 0, W, H);
+    else if (u.espiral) { cs.fillStyle = '#1c0a06'; cs.fillRect(0, 0, W, H); } else dibujo.tunel(cs, W, H, u.y, u.tapon);
+  }
+  // la mano que enseña: la de cada cosa nueva o la guía del principio
+  function mano() {
+    const aqui = SQ.senala();
+    if (aqui) senala(aqui); else if (tocaGuia()) guia();
+  }
+  // lo que tapa la pantalla al cambiar de puzle
+  function telon(bombilla) {
+    const { tun: u } = E, espiral = !!u && u.espiral;
+    if (espiral && u.fase) dibujo.espiral(ca, u, E.topo, bombilla);
+    dibujo.iris(ca, espiral ? u.iris : E.iris, W, H);
+  }
   function pinta(dt) {
     if (E.escena === 'foto') return;
-    if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; enfoca(); if (enCasa) madriguera.entra(); }
-    if (enCasa) { madriguera.pinta(E, dt); return; }
+    if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; enfoca(); if (enCasa) { madriguera.entra(); escena.pintaHuerto(E, dt); } }   // el topo no sale en el inicio
+    if (enCasa) { escena.aleja(1); madriguera.pinta(E, dt); return; }
     const e = casilla * dpr;
     cs.setTransform(e, 0, 0, e, 0, 0);
-    if (E.tun && E.tun.fase) dibujo.tunel(cs, W, H, E.tun.y, E.tun.tapon); else cs.drawImage(fondo, 0, 0, W, H);
+    fondo();
     for (const a of E.A) a.pintaCara();
+    escena.aleja(E.z);
+    const bombilla = escena.pintaHuerto(E, dt);
+    escena.estrellas.pinta(dt, E.tau, E.z, 1.85);
     escena.pinta();
-    ca.setTransform(1, 0, 0, 1, 0, 0); ca.clearRect(0, 0, $('aire').width, $('aire').height); ca.setTransform(e, 0, 0, e, 0, 0);
+    ca.setTransform(1, 0, 0, 1, 0, 0); ca.clearRect(0, 0, $('aire').width, $('aire').height); ca.setTransform(e / E.z, 0, 0, e / E.z, -E.x0 * e / E.z, 0);
+    if (E.puzle.oscuro && !E.tun) dibujo.oscuro(ca, E, luces);
+    escena.tierra.pinta(ca, dt);
     for (const a of E.A) dibujo.sobreUno(ca, a, E.tau);
     dibujo.vuelan(ca, E); E.A.forEach(bocadillo);
-    if (E.escena === 'fiesta') dibujo.confeti(ca, E.papel, dt, H);
-    if (tocaGuia()) guia();
+    if (E.escena === 'fiesta') { ca.setTransform(e, 0, 0, e, 0, 0); dibujo.confeti(ca, E.papel, dt, H); }
+    mano();
+    ca.setTransform(e, 0, 0, e, 0, 0);
+    telon(bombilla);
   }
   // si el móvil va justo, baja un poco la nitidez del 3D en vez de ir a tirones
   let cuadros = 0, suma = 0, antes = performance.now();
@@ -1675,7 +2220,7 @@ SQ.creaTitulo = (caja, voz, fotos) => {
 
 ;
 // Fans of Squish · adaptador · inicio · MADRIGUERA: junta lo que se mueve en la pantalla de inicio: los animales (vivos.js), el título
-// (titulo.js) y la casa: humo de la olla, farolillos, nubes y los ojos de las habitaciones a oscuras, que miran al dedo y parpadean.
+// (titulo.js) y la casa: humo de la olla, farolillos y los ojos de la copa del árbol y de las habitaciones a oscuras, que miran al dedo y parpadean.
 'use strict';
 // un farolillo de papel encendido, colgado de su cuerda
 SQ.FAROL = `<svg viewBox="0 0 60 116" aria-hidden="true"><defs><radialGradient id="sq-luz" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#fffbd6"/><stop offset=".45" stop-color="#ffdf55"/><stop offset="1" stop-color="#ff9a26"/></radialGradient></defs>
@@ -1691,11 +2236,9 @@ SQ.creaMadriguera = ({ escena, voz, suena, letras }) => {
     casa.insertBefore(q, $('vivos'));
     return q;
   };
-  const foto = n => `<img src="${NUCLEO.ruta(`./img/inicio/${n}.webp`)}" alt="">`;
-  INICIO.nubes.forEach(q => cosa('sq-nube', q, foto('nube-' + q.n)));
   cosa('sq-humo', INICIO.humo, '<i></i><i></i><i></i><i></i>');
   INICIO.faroles.forEach(q => cosa('sq-farol', q, SQ.FAROL));
-  const ojos = INICIO.ojos.map(q => { const d = cosa('sq-ojos', q, '<i><b></b></i><i><b></b></i>'); d.style.setProperty('--c', q.color); return { d, x: q.x, y: q.y, parp: 1 + azar() * 4, mira: 0 }; });
+  const ojos = INICIO.ojos.map(q => { const d = cosa('sq-ojos' + (q.sala ? ' sq-ojos-' + q.sala : ''), q, '<i><b></b></i><i><b></b></i>'); d.style.setProperty('--c', q.color); return { d, x: q.x, y: q.y, parp: 1 + azar() * 4, mira: 0 }; });
   const vivos = SQ.creaVivos(escena, $('vivos')), titulo = SQ.creaTitulo($('logo'), voz, letras);
   let casilla = 60, dedo = null, tocado = false;
 
@@ -1751,7 +2294,7 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     i.src = NUCLEO.ruta('./img/' + nombre);
   });
   const cede = ms => new Promise(r => setTimeout(r, ms));
-  const nombres = Object.keys(SQ.ANIMALES);
+  const todos = Object.keys(SQ.ANIMALES), nombres = todos.filter(k => !SQ.ANIMALES[k].huerto);
 
   async function trae(escena, pantalla) {
     const modelos = [...new Set([...nombres.map(k => SQ.ANIMALES[k].modelo || k), ...SQ.TRASTOS])];
@@ -1759,18 +2302,21 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     const titulo = [...SQ.INICIO.letras, SQ.INICIO.lema, SQ.INICIO.cabeza].flatMap(q => [q.img, q.cierra]).filter(Boolean);
     const [fondo, caras, ...fotos] = await Promise.all([imagen('suelo.webp'), imagen('caras.webp'), ...titulo.map(n => imagen(`inicio/${n}.webp`)), document.fonts.load('700 20px Fredoka'), ...modelos.map(async k => { await escena.modelos.carga(k); pantalla.carga(8 + ++listos / modelos.length * 52); })]);
     for (const k of nombres) { await cede(0); SQ.E.todos.push(new SQ.Animal(k, { escena, caras })); pantalla.carga(60 + SQ.E.todos.length / nombres.length * 40); }
-    return { fondo, letras: Object.fromEntries(titulo.map((n, i) => [n, fotos[i]])) };
+    return { fondo, caras, letras: Object.fromEntries(titulo.map((n, i) => [n, fotos[i]])) };
   }
-  // el retrato de cada animal y el de la zanahoria, para los bocadillos
-  function retrata(escena) {
-    const R = {}, z = escena.trasto('zana');
-    for (const a of SQ.E.todos) {
+  function retrataAnimales(escena, R, cuales) {
+    for (const a of cuales) {
       const w = a.w + 0.5, h = a.h + 0.75;
       a.x = 3; a.y = 5; a.b.pon(3, 5, 0); a.mira = [0, 0]; a.pintaCara();
       a.b.huesos({ dt: 0.4, tau: 0, alza: 0, mira: [0, 0], mimo: 0, lado: 0, vx: 0, vy: 0, cx: 3, cy: 5, fase: 0 });
       R[a.k] = escena.retrato([a.b.g], [3 - w / 2, 5 - h / 2 - 0.17, w, h], 220);
       a.b.ve(false);
     }
+    return R;
+  }
+  // el retrato de cada animal y el de la zanahoria, para los bocadillos
+  function retrata(escena) {
+    const R = retrataAnimales(escena, {}, SQ.E.todos), z = escena.trasto('zana');
     z.position.set(3, 0, 5); z.rotation.y = -0.3;
     R.zana = escena.retrato([z], [2.45, 4.38, 1.1, 1.2], 220);
     z.visible = false;
@@ -1784,16 +2330,36 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
       if (!a.cuerpos[m]) a.prepara(m).ve(false);
     }
   }
+  // el huerto: sus animales, sus trastos y el topo
+  async function traeHuerto(escena, caras, fondos, retratos) {
+    const suyos = todos.filter(k => SQ.ANIMALES[k].huerto), modelos = [...new Set([...suyos.map(k => SQ.ANIMALES[k].modelo || k), ...SQ.DEL_HUERTO])];
+    const [fondo, topo] = await Promise.all([imagen('suelo-huerto.webp'), imagen('topo.webp'), ...modelos.map(k => escena.modelos.carga(k))]);
+    const nuevos = [];
+    for (const k of suyos) { await cede(0); const a = new SQ.Animal(k, { escena, caras }); a.b.ve(false); nuevos.push(a); }   // que no se vean mientras llegan los demás
+    retrataAnimales(escena, retratos, nuevos);
+    fondos.huerto = fondo; escena.abreHuerto(topo); SQ.E.todos.push(...nuevos);
+  }
+  // si se pide un puzle del huerto antes de que llegue, se abre en cuanto esté; si falla, se vuelve a intentar al pedir otro
+  function puertoHuerto(trae, pantalla) {
+    const q = { listo: false, espera: null, viene: null };
+    const falla = e => { console.warn('Squish: no llega el huerto', e); q.viene = null; if (q.espera !== null) pantalla.aviso(tr('Ahora no hay conexión. Prueba luego.')); q.espera = null; };
+    q.trae = () => { q.viene = q.viene || trae().then(() => { q.listo = true; const n = q.espera; q.espera = null; if (n !== null && SQ.E.escena === 'inicio') SQ.abre(n); }).catch(falla); return q.viene; };
+    q.pide = n => { q.espera = n; pantalla.aviso(tr('Un momento...')); q.trae(); };
+    return q;
+  }
+  // el huerto (tarea 1064) se prueba solo en la alfa hasta el sí para la web
+  const enPruebas = NUCLEO.alfa || NUCLEO.desarrollo;
   const AVISOS = { sin_gzip: () => tr('Tu navegador es antiguo. Prueba con otro.'), sin_3d: () => tr('Tu navegador no puede enseñar gráficos 3D. Prueba con otro.') };
 
   async function monta(pantalla) {
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
-    const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica(i => NUCLEO.ruta(`./audio/pista${i}.mp3`));
+    const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica((sala, i) => NUCLEO.ruta(`./audio/${sala === 'huerto' ? 'huerto' : 'pista'}${i}.mp3`));
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
-    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now() });
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null });
     pantalla.foto = SQ.creaFoto(escena, voz);
-    const { fondo, letras } = await trae(escena, pantalla), retratos = retrata(escena);
-    const lienzo = SQ.creaLienzo({ escena, fondo, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
+    const { fondo, caras, letras } = await trae(escena, pantalla), retratos = retrata(escena), fondos = { cocina: fondo };
+    if (enPruebas) SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
+    const lienzo = SQ.creaLienzo({ escena, fondos, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
     SQ.ponDedo($('caja'), $('aire'), suena);
     SQ.ponBotones({ voz, musica, pantalla, suena, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
@@ -1801,7 +2367,7 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     $('carga').remove();
     SQ.alInicio();
     lienzo.arranca();
-    const posturas = traePosturas(escena).then(lienzo.cargado);
+    const posturas = traePosturas(escena).then(() => SQ.puertos.huerto && SQ.puertos.huerto.trae()).then(lienzo.cargado);
     if (NUCLEO.desarrollo) SQ.dev = { posturas, avanza(dt, veces = 1) { for (let i = 0; i < veces; i++) SQ.mueve(dt); lienzo.pinta(dt); } };   // solo en local: para las pruebas
   }
   (async () => {

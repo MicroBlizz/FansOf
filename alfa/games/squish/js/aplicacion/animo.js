@@ -40,6 +40,7 @@ SQ.vecinos = (a, fuerza) => {
     }
     llenaMusica();
     if (E.cola.length) SQ.empiezaLio(E.cola[0]);
-    else if (E.A.every(a => a.puesto)) SQ.gana();
+    else if (SQ.completo(E.puzle, puestos)) SQ.gana();
+    else if (E.A.every(a => a.puesto)) SQ.burlaTopo();
   };
 })();

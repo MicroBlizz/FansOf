@@ -9,7 +9,7 @@ SQ.progreso = (leido, total, reglas) => {
     monedas: numero(g.monedas, reglas.monedas), racha: numero(g.racha, 0), record: numero(g.record, 0),
     estrellas: lista(g.estrellas, 3), corona: lista(g.corona, 1),
     sabe: g.sabe && typeof g.sabe === 'object' ? { ...g.sabe } : {},   // las manías ya descubiertas, por especie
-    musica: g.musica !== false,
+    musica: g.musica !== false, tunel: numero(g.tunel, 0),   // cuántos túneles del huerto lleva: van cambiando
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
   };
 };

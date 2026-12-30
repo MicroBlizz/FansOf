@@ -9,6 +9,7 @@ SQ.iconos = (() => {
     estrellas: (n, si = '#ffd23a', no = '#e9cfa6') => tres(i => dibujo(ESTRELLA, i <= n ? si : no)),
     vidas: n => tres(i => dibujo(CORAZON, i <= n ? '#ff5d8a' : '#d9b48c')),
     vida: dibujo(CORAZON, '#ff5d8a'),
+    estrella: dibujo(ESTRELLA, '#ffd23a'),
     corona: dibujo('M3 19L2 7l5.500 4L12 4l4.500 7L22 7l-1 12z', '#ffd23a', ' class="sq-cor"'),
   };
 })();

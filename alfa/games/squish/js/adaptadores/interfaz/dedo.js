@@ -1,7 +1,7 @@
 // Fans of Squish · adaptador · DEDO: del toque en la pantalla a casillas del juego (aplicacion/coger.js).
 'use strict';
 SQ.ponDedo = (caja, aire, suena) => {
-  const pos = e => { const r = caja.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SQ.W, (e.clientY - r.top) / r.height * SQ.H]; };
+  const pos = e => { const r = caja.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SQ.W * SQ.E.z + SQ.E.x0, (e.clientY - r.top) / r.height * SQ.H * SQ.E.z]; };
   const esElSuyo = e => SQ.E.suj && e.pointerId === SQ.E.suj.id;
   aire.addEventListener('pointerdown', e => {
     e.preventDefault(); suena();

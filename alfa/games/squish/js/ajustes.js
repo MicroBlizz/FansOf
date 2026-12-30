@@ -8,9 +8,9 @@ const AJUSTES = {
 };
 AJUSTES.reglas = SQ.congela({
   monedas: 120,               // con las que se empieza
-  pista: 60,                  // lo que cuesta una pista
+  pistas: [60, 120, 240],     // lo que cuesta cada una en el mismo puzle: tres como mucho, y desde la segunda vale un anuncio
   premio: [0, 10, 15, 20],    // monedas por 1, 2 y 3 estrellas
   racha: { paso: 2, tope: 10 },   // cada puzle seguido con 3 estrellas suma 2 monedas más, hasta 20
   reto: { vidas: 3, base: 4, cada: 5 },   // corazones, monedas de la primera ronda y cada cuántas se gana un corazón
-  suelo: 11.55,               // hasta dónde llega el suelo donde esperan los animales
+  huerto: { abre: 80 },       // estrellas de la cocina que hacen falta para entrar
 });

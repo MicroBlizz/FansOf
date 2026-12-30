@@ -3,10 +3,18 @@
 SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
   const { $, E } = SQ, pulsa = (id, haz) => $(id).addEventListener('click', () => { suena(); voz.pop(); haz(); });
   const precio = () => pantalla.precio(E);
+  function pista(como) {
+    const puede = SQ.ofrecePista(), puesta = SQ.compraPista(como);
+    if (puesta && como === 'anuncio') pantalla.aviso(tr('Aquí saldría un anuncio'));
+    if (puede && !puesta) pantalla.aviso(tr('Así ya no se puede. ¡Dale a Repetir!'));   // gastó el tirón en otra zanahoria
+    pantalla.cierraPista(); precio();
+  }
   const QUE = {
     // el inicio
-    jugar: () => (E.guarda.estrellas.every(q => q) ? pantalla.lista(E.guarda) : SQ.abre(SQ.siguiente(E.guarda.estrellas))),
+    jugar: () => (E.guarda.estrellas.every(q => q) ? pantalla.lista(E.guarda, 1) : SQ.abre(SQ.tocaAhora(E.guarda.estrellas, SQ.abierta))),
     cocina: () => pantalla.lista(E.guarda), cierra: () => { $('lista').hidden = true; },
+    huerto: () => (SQ.abierta(1) ? pantalla.lista(E.guarda, 1) : pantalla.puerta(1, E.guarda.estrellas)),
+    'cierra-puerta': () => { $('puerta').hidden = true; }, 'por-estrellas': () => SQ.abre(SQ.tocaEn(0, E.guarda.estrellas)),
     tienda: () => pantalla.aviso(tr('La tienda de JunkCoon llega más adelante')), pase: () => pantalla.aviso(tr('El pase llega más adelante')),
     podio: rankingUi.abre, podio2: rankingUi.abre, 'cierra-ranking': rankingUi.cierra,
     retar: SQ.abreReto, denuevo: SQ.abreReto, salir: SQ.alInicio,
@@ -14,16 +22,18 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
     volver() { if (!E.lio) SQ.alInicio(); },
     rep: SQ.repite,
     pis() {
-      const pista = SQ.compraPista();
-      if (pista === 'anuncio') pantalla.aviso(tr('Sin monedas: aquí saldría un anuncio'));
-      if (pista === 'sin_monedas') pantalla.aviso(tr('En el reto, sin monedas no hay pista'));
-      precio();
+      const q = SQ.ofrecePista();
+      if (!q) { if (E.pistas >= AJUSTES.reglas.pistas.length) pantalla.aviso(tr('¡Ya no quedan pistas aquí!')); return; }
+      if (q.paga && q.anuncio) pantalla.eligePista(q); else if (q.paga) pista('monedas'); else if (q.anuncio) pista('anuncio');
+      else pantalla.aviso(tr('En el reto, sin monedas no hay pista'));
     },
+    'con-monedas': () => pista('monedas'), 'con-anuncio': () => pista('anuncio'), 'cierra-elige': pantalla.cierraPista,
     // al ganar
-    sigue: SQ.sigue, sigue2: () => SQ.alTunel(E.n + 1), otra: () => SQ.abre(E.n),
+    sigue: SQ.sigue, sigue2: () => SQ.alTunel(E.n + 1), otra: () => SQ.abre(E.n), 'a-casa': SQ.alInicio,
+    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.alInicio(); pantalla.lista(E.guarda, cual); },
     doble() {
       if (!SQ.dobla()) return;
-      pantalla.doblado(E.fin.pago * 2); voz.campana(3); pantalla.aviso(tr('Aquí saldría un anuncio'));
+      pantalla.doblado(E.fin.pago * 2, E.guarda.monedas); voz.campana(3); pantalla.aviso(tr('Aquí saldría un anuncio'));
     },
   };
   for (const [id, haz] of Object.entries(QUE)) pulsa(id, haz);

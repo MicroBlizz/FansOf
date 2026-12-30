@@ -146,14 +146,16 @@ function drawFog() {
   }
 }
 function drawZones() {
+  const ganadas = ZonaDespliegue.ganadas(ZONE, 'p', towers.e, W);   // los terrenos de las torres que has derribado
   ctx.save();
+  ctx.beginPath(); ctx.rect(0, 60, W, ZONE.p.y0 - 60); for (const r of ganadas) ctx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); ctx.clip('evenodd');
   ctx.fillStyle = 'rgba(255,60,80,0.14)'; ctx.fillRect(0, 60, W, ZONE.p.y0 - 60);
-  ctx.beginPath(); ctx.rect(0, 60, W, ZONE.p.y0 - 60); ctx.clip();
   ctx.strokeStyle = 'rgba(255,80,100,0.15)'; ctx.lineWidth = 6;
   for (let i = -H; i < W; i += 26) { ctx.beginPath(); ctx.moveTo(i, 60); ctx.lineTo(i + (ZONE.p.y0 - 60), ZONE.p.y0); ctx.stroke(); }
   ctx.restore();
   const a = 0.13 + 0.05 * Math.sin(G.t * 5);
   ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, ZONE.p.y0, W, ZONE.p.y1 - ZONE.p.y0);
+  for (const r of ganadas) { ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(r.x0, r.y0 - 2, r.x1 - r.x0, 4); ctx.restore(); }
   const lg = ctx.createLinearGradient(0, ZONE.p.y0 - 12, 0, ZONE.p.y0 + 16);   // v0.9.72: el borde de tu lado, en brillo (sin rayas)
   lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.45, 'rgba(255,255,255,.85)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = lg; ctx.fillRect(0, ZONE.p.y0 - 12, W, 28);
 }

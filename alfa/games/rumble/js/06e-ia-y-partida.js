@@ -39,8 +39,8 @@ function aiUpdate(team, dt) {
   if (me.chaos < cards[k].cost) return;
   if (P.started || me.chaos >= Math.min(P.wait, total) || me.chaos >= CFG.chaosMax - 0.3) {
     const bx = laneBridge(P.lane); const tank = k === 'fallen' || k === 'bunny';
-    const front = team === 'e' ? 330 : 495, back = team === 'e' ? 296 : 530;
-    doDeploy(team, k, clamp(bx + srand(-16, 16), 34, W - 34), P.started && !tank ? back : front);
+    const y = ZonaDespliegue.frente(team, towers[foe][P.lane], team === 'e' ? 330 : 495, team === 'e' ? 296 : 530), sp = snapSpot(team, clamp(bx + srand(-16, 16), 34, W - 34), P.started && !tank ? y.detras : y.delante);
+    doDeploy(team, k, sp.x, sp.y);
     P.started = true; P.seq.shift(); if (!P.seq.length) A.plan = null;
   }
 }
@@ -105,8 +105,8 @@ function aiGeneric(team, dt) {
   let c = P.n === 0 ? find(['tank', 'assassin', 'swarm']) : find([...contra, 'support', 'ranged', 'control', 'buster', 'swarm', 'assassin']);
   if (!c && me.chaos >= CFG.chaosMax - 1) c = avail.find(a => me.chaos >= cardDef(a.k).cost) || null;   // v2: con el CAOS casi lleno no lo dejes desperdiciar: juega lo que puedas pagar
   if (!c) { if (P.n > 0 && me.chaos >= 9) A.plan = null; return; }
-  const front = team === 'p' ? 495 : 330, back = team === 'p' ? 530 : 296;
-  go(c, clamp(laneBridge(P.lane) + srand(-16, 16), 34, W - 34), P.n === 0 ? front : back);
+  const y = ZonaDespliegue.frente(team, towers[foe][P.lane], team === 'p' ? 495 : 330, team === 'p' ? 530 : 296), sp = snapSpot(team, clamp(laneBridge(P.lane) + srand(-16, 16), 34, W - 34), P.n === 0 ? y.delante : y.detras);
+  go(c, sp.x, sp.y);
   if (P.n === 0) { P.t0 = G.t; if (castigo) T.castigo++; if (niv >= 2) A.think = srand(0.2, 0.35); }   // v3: con combo, el apoyo sale enseguida detrás
   else if (P.n === 1 && niv >= 2 && G.t - P.t0 < 1.6) { T.combo++; aiDoblePrepara(A, 1 - P.lane); }   // v3: combo hecho; después, presión en el otro carril
   P.n++; if (P.n >= (myth ? 4 : 3)) A.plan = null;

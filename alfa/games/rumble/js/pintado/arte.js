@@ -130,6 +130,8 @@ const V2 = (() => {   // (se sigue llamando V2: lo usan animar.js y la demo v2)
     const f = encuadre[k] || [0, 0.92];
     if (PINTADO.activo()) ART_FIT[k] = [0, f[1]]; else if (encuadre[k]) ART_FIT[k] = encuadre[k]; else delete ART_FIT[k];
   }
+  // la portada se dibuja al entrar, casi siempre antes de que llegue su imagen: se vuelve a dibujar cuando llega
+  const repintaPortada = () => { if (listo() && typeof drawTitleArt === 'function') drawTitleArt(); };
   const repintaCartas = k => { if (typeof elCards !== 'undefined') elCards.forEach(el => { if (el.dataset.card && (!k || el.dataset.card === k)) renderCard(el, el.dataset.card); }); };
   // las imágenes se bajan solo cuando el arte pintado está encendido (y una sola vez)
   let bajando = false;
@@ -137,7 +139,7 @@ const V2 = (() => {   // (se sigue llamando V2: lo usan animar.js y la demo v2)
     if (bajando || !PINTADO.activo()) return;
     bajando = true;
     SPRITES.forEach(k => carga(k, () => { if (listo() && PINTADO.activo()) aplicaSprite(k); }));
-    FRENTE.forEach(k => carga('frente/' + k, () => { centraRetrato(k); repintaCartas(k); }));
+    FRENTE.forEach(k => carga('frente/' + k, () => { centraRetrato(k); repintaCartas(k); repintaPortada(); }));
     pideFondo('animales|mb');
     carga('puente', () => { if (listo()) BRIDGE_LAYER = buildBridges(); });
   }
@@ -145,13 +147,16 @@ const V2 = (() => {   // (se sigue llamando V2: lo usan animar.js y la demo v2)
 
   // si el flag cambia con el juego abierto, se rehace todo lo dibujado (sprites, fondo, puentes, cartas)
   let estaba = PINTADO.activo();
+  const ponColores = () => { if (typeof ponArtePintado === 'function') ponArtePintado(PINTADO.activo()); };
+  ponColores();
   NUCLEO.alCambiarFlags(() => {
-    bajaTodo();
+    bajaTodo(); ponColores();
     const ahora = PINTADO.activo(); if (ahora === estaba || !listo()) { estaba = ahora; return; }
     estaba = ahora;
     buildSprites(); FRENTE.forEach(centraRetrato); repintaCartas();
     if (BG_KEY) { const [f, p] = BG_KEY.split('|'); BG = buildBG(f, p); }
     BRIDGE_LAYER = buildBridges();
+    repintaPortada();
   });
 
   return { SPRITES, FONDOS, IMG, dibujaAjustado };

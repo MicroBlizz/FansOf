@@ -156,7 +156,7 @@ function ppEventoBotonLateral(L) {
   const v = ppEventoAlDia();
   if (!v.abierta) return;
   const E = SAVE.evento, aviso = PP_EVENTO.pendientes(E.estado).length > 0
-    || (ppEsPruebas() && [1, 2].some(m => PP_EVENTO_MODOS.regalos(E.estrellas, E.regalosModo, m).some(r => r.estado === 'listo')));
+    || [1, 2].some(m => PP_EVENTO_MODOS.regalos(E.estrellas, E.regalosModo, m).some(r => r.estado === 'listo'));
   const b = document.createElement('button'); b.type = 'button';
   b.className = 'pp-lado pp-lado-evento' + (aviso ? ' pp-aviso' : '') + (E.estreno === 1 ? ' pp-nuevo' : '');
   b.innerHTML = `${PP_EVENTO_DIBUJO.copo(54)}<b>${ppFeriaRelojCorto(v.cierraEn)}</b>`;
@@ -171,7 +171,7 @@ const ppEventoCopitosHtml = () => `<div class="pp-ev-cielo" aria-hidden="true">$
   + `<div class="pp-ev-marco" aria-hidden="true">${PP_EVENTO_DIBUJO.guirnalda()}${['a1', 'a2', 'a3', 'a4'].map(c => `<i class="pp-ev-aceb ${c}">${PP_EVENTO_DIBUJO.acebo()}</i>`).join('')}</div>`;
 let PP_EVENTO_MODO = 0;   // la pestaña abierta: 0 normal, 1 difícil, 2 pesadilla
 function ppVentanaEvento(modo = PP_EVENTO_MODO) {
-  PP_EVENTO_MODO = ppEsPruebas() ? modo : 0;
+  PP_EVENTO_MODO = modo;
   const v = ppEventoAlDia();
   if (!v.abierta) { ppCierra(); ppPintaLateral(); return; }
   const E = SAVE.evento;
@@ -179,7 +179,7 @@ function ppVentanaEvento(modo = PP_EVENTO_MODO) {
   const t = ppAbre(`${ppEventoCopitosHtml()}<h2><span class="pp-ev-tit">${tr('Mundo de Nieve')}<i class="pp-ev-gorro-tit">${PP_EVENTO_DIBUJO.gorro(38)}</i></span></h2><span class="pp-ev-reloj">${tr('Acaba en {t}', { t: ppFeriaRelojCorto(v.cierraEn) })}</span>`, true);
   t.classList.add('pp-ventana-evento');
   if (PP_EVENTO_ENTERO.every(ppTieneImg)) t.classList.add('pp-ev-entero');   // el mundo entero flocado de Yoshi (casillas, borde y barra; css/evento.css)
-  if (ppEsPruebas()) t.appendChild(ppEventoPestanas(PP_EVENTO_MODO));
+  t.appendChild(ppEventoPestanas(PP_EVENTO_MODO));
   t.appendChild(ppEventoCamino(E, PP_EVENTO_MODO));
   t.appendChild(PP_EVENTO_MODO ? ppEventoRegalosModo(E, PP_EVENTO_MODO) : ppEventoBarra(E));
   ppBotonVolver(t, () => { ppCierra(); ppPintaLateral(); });

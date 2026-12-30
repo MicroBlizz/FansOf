@@ -12,7 +12,7 @@ const PP_COMBO_GUIA_R = (() => {
     Object.freeze({ celda: 6, t: '¡Practica los combos! Toca la manita: pop en 3 o más.' }),
     Object.freeze({ celda: 18, t: '¡Otra vez, seguido! Así se hace un COMBO.' }),
     Object.freeze({ celda: 16, t: '¡Muy bien! Desde COMBO x3 ganas monedas.' }),
-    Object.freeze({ celda: 9, t: 'Tus amigos también lo suben al saltar. ¡Una más!' }),
+    Object.freeze({ celda: 9, t: 'Más combo, más monedas. ¡Una más!' }),
   ]);
   const FINAL = '¡Genial! Ahora encadena combos en el nivel.';
   // las monedas de un paso de la práctica: como en el juego, desde x3 (x3 = 1, x4 = 2)

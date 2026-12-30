@@ -42,7 +42,8 @@ function ppDcSegmento(n, a, b, diagonal = false) {
 function ppDcArrastraEmpieza(T, i) {
   const N = T.nim;
   if (!(N.dm ? N.motor.encamino(T.up, [i]) : N.motor.legal(T.up, [i]))) return;   // con manía basta con que empiece una jugada (mínimo 2)
-  N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(true); ppLolaToque(); play('select');
+  N.arrastre = { desde: i, celdas: [i] }; ppMarcaDentro(!T.d.practica); play('select');
+  if (!T.d.practica && !T.jefeGuia) ppLolaToque();   // en la práctica y el jefe tutorial, la frase se quita al soltar una jugada que vale
 }
 // el dedo pasa por la celda i: el tramo va de la primera a esta si es legal (si no, se queda como estaba)
 function ppDcArrastra(T, i) {
@@ -56,12 +57,19 @@ function ppDcSuelta(T) {
   N.arrastre = null;
   if (N.turno !== 'yo' || N.fin) return;
   if (PP_DM.activo(N)) { PP_DM.juegaYo(T, a.celdas); return; }   // con manía: el motor la mira, la aplica y dice qué pasa (js/comun/nim/duelo-manias-juego.js)
-  if (!N.motor.legal(T.up, a.celdas)) return;
+  if (!N.motor.legal(T.up, a.celdas) || !ppDcVale(T, a.celdas)) return;
   if (N.antes === null || N.antes === undefined) N.antes = N.motor.gana(T.up);   // la de la primera jugada del turno (con Turbo no se recalcula; ppNimListo la borra al pasar el turno)
   for (const i of a.celdas) { T.up[i] = 0; T.pops++; N.esta.push(i); }
   ppFxToque(T, a.celdas[0], { pops: a.celdas, grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { ppNimFin(T, false); return; }   // has reventado la última
   ppNimListo();
+}
+// ¿vale soltar estas? En una práctica guiada, solo las de la manita; en el jefe tutorial, lo que diga primer-jefe.js. Si no, no gasta nada
+function ppDcVale(T, celdas) {
+  if (!T.d.practica) return PP_PRIMER_JEFE.suelta(T, celdas);
+  if (PP_PRACTICA.vale(T, celdas)) return true;
+  ppFlota(tr(PP_PRIMER_JEFE_R.AVISO), null, 'medio', '#ff6ec7');
+  return false;
 }
 // el gesto se ha cancelado: el tramo a medias se descarta sin reventar nada
 function ppDcCancela(T) { T.nim.arrastre = null; }
@@ -125,5 +133,6 @@ function ppDcPista(T) {
   if (!celdas.length) ppDcLolaMarca(N, [], tr('Lola: «¡Así está perfecto! Pulsa ¡LISTO!»'));
   else if (N.esta.length) ppDcLolaMarca(N, celdas, tr('Lola: «Haz pop en estas también»'));
   else ppDcMarcaGanadora(T);
+  PP_PRACTICA.pulsado(T);   // en la práctica de la pista, al siguiente paso
   ppBarraAyudas();
 }

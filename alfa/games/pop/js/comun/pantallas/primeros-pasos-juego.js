@@ -1,20 +1,21 @@
 // Fans of Pop · PRIMEROS PASOS en el juego (composición; tarea #140): junta las reglas (js/comun/pantallas/primeros-pasos.js) con la partida, la portada,
 // el lateral del camino y Lola. Siempre activo y solo en partidas NUEVAS: SAVE.primeros vale 'nueva' en una partida creada desde que
 // existe esto y 'vieja' en las de antes (js/comun/partida/guardado.js).
-// · ppPrimerosVe(cosa): si se ve ya (duelos, memoria, pase, hucha…). Lo cerrado se pinta apagado, con candado y «Nivel N».
+// · ppPrimerosVe(cosa): si se ve ya (duelos, memoria, pase, hucha…). Lo cerrado se pinta apagado, con candado y «Nivel N» (o el hecho que lo abre).
 // · ppPrimerosEstreno(): al llegar al camino, Lola estrena lo que se acaba de abrir y da su regalito (una sola cosa cada vez).
 'use strict';
 // la situación de la partida para las reglas
 function ppPrimeros() {
-  const nivel = PP_P ? PP_P.nivel : SAVE.run && SAVE.run.v === 2 ? SAVE.run.nivel : 0;
-  return { nueva: SAVE.primeros === 'nueva', nivel: ppAvancePrimeros(nivel, PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null)) };   // con el flag, pasado el tramo, los ganados en cualquier dificultad (tarea 809)
+  const run = PP_P || (SAVE.run && SAVE.run.v === 2 ? SAVE.run : null);
+  return { nueva: SAVE.primeros === 'nueva', nivel: ppAvancePrimeros(run ? run.nivel : 0, run), jefeJardin: ppAvanceJardin(run) };   // con el flag, pasado el tramo, los ganados en cualquier dificultad (tarea 809)
 }
 // lo ya estrenado sigue abierto aunque se empiece de nuevo (EMPEZAR DE NUEVO vuelve el camino al nivel 1)
 const ppPrimerosVe = cosa => PP_PRIMEROS.abierto(PP_CFG.primeros, cosa, ppPrimeros()) || !!(SAVE.estrenos || {})[cosa];
 // el nivel g que se está jugando en el camino normal (null fuera de un nivel)
 const ppPrimerosG = () => (PP_P && PP_P.T && PP_P.T.d && !PP_P.T.d.dif ? PP_P.T.d.g : null);
-// el nivel que se está jugando: ¿quedarse sin toques (o salir a medias) es gratis? (niveles 1 a 3, aún sin ganar: tarea 406)
-const ppPrimerosGratis = () => { const d = PP_P && PP_P.T && PP_P.T.d; return !!d && PP_PRIMEROS.sinCorazon(PP_CFG.primeros, ppPrimeros(), d.g, d.dif); };
+// el nivel que se está jugando: ¿quedarse sin toques, perder o salir a medias es gratis? (niveles 1 a 3, aún sin ganar: tarea 406; y el
+// jefe tutorial del duelo, en cualquier partida: js/comun/nim/primer-jefe.js)
+const ppPrimerosGratis = () => { const d = PP_P && PP_P.T && PP_P.T.d; return !!d && (!!d.guiado || PP_PRIMEROS.sinCorazon(PP_CFG.primeros, ppPrimeros(), d.g, d.dif)); };
 // ¿la barra de ayudas sale en el nivel T? (los duelos, siempre)
 const ppPrimerosAyudas = T => !T.d || PP_PRIMEROS.verAyudas(PP_CFG.primeros, ppPrimeros(), T.d.dif ? null : T.d.g, !!T.nim);
 // ¿la explicación k de Lola espera a un nivel más adelante?
@@ -40,12 +41,14 @@ const ppPrimerosHay = cosa => (PP_MODOS.tiene(cosa, 'activa') ? !!PP_MODOS.pide(
 
 /* ---------- lo cerrado: apagado, con candado y «Nivel N» ---------- */
 const PP_PRIMEROS_PORTADA = { duelos: '#pp-duelo', memoria: '#pp-memoria', ranking: '#pp-ranking', perfil: '#pp-perfil' };
+// lo que no va por nivel: el rótulo del candado y lo que dice Lola (claves de tr)
+const PP_PRIMEROS_TRAS = Object.freeze({ jefeJardin: { rotulo: 'Jefe Jardín', aviso: '¡Eso se abre al ganar al jefe del Jardín! Sigue jugando.' } });
 function ppPrimerosCandado(b, cosa) {
-  const n = PP_PRIMEROS.nivelDe(PP_CFG.primeros, cosa), cerrado = !ppPrimerosVe(cosa);
+  const tras = PP_PRIMEROS_TRAS[PP_PRIMEROS.condicion(PP_CFG.primeros, cosa)], cerrado = !ppPrimerosVe(cosa);
   b.classList.toggle('pp-cerrado', cerrado);
   b.classList.toggle('pp-nuevo', !cerrado && (SAVE.estrenos || {})[cosa] === 1);   // estrenado y aún sin tocar: con la manita
   b.querySelectorAll('.pp-candado').forEach(e => e.remove());
-  if (cerrado) b.insertAdjacentHTML('beforeend', `<span class="pp-candado"><i></i>${tr('Nivel {n}', { n })}</span>`);
+  if (cerrado) b.insertAdjacentHTML('beforeend', `<span class="pp-candado"><i></i>${tras ? tr(tras.rotulo) : tr('Nivel {n}', { n: PP_PRIMEROS.nivelDe(PP_CFG.primeros, cosa) })}</span>`);
   return cerrado;
 }
 // la portada: lo que aún no toca, apagado (lo llama ppIrA('titulo'))
@@ -55,7 +58,8 @@ function ppPrimerosPortada() {
 // al tocar algo cerrado, Lola dice cuándo se abre; al tocar algo recién estrenado, se le quita la manita. Devuelve si se puede usar.
 function ppPrimerosToca(cosa) {
   if (!ppPrimerosVe(cosa)) {
-    ppLolaDice(tr('¡Eso se abre al pasar el nivel {n}! Sigue jugando.', { n: PP_PRIMEROS.nivelDe(PP_CFG.primeros, cosa) }));
+    const tras = PP_PRIMEROS_TRAS[PP_PRIMEROS.condicion(PP_CFG.primeros, cosa)];
+    ppLolaDice(tras ? tr(tras.aviso) : tr('¡Eso se abre al pasar el nivel {n}! Sigue jugando.', { n: PP_PRIMEROS.nivelDe(PP_CFG.primeros, cosa) }));
     return false;
   }
   if ((SAVE.estrenos || {})[cosa] === 1) { SAVE.estrenos[cosa] = 2; ppGuarda(); }
@@ -84,7 +88,7 @@ function ppPrimerosEstreno() {
   const p = ppPrimeros(), cfg = PP_CFG.primeros;
   SAVE.estrenos = SAVE.estrenos || {};
   let cosa, r = null;
-  // lo que se estrena con su propia ventana (regalo, oferta) o con el rescate (equipo) se apunta sin más
+  // lo que se estrena con su propia ventana (regalo, oferta) o con la llegada del equipo se apunta sin más
   while (!r && (cosa = PP_PRIMEROS.estreno(cfg, p, SAVE.estrenos, ppPrimerosHay))) {
     r = PP_PRIMEROS.regalito(cfg, cosa);
     SAVE.estrenos[cosa] = r ? 1 : 2;   // 1: estrenado y sin tocar (lleva la manita); 2: ya visto

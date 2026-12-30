@@ -4,7 +4,7 @@
 // y la silueta «?» de los que faltan (la de verdad, con su pista, si es un escondido: ADR 199; marco dorado a las 5 estrellas). Tocar una carta abre su ficha: subir una estrella, comprarlo si es de la tienda o cómo se consigue.
 // Las reglas son las de js/comun/coleccion/coleccion.js; lo que hay que enseñar sale de js/comun/coleccion/companeros-vista.js. Aquí solo se pinta y se pregunta.
 'use strict';
-const PP_ALB = { tab: 'album', modo: 'N', aviso: '', vigia: null };   // vigia: el que mira qué dorados se ven (ppAlbBrilloVisible)
+const PP_ALB = { tab: 'album', modo: 'N', aviso: '', vigia: null, alCerrar: null };   // vigia: el que mira qué dorados se ven (ppAlbBrilloVisible); alCerrar: ppAlbTrasCerrar
 const PP_ALB_MODOS = Object.freeze({ N: 'Niveles', P: 'Pesadilla', D: 'Duelos' });
 const PP_ALB_ERRORES = Object.freeze({
   lleno: 'Equipo lleno: quita uno o abre otra casilla.', monedas: 'Te faltan monedas', sin_repetido: 'Te faltan repetidos para subirle una estrella.',
@@ -122,6 +122,8 @@ function ppAlbRecoge(pid) {
   ppVentanaCompaneros();
 }
 /* ---------- la ventana ---------- */
+// lo que quedó esperando a que se cierre (`PP_ALB.alCerrar`: tras la llegada del equipo, lo demás del camino); una sola vez
+function ppAlbTrasCerrar() { const f = PP_ALB.alCerrar; PP_ALB.alCerrar = null; if (f) f(); }
 function ppVentanaCompaneros(tab) {
   if (tab) { PP_ALB.tab = tab; PP_ALB.aviso = ''; }
   if (tab || !ppAlbAbierta()) PP_EXC_V.regalo = null;   // el «Te ha traído» de la excursión aguanta los repintados
@@ -132,7 +134,7 @@ function ppVentanaCompaneros(tab) {
   if (PP_ALB.aviso) t.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_ALB.aviso)));
   ({ album: ppAlbumLlena, equipo: ppEquipoLlena, excursion: ppExcursionLlena, casita: ppCasitaLlena })[PP_ALB.tab](t);
   ppAlbBrilloVisible(t);
-  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); }, { tema: 'companeros' });
+  ppBotonVolver(t, () => { PP_ALB.aviso = ''; if (PP_ALB.vigia) PP_ALB.vigia.disconnect(); ppCierra(); ppExcGlobo(); ppAlbTrasCerrar(); }, { tema: 'companeros' });
   t.scrollTop = antes;
   ppTrajeAvisa();
 }

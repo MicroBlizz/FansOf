@@ -1,7 +1,7 @@
 // Fans of Pop · NIVELES: los MUNDOS (fase 1 de la propuesta, 30-10-2026) y el GENERADOR de sus niveles. Cada nivel sale siempre
 // igual (semilla = mundo y nivel), con una forma de tablero kawaii, sus burbujas dobles (mundo 2) y su límite de toques, que
 // se calcula SOLO: se juega el nivel por dentro muchas veces como lo haría quien juega normal y se deja el margen justo
-// para que lo pase con la probabilidad que marca la curva de dificultad (dientes de sierra: uno difícil cada 5, luego respiro).
+// para que lo pase con la probabilidad que marca la curva de dificultad (dientes de sierra: en difícil y pesadilla, uno difícil cada 5, luego respiro).
 // También el «óptimo»: el mínimo de toques posible (las 3 estrellas), buscado de verdad, no adivinado.
 // MUNDOS 3 A 6 (fase 5, 30-10-2026, «que la dificultad vaya en aumento tipo Candy Crush»): cada mundo trae una burbuja nueva y
 // mantiene las de antes (dobles con nata, de HIELO que solo revientan si las tocas a ellas, CONCHAS que al tocarlas solo
@@ -44,7 +44,9 @@ const PP_TOTAL_NIVELES = PP_MUNDOS.reduce((a, m) => a + m.niveles, 0);
 // nivel global (0, 1, 2…) → [mundo, nivel dentro del mundo empezando en 1]
 function ppMundoDe(g) { let m = 0; while (m < PP_MUNDOS.length - 1 && g >= PP_MUNDOS[m].niveles) { g -= PP_MUNDOS[m].niveles; m++; } return [m, g + 1]; }
 const ppEsJefe = g => { const [m, l] = ppMundoDe(g); return l === PP_MUNDOS[m].niveles; };
-const ppEsDificil = g => { const [, l] = ppMundoDe(g); return l % 5 === 0 && !ppEsJefe(g); };
+// cada quinto nivel que no es el jefe. Es «difícil» solo en difícil y pesadilla: en fácil (sin `dif` o 0) es un nivel normal
+const ppEsDeCinco = g => ppMundoDe(g)[1] % 5 === 0 && !ppEsJefe(g);
+const ppEsDificil = (g, dif) => !!dif && ppEsDeCinco(g);
 
 // --- formas de tablero: PP_FORMAS y PP_FORMAS_MUNDO, en js/comun/dibujo/formas.js ---
 // --- semilla: cada nivel sale siempre igual ---
@@ -188,12 +190,12 @@ function ppArma(g, intento, dif = false, forzada = null) {   // `forzada`: una f
 // los tipos de `pocas` del mundo M que están en el tablero (`esp`, o null): Lola los explica la primera vez (ppTutorialesPocas, mundos/habilidades-niveles.js)
 const ppPocasEn = (M, esp) => (esp ? Object.keys((M && M.pocas) || {}).filter(tipo => esp.includes(PP_ESP[tipo])) : []);
 function ppConstruye(g, intento, dif = false, forzada = null, conEquipo = false) { return ppMide(ppArma(g, intento, dif, forzada), conEquipo); }   // `conEquipo`: mide con equipo y racha (nueva dificultad)
-// NIVELES DUELO (Daniel, 30-10-2026: «es demasiado fácil incluso en difícil», y eligió la mezcla): los niveles difíciles (uno de
-// cada cinco) y los jefes son un DUELO NIM contra el rival del mundo, en la forma de tablero del nivel: por turnos, cada uno
+// NIVELES DUELO (Daniel, 30-10-2026: «es demasiado fácil incluso en difícil», y eligió la mezcla): los jefes y, en difícil y
+// pesadilla, los niveles difíciles (uno de cada cinco) son un DUELO NIM contra el rival del mundo, en la forma de tablero del nivel: por turnos, cada uno
 // revienta las que quiera de UNA fila y pierde quien revienta la última (js/comun/nim/nimnivel.js). El rival juega perfecto salvo cuando
 // se despista (`fallo`), cada vez menos de un mundo a otro; el jefe es el CEO. Las burbujas son todas normales.
 const PP_RIVALES = ['bunny', 'becario', 'lola', 'cofre', 'becario', 'ceo', 'bunny', 'lola', 'cofre', 'ceo'];
-const ppEsNim = g => ppEsDificil(g) || ppEsJefe(g);
+const ppEsNim = (g, dif) => ppEsDificil(g, dif) || ppEsJefe(g);
 // el rival del jefe del mundo m: su jefe disfrazado si lo tiene (desde la región 2, PP_JEFES), si no el jefazo de su región si m es el último
 // mundo de ella (el CEO espacial en la región 1), si no el CEO
 function ppRivalJefe(m) { const j = PP_JEFES.delFondo(PP_MUNDOS[m].fondo), r = ppRegionDeMundo(m); return j ? j.id : (r && r.ultimo && r.region.jefazo) || 'ceo'; }
@@ -219,7 +221,7 @@ function ppNimDe(rival, fallo, regla, m, dif) {
 // difícil de un mundo. Es el «Lights Out» del primer prototipo: tocar una burbuja le da la vuelta a ella y a sus cuatro vecinas (las
 // levantadas se hunden y LAS HUNDIDAS VUELVEN A SUBIR); hay que dejarlas todas hundidas. Sin burbujas especiales. El tablero se
 // desordena desde el resuelto con `k` toques distintos, así que siempre tiene solución con esos k (las 3 estrellas) y el límite deja
-// uno de margen (dos en el primero de cada cinco). Los difíciles y el jefe siguen siendo duelos, con el rival casi perfecto.
+// uno de margen (dos en el primero de cada cinco). Los difíciles y el jefe son duelos, con el rival casi perfecto.
 // `dif`: 0 fácil, 1 difícil, 2 pesadilla. La clave del nivel lleva delante 'd' (difícil) o 'p' (pesadilla).
 const ppPrefijo = dif => (dif === 2 ? 'p' : dif ? 'd' : '');
 function ppNivelPesadilla(g) {
@@ -236,7 +238,7 @@ function ppNivelPesadilla(g) {
   if (!up.some(v => v)) { const t = celdas[k]; opt.push(t); for (const j of ppAfectaLO(reg, n, mk, t)) up[j] ^= 1; }
   if (reg) opt = PP_PES_REGLA.minimo(n, mk, up, reg, opt);   // las reglas del Valle pegan a muchas a la vez: el mínimo de verdad, no los k que se tocaron al desordenar (estrellas y límite)
   const limite = opt.length + (l % 5 === 1 ? 2 : 1);
-  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g), tutorial: false, lo: true, reg };
+  return { g, dif: 2, mundo: m, l, lado: n, mask: mk, need: up, esp: null, opt, limite, pasa: 1, amigos: 0, jefe, dificil: ppEsDificil(g, 2), tutorial: false, lo: true, reg };
 }
 // la solución de un tablero «Lights Out» desde cualquier estado (para la pista y los amigos tras un martillo o una bomba): eliminación
 // de Gauss con XOR sobre las burbujas de la forma. null si ese estado ya no tiene solución.
@@ -262,7 +264,7 @@ function ppResuelveLO(n, mask, up, reg = null) {
 function ppNivel(g, dif = false) {
   const conEquipo = true, clave = ppPrefijo(dif) + g;
   if (PP_CACHE_NIVEL[clave]) return PP_CACHE_NIVEL[clave];
-  if (ppEsNim(g)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
+  if (ppEsNim(g, dif)) return (PP_CACHE_NIVEL[clave] = ppNivelNim(g, dif));
   if (dif === 2) return (PP_CACHE_NIVEL[clave] = ppNivelPesadilla(g));
   const med = ppMedida(g, dif);   // regiones 3 y 4: el tablero elegido y su mínimo y límite ya medidos (regiones/elecciones.js y r03-medidas.js, r04-medidas.js)
   if (med) return (PP_CACHE_NIVEL[clave] = ppNivelMedido(g, dif, conEquipo, med));

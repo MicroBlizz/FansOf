@@ -18,7 +18,7 @@ const PP_TABLERO_VIDA = (() => {
   function empieza(T) {
     Object.assign(est, { T, ocultas: {}, bocas: [], comp: null, combo: 0, salto: -Infinity, bocadillo: null, firma: '', cambio: ahora(), avisado: false, veces: 0, manitas: 0 });
     if (!enNivel(T)) return;
-    const id = (PP_RESCATES[T.d.mundo] || [])[0];
+    const id = (PP_RESCATES[T.d.mundo] || [])[0] || (T.d.mundo === 0 ? PP_LLEGADA.IDS[0] : null);   // en el Jardín, el primero que llega
     if (id && ppCole().tiene[id]) est.comp = id;
     PP_ASOMA.empieza(est.comp);   // el que se asoma grande, si ya están sus dibujos de Yoshi (js/comun/dibujo/companero-asoma.js, tarea 764)
     ppTutorial('cositas');

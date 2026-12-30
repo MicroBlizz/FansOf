@@ -20,7 +20,7 @@ IDIOMA.add({
   "¡Practica los combos! Toca la manita: pop en 3 o más.": "Practice combos! Tap the hand: pop 3 or more.",
   "¡Otra vez, seguido! Así se hace un COMBO.": "Again, right away! That's how you make a COMBO.",
   "¡Muy bien! Desde COMBO x3 ganas monedas.": "Great! From COMBO x3 you earn coins.",
-  "Tus amigos también lo suben al saltar. ¡Una más!": "Your friends raise it too when they jump. One more!",
+  "Más combo, más monedas. ¡Una más!": "Bigger combo, more coins. One more!",
   "¡Genial! Ahora encadena combos en el nivel.": "Awesome! Now chain combos in the level.",
   "puntos": "points",
   "COMBO x3 = 1 punto, x4 = 2… Se empieza de cero cada lunes.": "COMBO x3 = 1 point, x4 = 2… It starts from zero every Monday.",

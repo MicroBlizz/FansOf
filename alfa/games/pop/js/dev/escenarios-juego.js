@@ -5,19 +5,20 @@
 const PP_ESCENARIOS = (() => {
   const R = PP_ESCENARIOS_R, B = PP_ESCENARIOS_BOT;
   const NIVEL_DE_LADO = Object.freeze({ 4: 5, 5: 10, 6: 30 });   // el nivel global que se juega para cada lado de tablero (ninguno es de duelo: el nivel 5 es el primero de 4 por 4 normal)
-  let coleAntes = null, dentro = false;   // `dentro`: hay un escenario en curso (entra → sal)
+  let coleAntes = null, estrenosAntes, dentro = false;   // `dentro`: hay un escenario en curso (entra → sal)
   const tablero = () => PP_P && PP_P.T;
   const nivelDe = e => NIVEL_DE_LADO[e.lado];
 
   // el equipo de un escenario (PP_ESCENARIOS_R.EQUIPOS): todos al máximo y ese equipo en Niveles; `sal` devuelve la colección de antes
   function ponEquipo(nombre) {
     if (!nombre) return;
-    coleAntes = ppCole();
+    coleAntes = ppCole(); estrenosAntes = SAVE.estrenos;
+    SAVE.estrenos = { ...estrenosAntes, equipo: 2 };   // el escenario juega con equipo aunque la partida no lo tenga abierto
     const e = PP_COLE.todosAlMaximo(coleAntes);
     e.eq.N = [...R.EQUIPOS[nombre]];
     ppColeGuarda(e);
   }
-  function quitaEquipo() { if (coleAntes) { ppColeGuarda(coleAntes); coleAntes = null; } }
+  function quitaEquipo() { if (coleAntes) { SAVE.estrenos = estrenosAntes; ppColeGuarda(coleAntes); coleAntes = null; } }
 
   function entraNivel(e) {
     const g = nivelDe(e);

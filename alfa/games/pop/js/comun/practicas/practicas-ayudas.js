@@ -12,10 +12,15 @@ const PP_PRACTICAS_AYUDAS = (() => {
   const con = (lado, casillas) => f(Array.from({ length: lado * lado }, (_, i) => (casillas.includes(i) ? 1 : 0)));
   const toca = (casilla, frase) => f({ casilla, frase });
   const pulsa = (boton, frase) => f({ boton, frase });
-  const ayuda = (id, titulo, l, tablero, pasos, final) => {
+  const desliza = (casillas, frase) => f({ desliza: f(casillas), frase });
+  const JEFE_2 = f({ mundo: 1, l: 20 });   // en fácil solo los jefes son duelo, y el del Jardín es su tutorial: las ayudas del duelo, desde el del mundo 2
+  const ayuda = (id, titulo, l, tablero, pasos, final, tramo = null) => {
     const nim = !!tablero.nim;
     return f({ id, ayuda: id, titulo, pagina: nim ? 'ayudasDuelo' : 'ayudas', marcas: f([]), desde: f({ mundo: 0, l }), tipos: f([nim ? 'nim' : 'normal']), difs: f(nim ? [0, 1, 2] : [0, 1]),
-      tablero: f({ esp: null, limite: 12, ...tablero }), pasos: f(pasos), final });
+      ...(nim ? { desdeFacil: JEFE_2 } : {}),
+      tablero: f({ esp: null, limite: 12, ...tablero }), pasos: f(pasos), final,
+      // la misma, deslizando (sin ¡LISTO!), cuando su nivel se juega así (jefes y sus reglas: js/comun/nim/duelo-cruz.js)
+      ...(tramo ? { tramo: f({ tablero: f({ esp: null, limite: 12, ...tablero, regla: 'tramo' }), pasos: f(tramo) }) } : {}) });
   };
   const lista = f([
     ayuda('martillo', 'Práctica: el martillo', 4, { lado: 3, mask: LLENO(3), need: con(3, [1, 3, 4, 5, 7, 8]) }, [
@@ -39,23 +44,32 @@ const PP_PRACTICAS_AYUDAS = (() => {
       toca(0, 'Te marco la jugada buena: toca esta…'),
       toca(1, '…y esta, de la misma fila.'),
       pulsa('listo', 'Pulsa ¡LISTO!: al rival solo le queda la última.'),
-    ], '¡Muy bien! Toma una pista de regalo.'),
+    ], '¡Muy bien! Toma una pista de regalo.', [
+      pulsa('pista', 'Pierde quien toca la última. ¡Pulsa la pista!'),
+      desliza([0, 1], 'Te marco la jugada buena: ¡desliza por estas!'),
+    ]),
     ayuda('deshacer', 'Práctica: deshacer', 10, { lado: 3, mask: con(3, [0, 1, 3, 4, 6]), need: con(3, [0, 1, 3, 4, 6]), nim: true }, [
       toca(0, 'Vamos a fallar adrede. Toca esta.'),
       pulsa('listo', 'Ahora pulsa ¡LISTO! y juega el rival.'),
       pulsa('deshacer', '¡Uy, así pierdes! Pulsa Deshacer en tu turno.'),
       toca(6, 'Has vuelto atrás. Esta es la jugada buena.'),
-    ], '¡Muy bien! Toma un Deshacer de regalo.'),
+    ], '¡Muy bien! Toma un Deshacer de regalo.', [
+      desliza([0, 1], 'Vamos a fallar adrede. Desliza por estas.'),
+      pulsa('deshacer', '¡Uy, así pierdes! Pulsa Deshacer en tu turno.'),
+      desliza([6], 'Has vuelto atrás. Esta es la jugada buena.'),
+    ]),
   ]);
   const porId = id => lista.find(p => p.id === id) || null;
-  const alcanza = (p, e) => e.mundo > p.desde.mundo || (e.mundo === p.desde.mundo && e.l >= p.desde.l);
+  // desde qué nivel sale en esa dificultad (0 fácil)
+  const desdeDe = (p, dif) => (dif === 0 && p.desdeFacil ? p.desdeFacil : p.desde);
+  const alcanza = (p, e) => { const d = desdeDe(p, e.dif); return e.mundo > d.mundo || (e.mundo === d.mundo && e.l >= d.l); };
   // ¿qué práctica sale al entrar en `e` (PP_PRACTICAS_R.entradaDe)? ctx: { consejos, hechas: { id: true }, vistas: { id: n }, clave (la del nivel), ultima (la del nivel de la
   // última que salió), pasado(desde) (¿ya ganaste su primer nivel?) }. Devuelve { p, saltar } o null; `saltar`: a quien ya jugaba, o desde la segunda vez
   function tocaEn(e, ctx) {
     if (!e || !ctx.consejos) return null;
     const p = lista.find(x => !ctx.hechas[x.id] && x.tipos.includes(e.tipo) && x.difs.includes(e.dif) && alcanza(x, e));
     if (!p || (ctx.ultima === ctx.clave && !ctx.vistas[p.id])) return null;
-    return f({ p, saltar: (ctx.vistas[p.id] || 0) >= 1 || ctx.pasado(p.desde) });
+    return f({ p, saltar: (ctx.vistas[p.id] || 0) >= 1 || ctx.pasado(desdeDe(p, e.dif)) });
   }
-  return f({ lista, porId, toca: tocaEn });
+  return f({ lista, porId, desdeDe, toca: tocaEn });
 })();

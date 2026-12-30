@@ -18,7 +18,6 @@ const PP_TUTO = {
   combo: [{ t: '¡Combo! Haz pop en 3 o más de golpe.' }],
   // la explicación entera (tarea 396), al empezar un nivel desde el 4 del Jardín (antes del primer combo); antes, la corta de arriba
   combos: [{ t: '¡Combos seguidos! Desde el x3, ganas monedas.' }],
-  dificil: [{ t: 'Nivel difícil: muy pocos toques. ¡Piensa bien!' }],
   jefe: [{ t: '¡Nivel jefe! El CEO casi nunca falla.' }],
   nimNivel: [{ t: 'Por turnos en una fila. ¡La última pierde!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],

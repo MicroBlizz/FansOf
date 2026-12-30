@@ -146,7 +146,9 @@ function ppPintaTablero(c, T, t) {
   M.marca('burbujas');
   if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/comun/coleccion/escondidos-juego.js)
   M.marca('arcoiris');
-  if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
+  if (T.mano && T.desliza) PP_PRIMER_JEFE.mano(c, g, T.desliza, t);   // la práctica que se juega deslizando
+  else if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
+  if (T.jefeGuia) PP_PRIMER_JEFE.pinta(c, T, g, t);   // el jefe tutorial del duelo (js/comun/nim/primer-jefe.js)
   c.restore();
   PP_TUNEL_DIBUJO.marcas(c, T, g, r, t);   // región 3: la marquita de cada fila o columna con túnel, por fuera del recorte del zoom (js/comun/dibujo/tunel-dibujo.js)
 }
@@ -752,7 +754,7 @@ const PP_CORTINILLA = Object.freeze((() => {
   const PASOS = [1.09, 1.5, 1.98], PASO_DUR = 0.26, VS = { desde: 0.7, pico: 0.93, asienta: 1.09, escala: 1.35 };
   const tramo = (t, [a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
   const lerp = (a, b, k) => a + (b - a) * k;
-  // La cortinilla es de los niveles con duelo (los jefes y los difíciles): en Pesadilla siguen la regla del «Lights Out», sin duelo, y no sale
+  // La cortinilla es de los niveles con duelo (los jefes y, en difícil, los niveles difíciles): en Pesadilla siguen la regla del «Lights Out», sin duelo, y no sale
   const salePara = d => !!(d && d.nim && !d.practica);   // la práctica de una ayuda de duelo entra directa (tarea 1005)
   const tipoDe = d => (d.jefe ? 'jefe' : 'duelo');   // el rótulo: «¡NIVEL JEFE!» o «¡DUELO!»
   const rivalDe = d => d.nim.rival;   // 'ceo' o 'ceoespacial'
@@ -843,7 +845,7 @@ const PP_ADORNOS = Object.freeze((() => {
 })());
 
 ;
-// Fans of Pop · CORTINILLA (dibujo y manejo): la cortinilla de los niveles con duelo, jefes y difíciles (ADR 098), pintada en el lienzo
+// Fans of Pop · CORTINILLA (dibujo y manejo): la cortinilla de los niveles con duelo, jefes y, en difícil, niveles difíciles (ADR 098), pintada en el lienzo
 // encima de la sala. Estilo cozy del boceto A que eligió Pepins (16-11-2026, tarea #71): velo rosa sobre el fondo del mundo, cinta con el
 // título, Lola («Tú») y el rival sobre cojines con su nombre, el VS dentro de una burbuja y la regla en la tarjeta «Así se gana».
 // Mientras sale, el nivel espera (tutorial, ayudita y primer turno del rival); solo el botón ¡A JUGAR! la quita (ADR 100); un toque fuera
@@ -2237,7 +2239,7 @@ const PP_DORADO = (() => {
     const lista = [];
     for (let m = 0; m <= ppMundoActual() && m < PP_MUNDOS.length; m++) {
       const ini = ppInicioMundo(m);
-      for (let g = ini; g < ini + ppVaPor(m, 0); g++) lista.push({ g, jefe: ppEsJefe(g), dificil: ppEsDificil(g) });
+      for (let g = ini; g < ini + ppVaPor(m, 0); g++) lista.push({ g, jefe: ppEsJefe(g), dificil: ppEsDificil(g, 0) });
     }
     return lista;
   }
@@ -2525,7 +2527,7 @@ function ppMapaNiveles(c, v, t) {
 }
 function ppMapaNivel(c, v, i, [x, y], t) {
   const g = v.inicio + i, aqui = i === v.va;
-  const n = { i, g, x, y, aqui, hecho: i < v.va, jefe: ppEsJefe(g), dificil: ppEsDificil(g) };
+  const n = { i, g, x, y, aqui, hecho: i < v.va, jefe: ppEsJefe(g), dificil: ppEsDificil(g, v.dif) };
   n.r = (n.jefe ? 60 : 46) * (aqui ? 1 + Math.sin(t * 5) * 0.06 : 1);
   n.oro = PP_DORADO.es(g, v.dif);   // el nivel dorado sorpresa de hoy (js/comun/camino/dorado-juego.js, tarea 966)
   ppMapaBurbuja(c, v, n, t);
@@ -4223,7 +4225,7 @@ function ppDiarioNiveles() {
   const lista = [];
   for (let m = 0; m < PP_MUNDOS_POR_REGION && m < PP_MUNDOS.length; m++) {
     const ini = ppInicioMundo(m);
-    for (let g = ini; g < ini + PP_MUNDOS[m].niveles; g++) if (!ppEsNim(g)) lista.push(g);
+    for (let g = ini; g < ini + PP_MUNDOS[m].niveles; g++) if (!ppEsNim(g, 1)) lista.push(g);
   }
   return lista;
 }

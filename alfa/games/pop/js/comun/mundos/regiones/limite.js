@@ -56,7 +56,7 @@ function ppLimiteDe(t, q, { tiradas, porEquipo }, costo, optL) {
   if (!tuto) limite = Math.min(limite, base + ppMargen(g, dif));
   if (!q.equipo) limite = Math.max(limite, optL + (tuto ? 2 : 0));
   // pero sin muros: si casi nadie lo pasaría, un toque más hasta llegar al suelo (más bajo en los difíciles y los jefes; la lista, sin muros por debajo del 35 %)…
-  const suelo = lista ? 0.35 : ppEsDificil(g) || ppEsJefe(g) || dif ? 0.15 : 0.25;
+  const suelo = lista ? 0.35 : ppEsDificil(g, dif) || ppEsJefe(g) || dif ? 0.15 : 0.25;
   while (pasaCon(limite) < suelo && limite < base + 4) limite++;
   // con equipos: que todos puedan, y el suelo: el equipo nunca hace más de la mitad del nivel (tarea 780; el 219 salía con 2 toques y un mínimo de 10)
   if (porEquipo) limite = Math.max(limite, ppLimiteEquipos(porEquipo), Math.ceil(optL * PP_CFG.generador.sueloEquipo));
@@ -68,7 +68,7 @@ function ppLimiteDe(t, q, { tiradas, porEquipo }, costo, optL) {
 function ppFicha(t, opt, limite, pasa, equipo) {
   const { g, dif, m, l } = t;
   return { g, dif, mundo: m, l, lado: t.n, mask: t.mk, need: t.need, esp: t.esp, opt, limite, pasa, amigos: !dif && PP_MUNDOS[m].amigos.includes(l) ? 1 : 0,
-    equipo, mec: t.mec || null, jefe: ppEsJefe(g), dificil: ppEsDificil(g), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
+    equipo, mec: t.mec || null, jefe: ppEsJefe(g), dificil: ppEsDificil(g, dif), tutorial: !dif && ((m === 0 && l <= 2) || (m > 0 && l === 1)) };
 }
 // mide el tablero armado `t` (ppArma): el óptimo (exacto desde la región 2), las tiradas y el límite
 function ppMide(t, conEquipo) {

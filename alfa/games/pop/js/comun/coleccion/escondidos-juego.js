@@ -3,7 +3,7 @@
 // tornasolada. Desde la tarea #329 (ADR 205) hay que tocarla LA PRIMERA: si trae un repetido, se da con su aviso (ppViaGana,
 // js/comun/coleccion/companeros-vias.js); si trae uno nuevo, se abre la ventana del duelo (js/comun/coleccion/escondidos-duelo.js); cualquier otra primera acción
 // (otra burbuja, martillo o bomba) hace que se escape con su «puf». Tampoco sale en los niveles de tutorial (la manita señala otra)
-// ni en los primeros niveles gratis.
+// ni en los primeros niveles gratis, ni antes del nivel PP_ESC.DESDE (Pastelería 5).
 // Las reglas son puras (js/comun/coleccion/escondidos.js); aquí van el azar (Math.random), la partida guardada y el dibujo.
 //
 // Lo guardado vive en SAVE.brillo = { sin, pend }, fuera de SAVE.cole (PP_COLE.lee solo conserva sus campos y ppColeGuarda pone un
@@ -24,7 +24,8 @@ function ppEscGuardado() {
 // ni un nivel de tutorial, ni los primeros niveles gratis de una partida nueva (ahí no se pierden corazones: js/comun/pantallas/primeros-pasos-juego.js),
 // ni antes de abrir el equipo (repetir el 1 o el 2 ya ganados ya no es gratis, tarea 406), ni mientras un escenario de pruebas está en curso (js/dev/escenarios-juego.js,
 // `enCurso`: el banco, el smoke y el comparador; con su partida de usar y tirar todos serían nuevos y la ventana del duelo taparía el tablero, tareas 404 y 400)
-const ppEscEnNivel = d => !!d && !d.nim && !d.lo && d.dif !== 2 && !d.tutorial && !ppPrimerosGratis() && ppPrimerosVe('equipo') && !PP_AUTOMATICO.enCurso();
+// ni antes de donde empieza (PP_ESC.alcanza): ahí no corre la garantía ni se gasta una tirada pendiente
+const ppEscEnNivel = d => !!d && !d.nim && !d.lo && d.dif !== 2 && !d.tutorial && PP_ESC.alcanza(d) && !ppPrimerosGratis() && ppPrimerosVe('equipo') && !PP_AUTOMATICO.enCurso();
 // de noche = el modo Difícil del mundo (se pinta de noche: ppPintaFondo con `dif`); de día, el camino
 const ppEscMomento = d => (d.dif ? 'noche' : 'dia');
 // un azar repetible: da los números guardados en orden (para que volver a entrar elija lo mismo)

@@ -14,7 +14,7 @@ function ppObjetivo(g, dif = false) {
   if (l <= 2 && !dif) return 1;                                // tutorial
   let o;
   if (ppEsJefe(g)) o = Math.max(0.2, 0.35 - 0.03 * mc);
-  else if (ppEsDificil(g)) o = Math.max(0.22, 0.4 - 0.035 * mc);
+  else if (ppEsDificil(g, dif)) o = Math.max(0.22, 0.4 - 0.035 * mc);
   else if (ppQuienMide(g) === 'lista') {
     // la lista, por región (js/comun/mundos/regiones/curva.js): la 1, del 85 % al 55 % (Pepins, 24-11-2026: «el juego es muy fácil»); las demás, del 80 % al 55 %
     const base = ppCurvaLista(ppNumeroDeRegion(m), ppMundoEnRegion(m), l, M.niveles, PP_CFG.curvaRegion);
@@ -27,12 +27,12 @@ function ppObjetivo(g, dif = false) {
   return dif ? Math.max(0.3, o * 0.65) : o;                   // en difícil, bastante menos margen
 }
 // cuántos toques de sobra sobre el mínimo, como mucho (además de la curva): el «tipo Candy Crush» de Daniel. Una persona que piensa
-// ve la solución de un tablero pequeño enseguida; para que cueste, al avanzar sobran cada vez menos toques. Niveles difíciles y
-// jefes, uno menos; en el modo difícil, ninguno desde el mundo 2.
+// ve la solución de un tablero pequeño enseguida; para que cueste, al avanzar sobran cada vez menos toques. Jefes, y niveles difíciles (no en fácil),
+// uno menos; en el modo difícil, ninguno desde el mundo 2.
 function ppMargen(g, dif) {
   const [m, l] = ppMundoDe(g), M = PP_MUNDOS[m], mc = ppMundoCurva(m);
   let k = Math.round(3 - 0.6 * mc - 1.5 * (l / M.niveles));
-  if (ppEsDificil(g) || ppEsJefe(g)) k--;
+  if (ppEsDificil(g, dif) || ppEsJefe(g)) k--;
   if (dif) k = mc === 0 ? Math.min(k, 1) : 0;
   return Math.max(0, k);
 }

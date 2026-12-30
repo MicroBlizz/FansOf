@@ -2,7 +2,7 @@
 // la hucha…) se abre al GANAR su nivel y Lola la estrena una sola vez; los niveles 1 a 3 van seguidos y sin perder corazones (la primera vez); la
 // barra de ayudas sale desde el 4 y algunas explicaciones de Lola esperan a su nivel. En los niveles 1 y 2, la victoria corta (tarea 684). Una partida VIEJA (de antes de esto) lo ve todo
 // como siempre. Funciones puras y datos congelados: sin reloj, azar, SAVE, red ni dibujo. La tabla está en PP_CFG.primeros (js/comun/partida/ajustes.js).
-// `p` es la situación de la partida: { nueva: si va con los primeros pasos, nivel: cuántos niveles del camino lleva ganados (PP_P.nivel) }.
+// `p` es la situación de la partida: { nueva: si va con los primeros pasos, nivel: cuántos niveles del camino lleva ganados (PP_P.nivel), jefeJardin: si ya ha pasado al jefe del Jardín }.
 // Los niveles de la tabla cuentan desde 1 («se abre al ganar el nivel 3»); `g` es el nivel global desde 0, como en js/comun/mundos/niveles.js.
 'use strict';
 const PP_PRIMEROS = Object.freeze((() => {
@@ -10,9 +10,14 @@ const PP_PRIMEROS = Object.freeze((() => {
   const ganados = p => (natural(p && p.nivel) ? p.nivel : 0);
   const conPasos = p => !!(p && p.nueva);
   // el nivel al ganar el cual se abre `cosa` (0 si no está en la tabla: abierta siempre)
-  const nivelDe = (cfg, cosa) => { const c = cfg.cosas[cosa]; return c ? c.nivel : 0; };
+  const nivelDe = (cfg, cosa) => { const c = cfg.cosas[cosa]; return (c && c.nivel) || 0; };
+  // las que no van por nivel dicen en `tras` qué hecho de la partida (`p`) las abre
+  const condicion = (cfg, cosa) => { const c = cfg.cosas[cosa]; return (c && c.tras) || null; };
   // ¿se ve ya `cosa`? En una partida vieja, todo
-  const abierto = (cfg, cosa, p) => !conPasos(p) || ganados(p) >= nivelDe(cfg, cosa);
+  const abierto = (cfg, cosa, p) => {
+    const tras = condicion(cfg, cosa);
+    return !conPasos(p) || (tras ? !!p[tras] : ganados(p) >= nivelDe(cfg, cosa));
+  };
   // la primera cosa ya abierta que aún no se ha estrenado (en orden de nivel), o null. `vistos`: { cosa: true } de las ya estrenadas;
   // `hay(cosa)`: si existe en esta copia del juego (el Perfil y los corazones entre amigos van con su propio flag)
   function estreno(cfg, p, vistos = {}, hay = () => true) {
@@ -55,6 +60,6 @@ const PP_PRIMEROS = Object.freeze((() => {
   // ¿la victoria del nivel g es la corta (estrellas, monedas y SIGUIENTE)? En los primeros y solo la primera vez (`nuevo`: esta victoria
   // ha hecho avanzar el camino); repetir uno ya ganado da la completa, con su «A por 3 estrellas» (tarea 684)
   const victoriaCorta = (cfg, p, g, dif, nuevo) => camino(p, g, dif) && g < cfg.victoriaCorta && !!nuevo;
-  return { nivelDe, abierto, asoma, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
+  return { nivelDe, condicion, abierto, asoma, estreno, regalito, directo, seguido, sinCorazon, verAyudas, tutoEspera, despues, victoriaCorta };
 })());
 if (typeof module !== 'undefined') module.exports = PP_PRIMEROS;

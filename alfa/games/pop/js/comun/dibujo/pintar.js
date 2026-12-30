@@ -145,7 +145,9 @@ function ppPintaTablero(c, T, t) {
   M.marca('burbujas');
   if (M.pinta('arcoiris')) ppEscPinta(c, T, g, r, t);   // la burbuja brillante: sin T.esc (sin burbuja brillante) no pinta nada (js/comun/coleccion/escondidos-juego.js)
   M.marca('arcoiris');
-  if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
+  if (T.mano && T.desliza) PP_PRIMER_JEFE.mano(c, g, T.desliza, t);   // la práctica que se juega deslizando
+  else if (T.mano && T.pista !== null) { const [mx, my] = ppCentro(g, T.pista); ppMano(c, mx, my, t); }
+  if (T.jefeGuia) PP_PRIMER_JEFE.pinta(c, T, g, t);   // el jefe tutorial del duelo (js/comun/nim/primer-jefe.js)
   c.restore();
   PP_TUNEL_DIBUJO.marcas(c, T, g, r, t);   // región 3: la marquita de cada fila o columna con túnel, por fuera del recorte del zoom (js/comun/dibujo/tunel-dibujo.js)
 }

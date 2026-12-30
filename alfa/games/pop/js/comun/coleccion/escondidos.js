@@ -7,7 +7,7 @@ const PP_ESC = (() => {
   const C = PP_COMP;
   // la pista de cada escondido: índice de su mundo en PP_MUNDOS (datos en js/regiones/) y momento. Un sitio (mundo + momento) solo lo ocupa uno.
   const DONDE = Object.freeze({
-    ardilla: Object.freeze({ mundo: 0, momento: 'dia' }),
+    ardilla: Object.freeze({ mundo: 1, momento: 'dia' }),
     pinguino: Object.freeze({ mundo: 2, momento: 'dia' }),
     osito: Object.freeze({ mundo: 2, momento: 'noche' }),
     cangrejo: Object.freeze({ mundo: 3, momento: 'dia' }),
@@ -20,6 +20,10 @@ const PP_ESC = (() => {
     // y los 10 de la región 3 (mundos 21 a 30), como la región (js/comun/coleccion/companeros-region3.js)
     ...(C.R3.length ? PP_COMP_R3.DONDE : {}),
   });
+  // dónde empieza la burbuja brillante, de día y de noche: el nivel `l` del mundo `mundo` (la Pastelería, 5). Antes no sale, para que lo nuevo entre despacio
+  const DESDE = Object.freeze({ mundo: 1, l: 5 });
+  // ¿el nivel { mundo, l } ya la alcanza? Los mundos de después, enteros
+  const alcanza = d => d.mundo > DESDE.mundo || (d.mundo === DESDE.mundo && d.l >= DESDE.l);
   const CONSTANTES = Object.freeze({ frecuencia: 1 / 10, garantia: 15, rareza: Object.freeze({ c: 60, r: 28, e: 10, l: 2 }) });
   const ORDEN = Object.freeze(['c', 'r', 'e', 'l']);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -86,5 +90,5 @@ const PP_ESC = (() => {
     const [a, b] = DUELO.largo;
     return Object.freeze(Array.from({ length: DUELO.filas }, () => a + Math.min(b - a, Math.floor(azar() * (b - a + 1)))));
   }
-  return Object.freeze({ DONDE, CONSTANTES, DUELO, sale, rareza, elige, pista, esEscondido, ids, primera, progreso, falloDuelo, filasDuelo });
+  return Object.freeze({ DONDE, DESDE, alcanza, CONSTANTES, DUELO, sale, rareza, elige, pista, esEscondido, ids, primera, progreso, falloDuelo, filasDuelo });
 })();

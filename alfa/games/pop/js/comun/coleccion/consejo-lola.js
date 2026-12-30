@@ -66,7 +66,7 @@ const PP_CONSEJO_VISTA = (() => {
   // lo pone dentro del panel de la ventana de derrota `t`
   function pon(t) {
     const c = consejo(PP_P && PP_P.T), panel = t && t.querySelector('.pp-vic-panel');
-    if (!c || !panel) return;
+    if (!c || !panel || !ppPrimerosVe('equipo')) return;   // con el equipo cerrado no hay a quién llevar
     const caja = document.createElement('div');
     caja.className = 'pp-consejo';
     const sitio = c.tipo === 'conseguir' ? `<p class="pp-consejo-donde">${ppEsc(donde(c.id))}</p>` : '';

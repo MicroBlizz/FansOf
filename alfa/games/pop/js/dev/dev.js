@@ -114,7 +114,8 @@ function ppDevBurbuja(nuevo) {
   const tiene = ppCole().tiene, id = nuevo ? PP_ESC.ids().find(x => !(x in tiene)) : Object.keys(tiene)[0];
   if (!id) return tr('Ya tienes todos los escondidos');
   ppEscGuardado().pend = { sale: true, az: [0, 0.5, 0.5], dev: id };
-  return `${tr('En el próximo nivel normal (no tutorial ni duelo) sale')} ${id}`;
+  const { mundo, l } = PP_ESC.DESDE;
+  return `${tr('En el próximo nivel normal desde {m} {n} (no tutorial ni duelo) sale', { m: tr(PP_MUNDOS[mundo].nombre), n: l })} ${id}`;
 }
 // pone la hora del evento a las 12:00 de su último día más `dias` (0: a punto de cerrar; 1: ya cerrado, para ver la entrega sola) y, con `dias` null, en medio del evento
 function ppEventoDevHora(dias) {

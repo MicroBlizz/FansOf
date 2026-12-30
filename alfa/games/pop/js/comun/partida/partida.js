@@ -31,8 +31,10 @@ const ppEstDe = dif => (dif === 2 ? (PP_P.estP = PP_P.estP || {}) : dif ? PP_P.e
 // el mundo del camino ahora; sin partida abierta, el guardado o el primero
 const ppMundoActual = () => ppMundoAbierto();   // js/comun/partida/avance-juego.js: el más alto abierto en cualquier dificultad (tarea 809)
 // el equipo que ayuda en el nivel `d`: el de su modo (js/comun/coleccion/coleccion-juego.js, tarea #142)
-// (en una práctica guiada, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/practicas/practica-juego.js)
-const ppEquipoNivel = d => (d && d.practica ? [] : ppEquipoDe(ppModoDeNivel(d)));
+// (en una práctica guiada, nadie: ni premios, ni habilidades, ni carga de saltos; js/comun/practicas/practica-juego.js. Tampoco en el jefe
+// que es el tutorial del duelo, js/comun/nim/primer-jefe.js)
+// Con el equipo aún cerrado (antes del jefe del Jardín) tampoco actúa nadie (tarea 1046)
+const ppEquipoNivel = d => (!ppPrimerosVe('equipo') || (d && (d.practica || PP_PRIMER_JEFE.es(d))) ? [] : ppEquipoDe(ppModoDeNivel(d)));
 // lo del equipo que cuenta al crear el tablero del nivel `d` (`equipo`: los del camino, que no salen atrapados)
 function ppFx(d) {
   const fx = { pista: 0, equipo: ppEquipoNivel(d) };
@@ -48,7 +50,7 @@ const ppEnEquipo = id => !!PP_P && ppEquipoNivel(PP_P.T && PP_P.T.d).includes(id
 function ppEntra(g = ppNivelPorDefecto(), dif = false) {
   if (g >= PP_TOTAL_NIVELES) return;
   const base = ppNivel(g, dif), primera = ppEsPrimeraVez(g, dif);
-  if (!ppHayCorazon()) { ppVentanaSinCorazones(); return; }
+  if (!ppHayCorazon() && !PP_PRIMER_JEFE.es(base)) { ppVentanaSinCorazones(); return; }   // el jefe tutorial no cuesta corazón: se entra sin ellos
   const d = primera || !base.amigos ? base : Object.assign({}, base, { amigos: 0 });   // repitiendo, ya no hay amigos atrapados
   const titulo = ppTituloNivel(d, g, dif);
   if (PP_PRACTICA.antes(d, () => ppEntraEn(d, titulo))) return;   // si toca, una práctica guiada antes: la de combos o una de las nuevas (js/comun/practicas/practica-juego.js)
@@ -62,6 +64,7 @@ function ppEntraEn(d, titulo) {
   if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
   const dif = d.dif;
   ppCortCancela();
+  d = PP_PRIMER_JEFE.marca(d);   // el primer jefe de fácil sin ganar: el tutorial del duelo (d.guiado)
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
   PP_P.carga = PP_SALTOS.alEmpezar();   // la barra rosa de los amigos que saltan empieza vacía en cada nivel (tarea 494)
   PP_P.pulsar = PP_PULSAR.alEmpezar();   // nueva dificultad: el estado de cada amigo en este nivel (js/comun/partida/pulsar.js)
@@ -71,7 +74,8 @@ function ppEntraEn(d, titulo) {
   PP_TRAMOS_PARTIDA.empieza(T);   // el intento de este nivel del camino, para la monitorización (js/comun/partida/tramos-juego.js)
   PP_ZOOM.empieza(T);   // 7x7 o más: el tablero entero y el zoom con los dedos (js/comun/zoom/zoom-tablero.js)
   ppEscEntra(T, d);   // a veces una burbuja brilla y trae un compañero escondido (js/comun/coleccion/escondidos-juego.js)
-  if (d.nim) ppNimEmpieza(T);   // nivel difícil o jefe: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
+  PP_PRIMER_JEFE.empieza(T);
+  if (d.nim) ppNimEmpieza(T);   // jefe, o nivel difícil fuera de fácil: duelo por turnos contra el rival del mundo (js/comun/nim/nimnivel.js)
   else ppMargenAlEmpezar(T, d);
   ppHabEntraNivel(T, d);   // lo que hacen al empezar los compañeros de Niveles y de Pesadilla (js/habilidades-*.js)
   if (ppPulsarActivo(d)) T.marcas = null;   // con la nueva dificultad, Lola no marca sola ni de más: marca al tocarla
@@ -127,6 +131,7 @@ const ppComboExplica = d => !d.nim && (d.mundo > 0 || d.l > 3);
 // y según el nivel: primer duelo, jefe, equipo, monedas
 function ppTutorialesNivel(d) {
   if (d.practica) return;   // una práctica guiada trae su propia Lola; estos salen al entrar en el nivel de verdad
+  if (d.guiado) { PP_PRIMER_JEFE.tutoriales(PP_P.T); return; }   // el jefe tutorial: solo sus frases
   ppPulsarGrande(d);   // tarea 699
   const regla = d.nim && d.nim.regla;   // duelos nuevos (nim/duelo-cruz.js): su regla y la barra; el truco de las filas, solo en filas
   if (d.nim && d.nim.mania && d.nim.mania !== 'nada') ppTutorial('mania_' + d.nim.mania);   // la manía del jefe va primero (tarea 152)
@@ -134,7 +139,6 @@ function ppTutorialesNivel(d) {
   if (regla === 'tramo') ppTutorial('dueloTramo'); else if (regla === 'cruz') ppTutorial('dueloCruz');
   if (d.nim && (!regla || regla === 'filas')) { ppTutorial('nimNivel'); ppTutorial('trucoNim'); }   // su texto es el de las filas
   if (regla) ppTutorial('dueloBarra');
-  else if (d.dificil) ppTutorial('dificil');
   if (d.jefe) ppTutorial('jefe');
   if (ppPrimerosVe('equipo') && ppEquipoNivel(d).length) ppTutorial('amigo');
   if (ppComboExplica(d)) ppTutorial('combos');   // tarea 396

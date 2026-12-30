@@ -94,6 +94,7 @@ function ppPaseCuentas(antes, n) {
 function ppAlLlegarAlCamino() {
   const ficha = PP_FICHA.toma();   // tras ¡SIGUIENTE!, la ficha del nivel que toca, si nada de lo de antes sale; se gasta siempre (js/comun/mundos/ficha-nivel.js, tarea 447)
   if (PP_PANT.actual !== 'mapa' || !$pp('#pp-modal').hidden) return;   // solo si sigues en el camino (no al entrar en un nivel)
+  if (ppLlegadaAlLlegar()) return;   // los compañeros del jefe del Jardín y Lola explica el equipo (js/comun/coleccion/llegada-juego.js, tarea 1046)
   if (ppMiraPresentacion()) return;   // un mundo nuevo: primero su presentación; al cerrarla se vuelve aquí (js/comun/mundos/mundo-presenta-juego.js, tarea #272)
   if (ppPrimerosEstreno()) { ppCuentaAlEstrenar(); return; }   // Lola estrena algo: la invitación a crear cuenta espera a que acabe (js/comun/amigos/cuenta-invitacion-juego.js, tarea #155)
   if (ppCuentaAlLlegar()) return;   // la invitación a crear cuenta, si toca (tarea #155)

@@ -40,10 +40,11 @@ const ppViaPremioHtml = (id, px) => `<span class="pp-precio">${ppViaDibujoHtml(i
 // `nuevo`: el nivel era nuevo en el camino; `presos`: los atrapados del nivel. Los rescatados quedan en T.rescates
 function ppViasAlGanar(T, nuevo, presos) {
   if (presos.length) T.rescates = presos.map(id => (T.rescateCopia ? ppViaCopia(id) : ppViaRescata(id)));
+  ppLlegada();   // el jefe del Jardín trae al equipo (llegada-juego.js): antes que MechaVaca, para que tengan sitio
   for (let k = 0; k < ((T.premio && T.premio.cofresAbiertos) || 0); k++) ppViaGana(PP_COLE.deCofre(ppCole(), Math.random));
   const jefe = nuevo && T.d.jefe ? PP_COLE.deJefe(ppCole()) : null;
   if (jefe) ppViaGana(jefe);
-  if (T.nim) ppViaDuelo(!!T.d.jefe);   // un nivel con duelo (difícil o jefe) es una victoria contra la máquina
+  if (T.nim) ppViaDuelo(!!T.d.jefe);   // un nivel con duelo (jefe, o difícil fuera de fácil) es una victoria contra la máquina
   if (typeof PP_MIS !== 'undefined') PP_MIS.alGanar();   // los místicos y el mítico se recargan con cada victoria (js/comun/misticos/misticos.js)
 }
 // un atrapado rescatado: a la colección (solo la primera vez en tu vida) y a su equipo si hay sitio. { id, nuevo, enEquipo }
@@ -77,7 +78,7 @@ function ppVentanaRescateCole(rescates) {
   const fuera = rescates.find(x => !x.enEquipo);
   if (fuera) ppRescateEquipoLleno(panel, fuera);
   t.appendChild(ppBoton(tr('¡SIGUIENTE!'), 'pp-btn', ppPrimerosSiguiente));
-  ppTutorial('escondidos');   // Lola, la primera vez (en una partida nueva, el Becario del Jardín 3): hay más en las burbujas arcoíris (tarea #354)
+  ppTutorial('escondidos');   // Lola, la primera vez que rescatas: hay más en las burbujas arcoíris (tarea #354)
 }
 // el aviso de «Equipo lleno» con el botón que lleva a Mi equipo (se va al camino y abre la pestaña de su modo)
 function ppRescateEquipoLleno(panel, fuera) {

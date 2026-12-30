@@ -9,6 +9,7 @@ const PP_COMP_VISTA = (() => {
   // (sus nombres se traducen aparte, al pegarlos)
   const VIAS = Object.freeze({
     serie: () => ({ texto: 'De serie' }),
+    jardin: () => ({ texto: 'Llega al ganar al jefe del Jardín' }),
     rescate: (v, id) => { const r = rescateDe(id); return r ? { texto: 'Rescate: {m}, nivel {n}', datos: r } : { texto: 'Rescate en un nivel (solo la primera vez)' }; },
     cofre: () => ({ texto: 'Cofre de estrellas' }),
     pase: () => ({ texto: 'Pase de Pop' }),
@@ -37,7 +38,7 @@ const PP_COMP_VISTA = (() => {
   // mundo, y `datos.n`, el nivel; PP_RESCATES de js/comun/partida/tablero.js); un escondido, su mundo (su momento lo dibuja la carta)
   const ETIQUETAS = Object.freeze({
     serie: ['otro', 'De serie'], cofre: ['otro', 'Cofre'], pase: ['pago', 'Pase'], paseP: ['pago', 'Pase'], feria: ['otro', 'Finde'],
-    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], evento: ['otro', 'Evento'], jefe: ['nivel', 'Jefe'],
+    duelos: ['duelo', 'Duelos'], jefes: ['duelo', 'Duelos'], tienda: ['pago', 'Tienda'], pagina: ['otro', 'Premio'], album: ['otro', 'Premio'], evento: ['otro', 'Evento'], jefe: ['nivel', 'Jefe'], jardin: ['nivel', 'Jefe Jardín'],
   });
   function rescateDe(id) {
     for (let m = 0; m < PP_RESCATES.length; m++) {

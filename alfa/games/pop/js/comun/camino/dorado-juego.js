@@ -8,7 +8,7 @@ const PP_DORADO = (() => {
     const lista = [];
     for (let m = 0; m <= ppMundoActual() && m < PP_MUNDOS.length; m++) {
       const ini = ppInicioMundo(m);
-      for (let g = ini; g < ini + ppVaPor(m, 0); g++) lista.push({ g, jefe: ppEsJefe(g), dificil: ppEsDificil(g) });
+      for (let g = ini; g < ini + ppVaPor(m, 0); g++) lista.push({ g, jefe: ppEsJefe(g), dificil: ppEsDificil(g, 0) });
     }
     return lista;
   }

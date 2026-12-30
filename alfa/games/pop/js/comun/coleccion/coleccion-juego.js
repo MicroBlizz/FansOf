@@ -20,7 +20,7 @@ const ppHabDe = id => {
   const clave = PP_COMP.INFO[id].hab, h = PP_COMP.HAB[clave];
   return PP_DIFICIL.habilidad(clave, h);
 };
-// el modo en el que se juega un nivel: Pesadilla (d.lo), Duelos (d.nim: difíciles y jefes con duelo) o Niveles
+// el modo en el que se juega un nivel: Pesadilla (d.lo), Duelos (d.nim: jefes y, en difícil, niveles difíciles) o Niveles
 const ppModoDeNivel = d => (d && d.lo ? 'P' : d && d.nim ? 'D' : 'N');
 // el equipo que ayuda en un modo
 function ppEquipoDe(modo) {
@@ -52,6 +52,6 @@ function ppColeGana(id, rescate = false) {
 // uno nuevo: se apunta como visto (el perfil lo da de personaje) y entra solo en su equipo si hay sitio (como el rescate de antes)
 function ppColeMete(e, id) {
   SAVE.vistos[id] = true;
-  const puesto = PP_COLE.pon(e, PP_COLE.modoDe(id), id);
-  return puesto.ok ? puesto.estado : e;
+  const puesto = ppPrimerosVe('equipo') ? PP_COLE.pon(e, PP_COLE.modoDe(id), id) : null;   // con el equipo cerrado, solo al álbum
+  return puesto && puesto.ok ? puesto.estado : e;
 }

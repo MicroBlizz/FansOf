@@ -37,7 +37,9 @@ function canDeploy(team, key) {
   return !units.some(u => u.alive && u.team === team && u.type === key);
 }
 // v0.9.9: si sueltas la carta en el río o en terreno que no es tuyo, la tropa sale en el borde de tu zona más cercano (06i-zona-reglas.js)
-function snapSpot(team, x, y) { return ZonaDespliegue.ajusta(ZONE, team, towers[other(team)], W, x, y); }
+// tarea 1059: ganar terreno al derribar torres, de momento solo en la alfa y en desarrollo (fuera, como si no cayera ninguna). Al abrirlo a todos se quita la condición.
+function zonaTorres(team) { return NUCLEO.alfa || NUCLEO.desarrollo ? towers[other(team)] : []; }
+function snapSpot(team, x, y) { return ZonaDespliegue.ajusta(ZONE, team, zonaTorres(team), W, x, y); }
 function spawnUnit(team, type, x, y) {
   const d = CFG.units[type];
   const u = { kind: 'unit', id: ++uid, team, type, d, x, y, z: 0, r: d.r, hp: d.hp, maxHp: d.hp, alive: true, atkT: 0.35, target: null, retarget: 0, deployT: 0.7, deployMax: 0.7, face: x < W / 2 ? 1 : -1, walk: Math.random() * 6, moving: false, lungeT: 0, lungeX: 0, lungeY: 0, hitT: 0, stunT: 0, stealthT: d.stealth || 0, jumpCd: d.jumpCd ? 2.5 : 0, jump: null, spin: 0, labelT: team === 'e' ? 2 : 0, slowT: 0,

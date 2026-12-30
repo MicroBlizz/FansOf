@@ -1646,7 +1646,9 @@ function canDeploy(team, key) {
   return !units.some(u => u.alive && u.team === team && u.type === key);
 }
 // v0.9.9: si sueltas la carta en el río o en terreno que no es tuyo, la tropa sale en el borde de tu zona más cercano (06i-zona-reglas.js)
-function snapSpot(team, x, y) { return ZonaDespliegue.ajusta(ZONE, team, towers[other(team)], W, x, y); }
+// tarea 1059: ganar terreno al derribar torres, de momento solo en la alfa y en desarrollo (fuera, como si no cayera ninguna). Al abrirlo a todos se quita la condición.
+function zonaTorres(team) { return NUCLEO.alfa || NUCLEO.desarrollo ? towers[other(team)] : []; }
+function snapSpot(team, x, y) { return ZonaDespliegue.ajusta(ZONE, team, zonaTorres(team), W, x, y); }
 function spawnUnit(team, type, x, y) {
   const d = CFG.units[type];
   const u = { kind: 'unit', id: ++uid, team, type, d, x, y, z: 0, r: d.r, hp: d.hp, maxHp: d.hp, alive: true, atkT: 0.35, target: null, retarget: 0, deployT: 0.7, deployMax: 0.7, face: x < W / 2 ? 1 : -1, walk: Math.random() * 6, moving: false, lungeT: 0, lungeX: 0, lungeY: 0, hitT: 0, stunT: 0, stealthT: d.stealth || 0, jumpCd: d.jumpCd ? 2.5 : 0, jump: null, spin: 0, labelT: team === 'e' ? 2 : 0, slowT: 0,
@@ -2604,7 +2606,7 @@ function aiUpdate(team, dt) {
   if (me.chaos < cards[k].cost) return;
   if (P.started || me.chaos >= Math.min(P.wait, total) || me.chaos >= CFG.chaosMax - 0.3) {
     const bx = laneBridge(P.lane); const tank = k === 'fallen' || k === 'bunny';
-    const y = ZonaDespliegue.frente(team, towers[foe][P.lane], team === 'e' ? 330 : 495, team === 'e' ? 296 : 530), sp = snapSpot(team, clamp(bx + srand(-16, 16), 34, W - 34), P.started && !tank ? y.detras : y.delante);
+    const y = ZonaDespliegue.frente(team, zonaTorres(team)[P.lane], team === 'e' ? 330 : 495, team === 'e' ? 296 : 530), sp = snapSpot(team, clamp(bx + srand(-16, 16), 34, W - 34), P.started && !tank ? y.detras : y.delante);
     doDeploy(team, k, sp.x, sp.y);
     P.started = true; P.seq.shift(); if (!P.seq.length) A.plan = null;
   }
@@ -2670,7 +2672,7 @@ function aiGeneric(team, dt) {
   let c = P.n === 0 ? find(['tank', 'assassin', 'swarm']) : find([...contra, 'support', 'ranged', 'control', 'buster', 'swarm', 'assassin']);
   if (!c && me.chaos >= CFG.chaosMax - 1) c = avail.find(a => me.chaos >= cardDef(a.k).cost) || null;   // v2: con el CAOS casi lleno no lo dejes desperdiciar: juega lo que puedas pagar
   if (!c) { if (P.n > 0 && me.chaos >= 9) A.plan = null; return; }
-  const y = ZonaDespliegue.frente(team, towers[foe][P.lane], team === 'p' ? 495 : 330, team === 'p' ? 530 : 296), sp = snapSpot(team, clamp(laneBridge(P.lane) + srand(-16, 16), 34, W - 34), P.n === 0 ? y.delante : y.detras);
+  const y = ZonaDespliegue.frente(team, zonaTorres(team)[P.lane], team === 'p' ? 495 : 330, team === 'p' ? 530 : 296), sp = snapSpot(team, clamp(laneBridge(P.lane) + srand(-16, 16), 34, W - 34), P.n === 0 ? y.delante : y.detras);
   go(c, sp.x, sp.y);
   if (P.n === 0) { P.t0 = G.t; if (castigo) T.castigo++; if (niv >= 2) A.think = srand(0.2, 0.35); }   // v3: con combo, el apoyo sale enseguida detrás
   else if (P.n === 1 && niv >= 2 && G.t - P.t0 < 1.6) { T.combo++; aiDoblePrepara(A, 1 - P.lane); }   // v3: combo hecho; después, presión en el otro carril

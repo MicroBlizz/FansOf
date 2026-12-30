@@ -17,5 +17,4 @@ IDIOMA.add({
   "La tienda de JunkCoon llega más adelante": "JunkCoon's shop is coming later", "El pase llega más adelante": "The pass is coming later", "En el reto, sin monedas no hay pista": "No coins, no hints in Endless", "Sin monedas: aquí saldría un anuncio": "No coins: an ad would play here", "Aquí saldría un anuncio": "An ad would play here",
   "Tu navegador es antiguo. Prueba con otro.": "Your browser is too old. Try another one.", "Tu navegador no puede enseñar gráficos 3D. Prueba con otro.": "Your browser can't show 3D graphics. Try another one.",
   "No se ha podido abrir. Recarga la página.": "It couldn't open. Reload the page.",
-  "Este prototipo está en obras. Vuelve pronto.": "This prototype is under construction. Come back soon.",
 });

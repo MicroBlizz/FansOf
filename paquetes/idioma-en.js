@@ -234,6 +234,8 @@ IDIOMA.add({
   "GUARDAR": "SAVE",
   "COMPARTIR": "SHARE",
   "Enlace copiado": "Link copied",
+  "solo para probadores": "testers only",
+  "Solo lo pueden abrir los probadores.": "Only testers can open it.",
   "No se ha podido copiar. El enlace es {url}": "Could not copy. The link is {url}",
   "GUARDADO": "SAVED",
   "Quitar de guardados": "Remove from saved",

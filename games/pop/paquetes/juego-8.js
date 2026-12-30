@@ -357,7 +357,7 @@ const PP_VIC_MARCOS = Object.freeze({
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas
 function ppVicMundoFondo(T) {
-  if (T && T.d && T.d.evento && typeof ppEsPruebas === 'function' && ppEsPruebas()) return 'fondo-nieve';
+  if (T && T.d && T.d.evento) return 'fondo-nieve';
   const M = T && T.d && PP_MUNDOS[T.d.mundo];
   return M ? M.fondo : null;
 }

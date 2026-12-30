@@ -1,4 +1,4 @@
-// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 64 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/tapas/paquetes/juego-2.js (construir, ADR 276): 65 archivos; la tabla de líneas va en games/tapas/paquetes/juego-2.js.lineas.json
 // Fans Of Tapas · adaptador · TALLER: la base de la escena 3D: el pintor de three.js, la cámara, las luces y las ayudas para hacer texturas (cv), mallas (mesh) y
 // materiales (M). `rnd` es un azar con semilla fija, para que la mesa salga siempre igual.
 'use strict';
@@ -2826,20 +2826,21 @@ FT.creaCortes = ({ R, carril, vuelo, dura }) => {
   const vivas = () => carril.bolas.filter(a => a.corte && carril.viva(a));
   return {
     desde,
-    // `quien(bola)` da { nivel, turno, grupo }
+    // `quien(bola)` da { nivel, turno }
     lanza(pulso, quien) {
       for (const a of vivas()) {
         if (lanzadas.has(a) || desde(a, pulso) < -R.espejo.salta) continue;
         lanzadas.add(a);
-        const { nivel, turno, grupo } = quien(a), reparto = FT.repartoDe(nivel, turno, vuelo.tapas);
-        vuelo.lanzaMarca(a, reparto, FT.sitioDeCorte(turno, grupo, reparto.dado));
+        const { nivel, turno } = quien(a), reparto = FT.repartoDe(nivel, turno, vuelo.tapas);
+        vuelo.lanzaMarca(a, reparto, FT.sitioDeCorte(turno, reparto.dado));
       }
     },
-    // ¿lo que toca ahora es deslizar?
+    // ¿hay una comida a punto? Un dedo que baja entonces puede ser el principio de un tajo
     toca: pulso => vivas().some(a => Math.abs(desde(a, pulso)) < R.espejo.avisa),
-    // al cambiar de sentido sin levantar el dedo empieza otro tajo
+    // al cambiar de sentido sin levantar el dedo empieza otro tajo. El primero de un dedo que ya ha acertado al bajar no se castiga si roza
+    // la comida que viene después
     gira(dedo, dx, dy) {
-      if (!dedo.tajo || dx * dedo.tajo.dx + dy * dedo.tajo.dy < 0) dedo.tajo = { muerto: false, cortes: 0 };
+      if (!dedo.tajo || dx * dedo.tajo.dx + dy * dedo.tajo.dy < 0) dedo.tajo = { muerto: false, cortes: !dedo.tajo && dedo.acertado ? 1 : 0 };
       dedo.tajo.dx = dx; dedo.tajo.dy = dy;
     },
     // la comida `o` alcanzada: { que, j }, con j como lo da el carril
@@ -4847,7 +4848,7 @@ FT.creaCapa = (hc, tam, R, finCuenta = () => 0, espejo = false) => {   // finCue
     pintaPractica(practica, baja = 0) {   // baja: sitio que hay que dejar arriba
       const s = practica.estado, x = tam.ancho / 2, { hechos, total } = practica.faltan;
       if (s.fin) return pildora(tr('¡Muy bien! Ahora con música'), x, 34 + baja, 24, '#fff', '#d3261c', 1);
-      const textos = espejo ? [tr('Toca cuando los cuchillos se junten en el centro'), tr('Desliza por la comida cuando las aceitunas se junten')] : [tr('Toca al pez cuando la bola llegue al círculo'), tr('Desliza el dedo para partir la tapa')];
+      const textos = espejo ? [tr('Toca cuando los cuchillos se junten en el centro'), tr('Corta la comida o toca cuando las aceitunas se junten')] : [tr('Toca al pez cuando la bola llegue al círculo'), tr('Desliza el dedo para partir la tapa')];
       pildora(textos[s.paso ? 1 : 0], x, 34 + baja, 22, '#fff', '#d3261c', 1);
       for (let i = 0; i < total; i++) { circulo(x + (i - (total - 1) / 2) * 26, 68 + baja, 8); hc.fillStyle = i < hechos ? '#ffc62e' : '#fffaf0'; hc.fill(); hc.lineWidth = 3; hc.strokeStyle = '#8f130c'; hc.stroke(); }
     },
@@ -4993,6 +4994,48 @@ FT.creaToques = ({ raiz, camara, reloj, activo, alTocar, alDeslizar, alResolver 
 };
 
 ;
+// Fans Of Tapas · adaptador · DEDOS EN LA BARRA EN ESPEJO: un dedo que baja a compás vale para cualquier marca, de golpe o de cortar, se
+// quede quieto o salga deslizando. Cada dedo cuenta una vez al bajar; lo que corte después por el camino lo lleva comida/cortes.js.
+'use strict';
+// golpea(m): cae el cuchillo y devuelve el roce; alGolpe(j, roce) y alCorte(j, dedo): el acierto de una marca de cada clase
+FT.creaDedosEspejo = ({ R, carril, cortes, ahora, recien, golpea, adorna, alGolpe, alCorte }) => {
+  let espera = null;   // el dedo que ha bajado algo pronto a por una comida
+  function acierta(j, dedo, m) {
+    j.bola.n = j.n; dedo.acertado = true;
+    const roce = golpea(m);
+    if (j.bola.corte) alCorte(j, dedo); else alGolpe(j, roce);
+  }
+  function cobra() {
+    if (!espera) return;
+    const { j, dedo, m } = espera;
+    espera = null;
+    if (carril.viva(j.bola)) acierta(j, dedo, m);   // si no, su tajo ya la ha cruzado
+  }
+  return {
+    // m: dónde cae, en la mesa. Devuelve lo que queda pendiente hasta saber si desliza (interfaz/toques.js), o null
+    baja(x, y, dedo, m) {
+      cobra();
+      const j = carril.juzga(ahora()), que = FT.juzgaDedo(j);
+      dedo.contado = !!que;
+      if (que === 'espera') { espera = { j, dedo, m }; dedo.acertado = true; return { vale: cobra }; }
+      if (que) { acierta(j, dedo, m); adorna(x, y); return null; }
+      if (!cortes.toca(ahora())) { golpea(m); adorna(x, y); }   // con una comida a punto, el cuchillo no cae: puede ser un tajo
+      return recien() ? null : j.error < 0 ? 'Pronto' : 'Tarde';
+    },
+    // el que bajó antes de tiempo y sale deslizando: si ya es el pulso de un golpe, vale una vez
+    desliza(dedo, m) {
+      if (dedo.contado) return;
+      dedo.contado = true;
+      const j = carril.juzga(ahora(), false);
+      if (j.n) acierta(j, dedo, m);
+    },
+    // el tajo que no ha llegado a cruzar la comida cuenta por cuándo bajó el dedo
+    paso() { if (espera && cortes.desde(espera.j.bola, ahora()) > R.clavado) cobra(); },
+    limpia() { espera = null; },
+  };
+};
+
+;
 // Fans Of Tapas · adaptador · JUEGO: el bucle y el reparto. Cada imagen pregunta al sonido en qué pulso va, hace pasar el guion de la
 // canción (o el de la práctica), junta los toques con las reglas y reparte lo que pasa entre el pez, el cuchillo, las tapas, los letreros
 // y el sonido. No sabe de reglas (dominio) ni de cómo se dibuja cada cosa.
@@ -5063,13 +5106,26 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
       if (que === 'pronto') falla('Pronto');
       if (que === 'tarde') abajo(tr('Tarde'), '#23395b', 24, 0.7);
       if (que !== 'corta' && que !== 'tarde') continue;
-      capa.salpica(...camara.aPantalla(t.m.position), t.t.color); vuelo.corta(t, dx, dy); sonido.toca('tajo');
-      if (!j) continue;
-      dedo.cortes++;
-      if (jugando()) { reparte(partida.cortaMarca(j)); reparte(partida.tajo(dedo.cortes), { x: dedo.x, y: dedo.y }); }
-      else { practica.corta(); AL_PASAR.acierto(j); }
+      parteComida(t, dx, dy);
+      if (j) cobraCorte(j, dedo);
     }
   }
+  function parteComida(t, dx, dy) { capa.salpica(...camara.aPantalla(t.m.position), t.t.color); vuelo.corta(t, dx, dy); sonido.toca('tajo'); }
+  function cobraCorte(j, dedo) {
+    dedo.cortes++;
+    if (jugando()) { reparte(partida.cortaMarca(j)); reparte(partida.tajo(dedo.cortes), { x: dedo.x, y: dedo.y }); }
+    else { practica.corta(); AL_PASAR.acierto(j); }
+  }
+  const espejado = FT.creaDedosEspejo({
+    R, carril, cortes, ahora: () => pulso, recien: () => redoble.recien(pulso), adorna: (x, y) => parteAdornos(x, y, x, y, 0, 1),
+    golpea: m => { const r = golpe.da(m); camara.golpe(); return r; },
+    alGolpe(j, r) { if (jugando()) reparte(partida.acierta(j, pulso, r.toca ? r.cerca : 0)); else { practica.toca(); AL_PASAR.acierto(j); } },
+    alCorte(j, dedo) {
+      const comida = vuelo.enteras.find(o => o.bola === j.bola);
+      if (comida) parteComida(comida, 0, 1);
+      cobraCorte(j, dedo);
+    },
+  });
   // has cortado la guindilla: adiós al combo y el boquerón se ríe echando fuego
   function pica() {
     partida.quema(); pintaPuntos(); vibra([60, 40, 60]); sonido.toca('uy'); vacila(false);
@@ -5112,9 +5168,9 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     if (fase === 'gracia') { if (!espejo) return 'golpe'; golpeDeGracia({ x0: x, y0: y }); return null; }
     const m = camara.aMesa(x, y);
     if (jugando() && redoble.estado.activo) { zapatea(m); return null; }
-    const j = carril.juzga(pulso, espejo ? false : null);
+    if (espejo) return espejado.baja(x, y, dedo, m);
+    const j = carril.juzga(pulso);
     if (practica && practica.estado.paso) return null;
-    if (espejo && !j.n && cortes.toca(pulso)) return '¡Desliza!';   // aquí empieza un tajo: el cuchillo no cae
     const r = golpe.da(m); camara.golpe(); parteAdornos(x, y, x, y, 0, 1);
     if (!j.n) return redoble.recien(pulso) ? null : j.error < 0 ? 'Pronto' : 'Tarde';   // quien sigue zapateando no falla
     j.bola.n = j.n;
@@ -5127,6 +5183,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
   }
   function alDeslizar(dedo, x, y) {
     if (fase === 'gracia') { if (!espejo) rebana(dedo.x, dedo.y, x, y, x - dedo.x0, dedo.y0 - y, dedo); return; }
+    if (espejo) espejado.desliza(dedo, camara.aMesa(x, y));
     const dx = x - dedo.x, dy = dedo.y - y;
     const tapas = alcanza(dedo.x, dedo.y, x, y, 1);
     if (espejo) parteMarcas(tapas.filter(o => o.bola), dx, dy, dedo);
@@ -5198,7 +5255,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     const turno = guion.turno(b), reparto = FT.repartoDe(nivel.id, turno, vuelo.tapas);
     if (!espejo) vuelo.lanza(false, reparto); else if (reparto.guindilla) vuelo.lanza(false, reparto, turno % 2 ? 1 : -1);
   }
-  const quienCorta = a => (practica ? { nivel: 'practica', turno: Math.floor(a.b / 4), grupo: null } : { nivel: nivel.id, turno: guion.marcas.turno(a.b), grupo: guion.marcas.grupo(a.b) });
+  const quienCorta = a => (practica ? { nivel: 'practica', turno: Math.floor(a.b / 4) } : { nivel: nivel.id, turno: guion.marcas.turno(a.b) });
   function pulsoDeCancion(b) {
     const modo = guion.modo(b);
     if (modo !== postura.modo) postura.ponModo(modo);
@@ -5220,7 +5277,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
 
   // ---- empezar y acabar
   function limpia() {
-    redoble = FT.creaRedoble([], 0); cuenta(); rendicion.limpia(); gracia.limpia(); vuelo.limpia(); particulas.limpiaMarcas(); postura.descansa(); capa.limpia(); carril.limpia(); recortes.limpia();
+    redoble = FT.creaRedoble([], 0); cuenta(); rendicion.limpia(); gracia.limpia(); vuelo.limpia(); particulas.limpiaMarcas(); postura.descansa(); capa.limpia(); carril.limpia(); espejado.limpia(); recortes.limpia();
     pulso = -1; ultimoPulso = -99; practica = null;
   }
   function empieza() {
@@ -5277,6 +5334,7 @@ FT.creaJuego = ({ R, L, reloj, camara, postura, pez, espina, cuchillo, particula
     pantallas.sigue(activo() && sonido.parado);
     if (!activo() || sonido.parado) return;
     if (jugando()) pasaRedoble();
+    espejado.paso();
     pierdeBolas(carril.pasa(pulso, dt));
     const b = Math.floor(pulso);
     if (b !== ultimoPulso) { ultimoPulso = b; pasaPulso(b); }

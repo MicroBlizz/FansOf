@@ -12,7 +12,7 @@
     return JUEGOS.map(([id, nombre, carpeta]) => {
       const j = resumen.juegos[id];
       if (!j || !j.ultima) return '';
-      const traduce = n => (idioma === 'en' && ingles[id] && ingles[id][n]) || n;
+      const traduce = n => (idioma === 'en' && ((ingles[id] && ingles[id][n]) || (ingles['*'] && ingles['*'][n]))) || n;   // «*»: las frases que llevan varios juegos
       return `<section><h2>${nombre}</h2><small>${r.version} ${j.ver}</small>${lista((j.ultima.real || []).map(traduce), '')}${lista((j.ultima.joke || []).map(traduce), ' class="broma"')}`
         + `<p><a class="boton ol" href="../games/${carpeta}/">${r.jugar}</a></p></section>`;
     }).join('');

@@ -1,0 +1,195 @@
+/* Fans of Squish · la pantalla de inicio: la Madriguera que se recorre con el dedo, el título de gelatina y lo que se mueve en la casa (datos/inicio.js
+   y adaptadores/inicio/). */
+#sq-inicio {
+  background: #4a2416;
+  pointer-events: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+#sq-inicio::-webkit-scrollbar {
+  display: none;
+}
+#sq-casa {
+  position: relative;
+  padding-bottom: calc(var(--u) * 2.9);
+}
+#sq-casa > img {
+  width: 100%;
+  display: block;
+}
+#sq-vivos {
+  position: absolute;
+  left: 0;
+  top: calc(var(--u) * 3);
+  width: 100%;
+  height: calc(var(--u) * 5.8);
+  pointer-events: none;
+}
+/* ---- el título: cada letra es una imagen y la mueve inicio/titulo.js */
+#sq-logo {
+  position: absolute;
+  left: 26%;
+  width: 58%;
+  top: calc(var(--u) * 0.45);
+  aspect-ratio: 846 / 460;
+}
+#sq-logo img {
+  position: absolute;
+  transform-origin: 50% 100%;
+  will-change: transform;
+  -webkit-user-drag: none;
+}
+#sq-logo .sq-lema {
+  pointer-events: none;
+}
+/* ---- lo que se mueve en la casa */
+.sq-nube,
+.sq-humo,
+.sq-farol,
+.sq-ojos {
+  position: absolute;
+  pointer-events: none;
+}
+.sq-nube img,
+.sq-farol svg {
+  width: 100%;
+  display: block;
+}
+.sq-nube {
+  animation: sq-nube 26s ease-in-out infinite alternate;
+}
+.sq-nube + .sq-nube {
+  animation-duration: 19s;
+  animation-direction: alternate-reverse;
+}
+@keyframes sq-nube {
+  to {
+    transform: translateX(calc(var(--u) * 1.3));
+  }
+}
+.sq-farol {
+  width: calc(var(--u) * 0.42);
+  margin-left: calc(var(--u) * -0.21);
+  transform-origin: 50% 0;
+  animation: sq-farol 2.6s ease-in-out infinite alternate;
+}
+.sq-farol::before {
+  content: '';
+  position: absolute;
+  left: -120%;
+  right: -120%;
+  bottom: -55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3b0b0 0, #ffe27a40 45%, #ffe27a00 70%);
+}
+.sq-farol svg {
+  position: relative;
+}
+.sq-farol + .sq-farol {
+  animation-duration: 2.1s;
+  animation-delay: -1s;
+}
+@keyframes sq-farol {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.sq-humo i {
+  position: absolute;
+  width: calc(var(--u) * 0.42);
+  height: calc(var(--u) * 0.42);
+  left: calc(var(--u) * -0.21);
+  top: calc(var(--u) * -0.21);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fff 45%, #f3e2d2);
+  opacity: 0;
+  animation: sq-humo 3.2s linear infinite;
+}
+.sq-humo i:nth-child(2) {
+  animation-delay: -0.8s;
+}
+.sq-humo i:nth-child(3) {
+  animation-delay: -1.6s;
+}
+.sq-humo i:nth-child(4) {
+  animation-delay: -2.4s;
+}
+@keyframes sq-humo {
+  0% {
+    transform: translate(0, 0) scale(0.3);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate(calc(var(--u) * 0.16), calc(var(--u) * -0.5)) scale(0.75);
+  }
+  100% {
+    transform: translate(calc(var(--u) * -0.06), calc(var(--u) * -1.1)) scale(1.15);
+    opacity: 0;
+  }
+}
+/* los ojos de las habitaciones a oscuras; --mx y --my, hacia dónde miran (de -1 a 1) */
+.sq-ojos {
+  display: flex;
+  gap: calc(var(--u) * 0.16);
+  transform: translate(-50%, -50%);
+  transition: transform 0.18s;
+}
+.sq-ojos i {
+  position: relative;
+  width: calc(var(--u) * 0.25);
+  height: calc(var(--u) * 0.29);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 0.16) calc(var(--u) * 0.01) var(--c);
+  overflow: hidden;
+  transition: transform 0.07s;
+}
+.sq-ojos b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 58%;
+  margin: -29% 0 0 -23%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #fff 0 17%, #1c0d08 19%);
+  transform: translate(calc(var(--mx, 0) * 48%), calc(var(--my, 0) * 34%));
+  transition: transform 0.22s;
+}
+.sq-cierra-ojos i {
+  transform: scaleY(0.08);
+}
+.sq-escondidos {
+  transform: translate(-50%, calc(-50% + var(--u) * 0.25)) scale(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq-nube,
+  .sq-farol,
+  .sq-humo i {
+    animation-play-state: paused;
+  }
+}
+.sq-sala {
+  position: absolute;
+  background: none;
+  border-radius: 40%;
+}
+#sq-cocina {
+  left: 3%;
+  top: 43%;
+  width: 88%;
+  height: 24%;
+}
+#sq-letrero-cocina {
+  left: 42%;
+  top: 60.5%;
+}

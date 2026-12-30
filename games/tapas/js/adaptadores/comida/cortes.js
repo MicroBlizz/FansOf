@@ -6,20 +6,21 @@ FT.creaCortes = ({ R, carril, vuelo, dura }) => {
   const vivas = () => carril.bolas.filter(a => a.corte && carril.viva(a));
   return {
     desde,
-    // `quien(bola)` da { nivel, turno, grupo }
+    // `quien(bola)` da { nivel, turno }
     lanza(pulso, quien) {
       for (const a of vivas()) {
         if (lanzadas.has(a) || desde(a, pulso) < -R.espejo.salta) continue;
         lanzadas.add(a);
-        const { nivel, turno, grupo } = quien(a), reparto = FT.repartoDe(nivel, turno, vuelo.tapas);
-        vuelo.lanzaMarca(a, reparto, FT.sitioDeCorte(turno, grupo, reparto.dado));
+        const { nivel, turno } = quien(a), reparto = FT.repartoDe(nivel, turno, vuelo.tapas);
+        vuelo.lanzaMarca(a, reparto, FT.sitioDeCorte(turno, reparto.dado));
       }
     },
-    // ¿lo que toca ahora es deslizar?
+    // ¿hay una comida a punto? Un dedo que baja entonces puede ser el principio de un tajo
     toca: pulso => vivas().some(a => Math.abs(desde(a, pulso)) < R.espejo.avisa),
-    // al cambiar de sentido sin levantar el dedo empieza otro tajo
+    // al cambiar de sentido sin levantar el dedo empieza otro tajo. El primero de un dedo que ya ha acertado al bajar no se castiga si roza
+    // la comida que viene después
     gira(dedo, dx, dy) {
-      if (!dedo.tajo || dx * dedo.tajo.dx + dy * dedo.tajo.dy < 0) dedo.tajo = { muerto: false, cortes: 0 };
+      if (!dedo.tajo || dx * dedo.tajo.dx + dy * dedo.tajo.dy < 0) dedo.tajo = { muerto: false, cortes: !dedo.tajo && dedo.acertado ? 1 : 0 };
       dedo.tajo.dx = dx; dedo.tajo.dy = dy;
     },
     // la comida `o` alcanzada: { que, j }, con j como lo da el carril

@@ -101,6 +101,9 @@ IDIOMA.add({
   // guardar y recomendar (sin emojis)
   "Guardar": "Save",
   "GUARDAR": "SAVE",
+  "COMPARTIR": "SHARE",
+  "Enlace copiado": "Link copied",
+  "No se ha podido copiar. El enlace es {url}": "Could not copy. The link is {url}",
   "GUARDADO": "SAVED",
   "Quitar de guardados": "Remove from saved",
   "Ya tienes muchos guardados. Quita alguno.": "You have a lot of saved games already. Remove a few.",
@@ -215,6 +218,8 @@ IDIOMA.add({
   // Fans Of Tapas (tarjeta de index.html)
   "Ritmo": "Rhythm",
   "Tú eres el cuchillo y él, un boquerón muy flamenco que no quiere ser tapa. Corta al compás de un can-can en rock flamenco mientras te esquiva por un pelo y se burla de ti, y desliza el dedo para partir en el aire croquetas, gambas, churros y todo lo que haya en la barra. Encadena olés para llenar la mesa de farolillos y sevillanas.": "You are the knife, and he is a very flamenco anchovy who refuses to become a tapa. Chop to the beat of a flamenco rock can-can while he dodges by a whisker and mocks you, and swipe to slice croquettes, prawns, churros and everything else on the bar in mid-air. Chain olés to fill the table with paper lanterns and flamenco dancers.",
+  // Fans of Squish (tarjeta de index.html)
+  "Mete a los Animales Locos, blanditos y achuchables, en el tablero de la cocina sin que sobre ninguno. Cada uno tiene su manía: si lo sientas donde no le gusta, la lía. Hay 40 puzles, racha, corona y un Reto sin fin con ranking para picarte con tus amigos.": "Fit the squishy, huggable Crazy Animals onto the kitchen board without leaving anyone out. Each one has a quirk: put it where it doesn't like and it causes a mess. There are 40 puzzles, streaks, a crown and an Endless Challenge with a ranking to take on your friends.",
   // Fans of Pinball (tarjeta de index.html)
   "Pinball": "Pinball",
   "Criaturas": "Creatures",

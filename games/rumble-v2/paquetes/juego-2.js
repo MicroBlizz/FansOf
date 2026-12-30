@@ -295,14 +295,16 @@ function drawFog() {
   }
 }
 function drawZones() {
+  const ganadas = ZonaDespliegue.ganadas(ZONE, 'p', zonaTorres('p'), W);   // los terrenos de las torres que has derribado
   ctx.save();
+  ctx.beginPath(); ctx.rect(0, 60, W, ZONE.p.y0 - 60); for (const r of ganadas) ctx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); ctx.clip('evenodd');
   ctx.fillStyle = 'rgba(255,60,80,0.14)'; ctx.fillRect(0, 60, W, ZONE.p.y0 - 60);
-  ctx.beginPath(); ctx.rect(0, 60, W, ZONE.p.y0 - 60); ctx.clip();
   ctx.strokeStyle = 'rgba(255,80,100,0.15)'; ctx.lineWidth = 6;
   for (let i = -H; i < W; i += 26) { ctx.beginPath(); ctx.moveTo(i, 60); ctx.lineTo(i + (ZONE.p.y0 - 60), ZONE.p.y0); ctx.stroke(); }
   ctx.restore();
   const a = 0.13 + 0.05 * Math.sin(G.t * 5);
   ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, ZONE.p.y0, W, ZONE.p.y1 - ZONE.p.y0);
+  for (const r of ganadas) { ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(r.x0, r.y0 - 2, r.x1 - r.x0, 4); ctx.restore(); }
   const lg = ctx.createLinearGradient(0, ZONE.p.y0 - 12, 0, ZONE.p.y0 + 16);   // v0.9.72: el borde de tu lado, en brillo (sin rayas)
   lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.45, 'rgba(255,255,255,.85)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = lg; ctx.fillRect(0, ZONE.p.y0 - 12, W, 28);
 }
@@ -818,15 +820,15 @@ function drawGhost() {
     ctx.restore(); return;
   }
   const sp = snapSpot('p', g.x, g.y), x = sp.x, y = sp.y;
-  const card = CFG.cards[key]; const ok = true, rich = S.p.chaos >= card.cost, can = canDeploy('p', key); const good = rich && can;
+  const card = CFG.cards[key]; const rich = S.p.chaos >= card.cost, can = canDeploy('p', key); const good = rich && can;
   ctx.save();
   if (Math.hypot(g.x - x, g.y - y) > 8) { ctx.globalAlpha = 0.45; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(x, y); ctx.stroke(); ctx.globalAlpha = 1; }
   glowArea(ctx, x, y + 1, 40, good ? '#ffffff' : '#ff4b5c', 1.6, 0.4);   // v0.9.72: brillo en el suelo, sin rayas
   ctx.globalAlpha = good ? 0.82 : 0.42;
   for (let i = 0; i < card.count; i++) { const ox = card.count > 1 ? (i - (card.count - 1) / 2) * 22 : 0, oy = card.count > 1 ? (i % 2) * 6 : 0; drawGhostUnit(key, x + ox, y + oy); }
   ctx.globalAlpha = 1;
-  if (good) { const bx = laneBridge(x < W / 2 ? 0 : 1); const b = (G.t * 1.8) % 1; for (let i = 0; i < 3; i++) { const yy = RIVER.bottom + 10 - i * 15 - b * 15; ctx.globalAlpha = Math.max(0, 0.95 - i * 0.28); ctx.beginPath(); ctx.moveTo(bx - 12, yy + 6); ctx.lineTo(bx, yy - 4); ctx.lineTo(bx + 12, yy + 6); ctx.lineWidth = 6; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 3.4; ctx.strokeStyle = '#fff'; ctx.stroke(); } ctx.globalAlpha = 1; }
-  else { const msg = !can ? (S.p.leaderCd > 0 ? `Vuelve en ${Math.ceil(S.p.leaderCd)} s` : 'Ya está en el campo') : !ok ? 'Aquí no: solo tu lado' : `Faltan ${Math.ceil(card.cost - S.p.chaos)} de CAOS`; text(msg, clamp(x, 90, W - 90), y - TYPES[key].top - 20, 17, '#ffb3bc'); }
+  if (good && y > RIVER.y) { const bx = laneBridge(x < W / 2 ? 0 : 1); const b = (G.t * 1.8) % 1; for (let i = 0; i < 3; i++) { const yy = RIVER.bottom + 10 - i * 15 - b * 15; ctx.globalAlpha = Math.max(0, 0.95 - i * 0.28); ctx.beginPath(); ctx.moveTo(bx - 12, yy + 6); ctx.lineTo(bx, yy - 4); ctx.lineTo(bx + 12, yy + 6); ctx.lineWidth = 6; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 3.4; ctx.strokeStyle = '#fff'; ctx.stroke(); } ctx.globalAlpha = 1; }
+  else if (!good) { const msg = !can ? (S.p.leaderCd > 0 ? `Vuelve en ${Math.ceil(S.p.leaderCd)} s` : 'Ya está en el campo') : `Faltan ${Math.ceil(card.cost - S.p.chaos)} de CAOS`; text(msg, clamp(x, 90, W - 90), y - TYPES[key].top - 20, 17, '#ffb3bc'); }
   ctx.restore();
 }
 

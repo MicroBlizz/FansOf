@@ -3,9 +3,9 @@
 'use strict';
 FT.GUIA = FT.congela([
   { foto: 'ritmo', titulo: 'El ritmo', texto: 'Las marcas entran por los dos lados y se juntan en el centro. Actúa justo cuando se junten.' },
-  { foto: 'golpe', titulo: 'Marca grande: golpe', texto: 'Toca la pantalla y cae el cuchillo. Si lo clavas, ¡Olé!; si casi, Bien.' },
-  { foto: 'corte', titulo: 'Marca pequeña: corte', texto: 'Salta una comida: desliza el dedo por encima cuando el aro la toque.' },
-  { foto: 'dobles', titulo: 'Dobles y triples', texto: 'Si van unidas por una tira, son seguidas: un golpe o un corte por cada una.' },
+  { foto: 'golpe', titulo: 'Marca grande: golpe', texto: 'Toca la pantalla y cae el cuchillo. Deslizar también vale. Si lo clavas, ¡Olé!; si casi, Bien.' },
+  { foto: 'corte', titulo: 'Marca pequeña: corte', texto: 'Salta una comida: córtala deslizando o toca la pantalla cuando el aro la toque. Vale lo mismo.' },
+  { foto: 'dobles', titulo: 'Dobles y triples', texto: 'Si van unidas por una tira, son seguidas y siempre de golpe: un toque por cada una.' },
   { foto: 'zapateado', titulo: 'Zapateado', texto: 'Cuando la barra se ponga dorada, toca todo lo rápido que puedas. Cada golpe suma.' },
   { foto: 'tajo', titulo: 'De un tajo', texto: 'Corta varias comidas sin levantar el dedo y te llevas puntos de más. Los adornos de la mesa también se cortan.' },
   { foto: 'guindilla', titulo: 'La guindilla', texto: 'La que va en llamas es una trampa. No la cortes o adiós al combo.' },

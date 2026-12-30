@@ -156,6 +156,10 @@ function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta qu
   const guia = document.getElementById('fi-guia');   // CÓMO SE JUEGA: solo en los juegos con página de texto (la tarjeta lleva a.guia hacia juegos/<id>/, lo comprueba tests/web/paginas-juegos.test.mjs)
   guia.hidden = !d.guia;
   if (d.guia) guia.href = d.guia;
+  const compartir = document.getElementById('fi-compartir'), conCompartir = COMPARTIR_FICHA.sale({ alfa: NUCLEO.alfa, soloAlfa: s.hasAttribute('data-alfa') });
+  compartir.hidden = !conCompartir;
+  document.getElementById('fi-par').classList.toggle('con-compartir', conCompartir);
+  if (conCompartir) compartir.innerHTML = `${COMPARTIR_FICHA.ICONO}<span>${esc(t('COMPARTIR'))}</span>`;
   document.getElementById('fi-ver').textContent = (e && e.ver) || '—';
   document.getElementById('fi-tipo').textContent = d.tipo || '—';
   document.getElementById('fi-texto').textContent = d.texto;
@@ -191,6 +195,14 @@ function segunHash() {
   if (m && document.getElementById('g-' + m[1])) abrirFicha('g-' + m[1], true); else cerrarFicha(true);
 }
 window.addEventListener('popstate', segunHash);
+document.getElementById('fi-compartir').onclick = async () => {
+  if (!ficha.id) return;
+  const nombre = document.getElementById('fi-nombre').textContent;
+  const fin = await COMPARTIR_FICHA.comparte({ title: nombre, text: nombre, url: COMPARTIR_FICHA.enlace(ficha.id) },
+    { menu: navigator.share && (d => navigator.share(d)), copiar: texto => navigator.clipboard.writeText(texto) });
+  if (fin === 'copiado') avisar(t('Enlace copiado'), true);
+  if (fin === 'sin-copiar') avisar(t('No se ha podido copiar. El enlace es {url}', { url: COMPARTIR_FICHA.enlace(ficha.id) }));
+};
 document.getElementById('fi-volver').onclick = () => cerrarFicha();
 // capturas a pantalla completa: ✕ para cerrar (o tocar fuera), flechas o deslizar para pasar, y la cuenta «1 / 2»
 const zoom = document.getElementById('fi-zoom');

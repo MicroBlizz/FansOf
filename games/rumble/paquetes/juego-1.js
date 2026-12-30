@@ -1,4 +1,4 @@
-// Fans Of · paquete games/rumble/paquetes/juego-1.js (construir, ADR 276): 20 archivos; la tabla de líneas va en games/rumble/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/rumble/paquetes/juego-1.js (construir, ADR 276): 21 archivos; la tabla de líneas va en games/rumble/paquetes/juego-1.js.lineas.json
 // Fans of Rumble · El campo: sus medidas (río, puentes, límites, zonas), el tiempo y el CAOS de la partida, las torres y la dificultad, los caminos y el fondo pintado (los colores de cada facción, THEMES, están en core/js/serie/arte/fondos.js)
 'use strict';
 // medidas del campo (540 × 960: W, H y RES siguen en core/js/serie/config.js)
@@ -1570,6 +1570,43 @@ Object.assign(ART, {
 });
 
 ;
+// Fans of Rumble · Dónde se pueden poner unidades (solo reglas, sin estado): tu lado del río y, al derribar una torre rival, el terreno de ese lado hasta donde estaba.
+'use strict';
+const ZonaDespliegue = (() => {
+  const MARGEN = 26;   // lo más cerca del borde del campo que sale una unidad
+  // torres: las dos del rival (izquierda, derecha). Una torre que la partida no tiene (Modo Jefe: hidden) no cuenta como derribada.
+  const derribada = t => !!t && !t.alive && !t.hidden;
+  // Los terrenos ganados por un bando. zonas: ZONE; team: 'p' (abajo) o 'e' (arriba)
+  function ganadas(zonas, team, torres, ancho) {
+    const rival = zonas[team === 'p' ? 'e' : 'p'], mitad = ancho / 2;
+    return torres.map((t, lado) => !derribada(t) ? null : {
+      x0: lado ? mitad : 0, x1: lado ? ancho : mitad,
+      y0: team === 'p' ? t.y : rival.y0, y1: team === 'p' ? rival.y1 : t.y,
+    }).filter(Boolean);
+  }
+  const dentro = (v, a, b) => Math.max(a, Math.min(b, v));
+  // El sitio válido donde sale la tropa (el propio punto si ya vale). Se respeta la columna: antes subir o bajar que cambiarse de lado.
+  function ajusta(zonas, team, torres, ancho, x, y) {
+    const sitios = [{ x0: 0, x1: ancho, ...zonas[team] }, ...ganadas(zonas, team, torres, ancho)];
+    let mejor = null, lejos = null;
+    for (const r of sitios) {
+      const p = { x: dentro(x, Math.max(r.x0, MARGEN), Math.min(r.x1, ancho - MARGEN)), y: dentro(y, r.y0, r.y1) };
+      const d = [Math.abs(p.x - x), Math.abs(p.y - y)];
+      if (!mejor || d[0] < lejos[0] || (d[0] === lejos[0] && d[1] < lejos[1])) { mejor = p; lejos = d; }
+    }
+    return mejor;
+  }
+  // La IA rival: si ya cayó la torre de ese carril, sale por delante de donde estaba; si no, en su sitio de siempre
+  function frente(team, torre, delante, detras) {
+    if (!derribada(torre)) return { delante, detras };
+    const hacia = team === 'p' ? 1 : -1;   // de la torre caída hacia tu lado
+    return { delante: torre.y + 45 * hacia, detras: torre.y + 90 * hacia };
+  }
+  return { ganadas, ajusta, frente };
+})();
+if (typeof module !== 'undefined') module.exports = ZonaDespliegue;
+
+;
 // Fans of Rumble · Combate (1/5): crear unidades, aplicar habilidades y objetos y desplegar cartas
 'use strict';
 /* =========================================================
@@ -1608,9 +1645,10 @@ function canDeploy(team, key) {
   if (revives.some(r => r.team === team && r.type === key)) return false;
   return !units.some(u => u.alive && u.team === team && u.type === key);
 }
-function validSpot(team, x, y) { const z = ZONE[team]; return x >= 16 && x <= W - 16 && y >= z.y0 && y <= z.y1; }
-// v0.9.9: si sueltas la carta en el río o en el lado enemigo, la tropa sale en el borde de tu zona (la línea límite)
-function snapSpot(team, x, y) { const z = ZONE[team]; return { x: clamp(x, 26, W - 26), y: clamp(y, z.y0, z.y1) }; }
+// v0.9.9: si sueltas la carta en el río o en terreno que no es tuyo, la tropa sale en el borde de tu zona más cercano (06i-zona-reglas.js)
+// tarea 1059: ganar terreno al derribar torres, de momento solo en la alfa y en desarrollo (fuera, como si no cayera ninguna). Al abrirlo a todos se quita la condición.
+function zonaTorres(team) { return NUCLEO.alfa || NUCLEO.desarrollo ? towers[other(team)] : []; }
+function snapSpot(team, x, y) { return ZonaDespliegue.ajusta(ZONE, team, zonaTorres(team), W, x, y); }
 function spawnUnit(team, type, x, y) {
   const d = CFG.units[type];
   const u = { kind: 'unit', id: ++uid, team, type, d, x, y, z: 0, r: d.r, hp: d.hp, maxHp: d.hp, alive: true, atkT: 0.35, target: null, retarget: 0, deployT: 0.7, deployMax: 0.7, face: x < W / 2 ? 1 : -1, walk: Math.random() * 6, moving: false, lungeT: 0, lungeX: 0, lungeY: 0, hitT: 0, stunT: 0, stealthT: d.stealth || 0, jumpCd: d.jumpCd ? 2.5 : 0, jump: null, spin: 0, labelT: team === 'e' ? 2 : 0, slowT: 0,
@@ -2568,8 +2606,8 @@ function aiUpdate(team, dt) {
   if (me.chaos < cards[k].cost) return;
   if (P.started || me.chaos >= Math.min(P.wait, total) || me.chaos >= CFG.chaosMax - 0.3) {
     const bx = laneBridge(P.lane); const tank = k === 'fallen' || k === 'bunny';
-    const front = team === 'e' ? 330 : 495, back = team === 'e' ? 296 : 530;
-    doDeploy(team, k, clamp(bx + srand(-16, 16), 34, W - 34), P.started && !tank ? back : front);
+    const y = ZonaDespliegue.frente(team, zonaTorres(team)[P.lane], team === 'e' ? 330 : 495, team === 'e' ? 296 : 530), sp = snapSpot(team, clamp(bx + srand(-16, 16), 34, W - 34), P.started && !tank ? y.detras : y.delante);
+    doDeploy(team, k, sp.x, sp.y);
     P.started = true; P.seq.shift(); if (!P.seq.length) A.plan = null;
   }
 }
@@ -2634,8 +2672,8 @@ function aiGeneric(team, dt) {
   let c = P.n === 0 ? find(['tank', 'assassin', 'swarm']) : find([...contra, 'support', 'ranged', 'control', 'buster', 'swarm', 'assassin']);
   if (!c && me.chaos >= CFG.chaosMax - 1) c = avail.find(a => me.chaos >= cardDef(a.k).cost) || null;   // v2: con el CAOS casi lleno no lo dejes desperdiciar: juega lo que puedas pagar
   if (!c) { if (P.n > 0 && me.chaos >= 9) A.plan = null; return; }
-  const front = team === 'p' ? 495 : 330, back = team === 'p' ? 530 : 296;
-  go(c, clamp(laneBridge(P.lane) + srand(-16, 16), 34, W - 34), P.n === 0 ? front : back);
+  const y = ZonaDespliegue.frente(team, zonaTorres(team)[P.lane], team === 'p' ? 495 : 330, team === 'p' ? 530 : 296), sp = snapSpot(team, clamp(laneBridge(P.lane) + srand(-16, 16), 34, W - 34), P.n === 0 ? y.delante : y.detras);
+  go(c, sp.x, sp.y);
   if (P.n === 0) { P.t0 = G.t; if (castigo) T.castigo++; if (niv >= 2) A.think = srand(0.2, 0.35); }   // v3: con combo, el apoyo sale enseguida detrás
   else if (P.n === 1 && niv >= 2 && G.t - P.t0 < 1.6) { T.combo++; aiDoblePrepara(A, 1 - P.lane); }   // v3: combo hecho; después, presión en el otro carril
   P.n++; if (P.n >= (myth ? 4 : 3)) A.plan = null;

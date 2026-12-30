@@ -7984,11 +7984,11 @@ function ppEventoSiguienteFase(T) {
     if (ppEventoAlDia().abierta) ppEventoEntra(d.l, d.modo, d.fase + 1); else ppIrA('mapa');   // cerrado entre dos tableros: al camino
   }, 1100);
 }
-// entra en el nivel l del Mundo de Nieve en ese modo; no hace nada con el evento cerrado. Los modos y el CEO, de momento solo en pruebas
+// entra en el nivel l del Mundo de Nieve en ese modo; no hace nada con el evento cerrado.
 function ppEventoEntra(l, modo = 0, fase = 0) {
   if (!ppEventoAlDia().abierta) return;
-  const nuevo = ppEsPruebas(), fases = nuevo && l === PP_EVENTO_JEFE ? PP_EVENTO_MODOS.FASES_JEFE : 1;
-  const d = ppEventoFicha(l, nuevo ? modo : 0, fase, fases);
+  const fases = l === PP_EVENTO_JEFE ? PP_EVENTO_MODOS.FASES_JEFE : 1;
+  const d = ppEventoFicha(l, modo, fase, fases);
   if (!PP_P && !ppSigueCamino()) ppNuevaRuta();   // sin ruta en marcha (nadie ha pulsado JUGAR aún), la de siempre
   if (!d) return;
   const nombre = fases > 1 ? tr('CEO Papá Noel') : tr('Mundo de Nieve') + ' · ' + l;

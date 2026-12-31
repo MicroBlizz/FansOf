@@ -3748,6 +3748,7 @@ function ppTienda(vuelta, pestana) {
   if (pestana) PP_TIENDA_PESTANA = pestana;
   if (ppVentaCerrada() && PP_TIENDA_PESTANA === 'perlas') PP_TIENDA_PESTANA = 'ayudas';   // un menor no ve los packs con euros
   const t = ppAbre(`<h2>${tr('Tienda')}</h2><div class="pp-tienda-tienes" role="group">${ppTiendaTienesHtml()}</div>`, true);   // a donde vuela lo comprado (js/comun/tienda/tienda-vuelo.js, tarea #270)
+  ppMochilaPon(t, PP_MOCHILA_ABIERTA);   // en una línea hasta que la abres (tarea 1085)
   ppMochilaReloj(t);   // el reloj de los corazones infinitos corre mientras se ve (tarea 788)
   const tabs = document.createElement('div'); tabs.className = 'pp-tabs';
   for (const [k, txt] of [['ofertas', tr('Ofertas')], ['perlas', tr('Perlas')], ['ayudas', tr('Ayudas')], ['bandejas', tr('Bandejas')], ['pops', tr('Pops')]].filter(([k]) => !(k === 'perlas' && ppVentaCerrada()) && (k !== 'pops' || PP_POPS_JUEGO.activo()))) {
@@ -4163,11 +4164,20 @@ function ppTiendaOlvida() { PP_VUELO_ANTES = null; }
 const ppTienesHtml = (k, ico, col, n, tipo = '') => `<span class="pp-precio pp-tienes${tipo ? ' pp-tienes-' + tipo : ''}" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
 // el «Tienes:» de arriba de la tienda, en todas las pestañas y con TODO aunque esté a 0, para comparar y ver qué falta (Pepins
 // 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes). Va dentro de TU MOCHILA (opción B del
-// boceto de Pepins, 10-12-2026, tarea 788): un recuadro kawaii con su etiqueta y cada cosa en una pastilla
+// boceto de Pepins, 10-12-2026, tarea 788): un recuadro kawaii con su etiqueta y cada cosa en una pastilla. Cerrada (tarea 1085) es una
+// línea con las perlas, las monedas y su botón; la etiqueta la abre y la cierra
 function ppTiendaTienesHtml() {
   const cosas = [{ k: 'perlas', tipo: 'perlas' }, { k: 'monedas', tipo: 'monedas' }, ...Object.keys(PP_CFG.ayudas).map(k => ({ k, tipo: 'ayuda' })), { k: 'infinitas', tipo: 'infinitas' }];
   const n = g => (g.tipo === 'ayuda' ? (SAVE.ayudas && SAVE.ayudas[g.k]) || 0 : g.tipo === 'infinitas' ? (ppInfinitas() ? ppInfinitasReloj() : 0) : SAVE[g.k] || 0);
-  return `<span class="pp-mochila-tit">${tr('TU MOCHILA')}</span>${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g), g.tipo)).join('')}`;
+  return `<button type="button" class="pp-mochila-tit">${tr('TU MOCHILA')}</button>${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g), g.tipo)).join('')}`;
+}
+// abre o cierra la mochila de la ventana `t`; se queda como la dejaste mientras dure la partida
+let PP_MOCHILA_ABIERTA = false;
+function ppMochilaPon(t, abierta) {
+  const fila = t.querySelector('.pp-tienda-tienes'), b = fila && fila.querySelector('.pp-mochila-tit'); if (!b) return;
+  PP_MOCHILA_ABIERTA = abierta;
+  fila.classList.toggle('pp-mochila-cerrada', !abierta); b.setAttribute('aria-expanded', String(abierta));
+  b.onclick = () => { play('select'); ppMochilaPon(t, !PP_MOCHILA_ABIERTA); };
 }
 // el reloj de los corazones infinitos de la mochila baja cada segundo mientras se ve (Pepins 11-12-2026, tarea 788: antes se quedaba
 // quieto hasta salir y entrar), como la ventanita de js/comun/mundos/infinitas.js. Al acabarse pasa a 0; con los de probador no cambia.
@@ -4187,6 +4197,7 @@ function ppTiendaVuela(t) {
   const lista = antes && fila ? PP_VUELO_R.ganado(antes.foto, ppVueloFoto()) : [];
   if (!lista.length) return;
   PP_VUELO_ANTES = null;
+  if (lista.some(g => g.k !== 'perlas' && g.k !== 'monedas')) ppMochilaPon(t, true);   // que se vea lo ganado
   if (ppVueloQuieto()) return;
   lista.forEach((g, i) => setTimeout(() => { if (fila.isConnected) ppVueloHacia(ppVueloSitio(fila, g), g, antes); }, i * PP_VUELO.tipos));
 }
@@ -4932,11 +4943,11 @@ function ppVentanaHucha(vuelta = null) {
 /* ---------- los botones del lado del camino ---------- */
 // el botón de un pack con reloj: salir en el lado ya es salir, así que aquí empieza a contar
 function ppBotonPackReloj(boton, k, ico, abre) {
-  ppOfertaArranca(k);
-  boton(ico, '#ffd1ec', ppOfertaReloj(k) || tr('Oferta'), () => ppAntesDeVender(abre, ppPintaLateral), true);   // sin saber la edad, primero se pregunta (tarea #254)
+  const b = boton(ico, '#ffd1ec', ppOfertaReloj(k) || tr('Oferta'), () => ppAntesDeVender(abre, ppPintaLateral), true);   // sin saber la edad, primero se pregunta (tarea #254)
+  b.ppAlVerse = () => ppOfertaArranca(k);   // lo llama PP_LATERAL.pliega: metido en «Más» sin abrir, aún no cuenta (tarea 1085)
 }
 // HTML (#pp-lateral), a la derecha del camino: la raid arriba del todo (tarea 739), regalo diario, pase, feria, carrera, hucha y las ofertas
-// que estén abiertas. Lo que no cabe sobre la barra de corazones va a la flechita y su globo (js/comun/tienda/lateral-globo.js)
+// que estén abiertas. Lo menos usado y lo que no cabe va a «Más» y su globo (js/comun/tienda/lateral-globo.js)
 function ppPintaLateral() {
   const L = $pp('#pp-lateral'); if (!L) return;
   L.hidden = PP_PANT.actual !== 'mapa';
@@ -4953,7 +4964,8 @@ function ppPintaLateralBotones(L) {
   };
   PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos, la primera (js/modos/raid/adaptadores/camino.js, tarea 448; arriba del todo, tarea 739)
   // partida nueva (tarea #140): lo que aún no toca sale apagado, con candado y su nivel (js/comun/pantallas/primeros-pasos-juego.js)
-  ppPrimerosLado(boton('i-regalo', '#9cf0a0', tr('Regalo'), ppVentanaRegalo, !ppRegaloCogido() && ppPrimerosVe('regalo')), 'regalo');
+  const regalo = boton('i-regalo', '#9cf0a0', tr('Regalo'), ppVentanaRegalo, !ppRegaloCogido() && ppPrimerosVe('regalo'));
+  regalo.classList.add('pp-lado-regalo'); ppPrimerosLado(regalo, 'regalo');
   ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // anillo y escalón (js/comun/pase/pase-pantalla.js)
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');
@@ -5167,27 +5179,31 @@ if (typeof hook === 'function') hook('compra', () => { ppTarjetaMira(); });
 
 ;
 // Fans of Pop · CUÁNTOS BOTONES CABEN en el lateral derecho del camino (tarea 739, opción B «globo» que eligió Pepins el 09-12-2026).
-// Lo puro: con dónde acaba cada botón (de arriba abajo) y el sitio que hay hasta la barra de corazones, cuántos se quedan en la columna;
+// Lo puro: cuáles se quedan siempre y, con dónde acaba cada botón (de arriba abajo) y el sitio que hay hasta la barra de corazones, cuántos se quedan en la columna;
 // los demás van al globo que abre la flechita (js/comun/tienda/lateral-globo.js). Sin DOM ni SAVE.
 'use strict';
 const PP_LATERAL_R = Object.freeze({
+  // lo que se queda siempre a la vista: raid, regalo, pase y el evento; lo demás va a «Más» (boceto de Pepins, 31-12-2026, tarea 1085).
+  // `clases`: las del botón
+  fijo: clases => ['raid', 'regalo', 'pase', 'evento'].some(k => String(clases).split(' ').includes('pp-lado-' + k)),
   // finales: el borde de abajo de cada botón, medido desde arriba de la columna; sitio: hasta dónde se puede bajar;
   // flecha: lo que ocupa la flechita con su hueco. Devuelve cuántos botones se quedan (todos si caben; si no, al menos el primero, la raid).
-  caben(finales, sitio, flecha) {
+  // `hayMas`: la flechita sale seguro, porque hay botones que van siempre a «Más»
+  caben(finales, sitio, flecha, hayMas = false) {
     const n = finales.length;
-    if (!n || !(sitio > 0) || finales[n - 1] <= sitio) return n;
+    if (!n || !(sitio > 0) || finales[n - 1] + (hayMas ? flecha : 0) <= sitio) return n;
     let ver = 0;
     while (ver < n && finales[ver] + flecha <= sitio) ver++;
-    return Math.max(1, Math.min(ver, n - 1));
+    return Math.max(1, Math.min(ver, hayMas ? n : n - 1));
   },
 });
 
 ;
-// Fans of Pop · LA FLECHITA Y EL GLOBO del lateral derecho del camino (tarea 739, opción B que eligió Pepins el 09-12-2026): si los botones
-// del lateral (#pp-lateral, ppPintaLateral en js/comun/tienda/ofertas.js) bajarían hasta la barra de corazones y la de compañeros, los que no
-// caben salen de la columna y en su sitio queda una flechita rosa con cuántos son; al tocarla, salen en un globito blanco a su izquierda, que
-// se cierra tocando fuera o al elegir uno. Cuántos caben lo dice PP_LATERAL_R (lateral-reglas.js); dónde empieza la barra lo avisa el camino
-// en cada fotograma (fijaTope, desde ppPintaMapa en js/comun/camino/mapa.js). Estilo: css/lateral.css.
+// Fans of Pop · «MÁS» Y EL GLOBO del lateral derecho del camino (tarea 739, opción B que eligió Pepins el 09-12-2026; tarea 1085, su boceto
+// del 31-12-2026): en la columna (#pp-lateral, ppPintaLateral en js/comun/tienda/ofertas.js) se quedan la raid, el regalo, el pase y el
+// evento; lo demás, y lo que no quepa sobre la barra de corazones, sale al tocar el botón naranja «Más» en un globito blanco a su izquierda,
+// que se cierra tocando fuera o al elegir uno. Qué se queda y cuántos caben lo dice PP_LATERAL_R (lateral-reglas.js); dónde empieza la barra
+// lo avisa el camino en cada fotograma (fijaTope, desde ppPintaMapa en js/comun/camino/mapa.js). Estilo: css/lateral.css.
 'use strict';
 const PP_LATERAL = (() => {
   const FLECHA = 76, MARGEN = 8;   // lo que ocupa la flechita con su hueco, y el aire que queda sobre la barra de corazones
@@ -5196,10 +5212,11 @@ const PP_LATERAL = (() => {
   function cierra() { if (!abierto) return; abierto = false; quitaGlobo(); }
   // tocar fuera del globo y de la flechita lo cierra
   document.addEventListener('pointerdown', e => { if (abierto && !e.target.closest('#pp-lateral-globo, .pp-lado-flecha')) cierra(); }, true);
-  function flechita(n) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'pp-lado pp-lado-flecha' + (abierto ? ' pp-abierta' : '');
-    b.setAttribute('aria-label', tr('Más'));
-    b.innerHTML = `<i></i><em>+${n}</em>`;
+  // `sobran`: los botones del globo; si alguno avisa o es un estreno, «Más» lleva su punto rojo o su manita
+  function flechita(sobran) {
+    const b = document.createElement('button'), lleva = c => (sobran.some(x => x.classList.contains(c)) ? ' ' + c : '');
+    b.type = 'button'; b.className = 'pp-lado pp-lado-flecha' + (abierto ? ' pp-abierta' : lleva('pp-nuevo')) + lleva('pp-aviso');
+    b.innerHTML = `<i><u></u><u></u><u></u><u></u></i><b>${tr('Más')}</b>`;
     b.onclick = () => { play('select'); abierto = !abierto; ppPintaLateral(); };
     return b;
   }
@@ -5211,16 +5228,23 @@ const PP_LATERAL = (() => {
     const abajo = L.offsetTop + fl.offsetTop + fl.offsetHeight;
     g.style.top = Math.max(L.offsetTop, abajo - g.offsetHeight) + 'px';
   }
+  // un botón que está a la vista: los packs con reloj empiezan a contar entonces (ppBotonPackReloj)
+  const seVe = b => { if (b.ppAlVerse) b.ppAlVerse(); };
   // se llama al final de cada repintado del lateral (cada segundo en el camino)
   function pliega(L) {
     quitaGlobo();
     if (L.hidden) { abierto = false; return; }
+    const todos = [...L.children], fijos = todos.filter(b => PP_LATERAL_R.fijo(b.className)), mas = todos.filter(b => !fijos.includes(b));
+    const pliegan = mas.length > 1 ? mas : [];   // uno solo se queda en la columna: «Más» ocuparía lo mismo
+    pliegan.forEach(b => b.remove());
     const hijos = [...L.children], sitio = tope - MARGEN - L.offsetTop;
-    const ver = PP_LATERAL_R.caben(hijos.map(h => h.offsetTop + h.offsetHeight), sitio, FLECHA);
-    if (ver >= hijos.length) { abierto = false; return; }
-    const sobran = hijos.slice(ver);
+    const ver = PP_LATERAL_R.caben(hijos.map(h => h.offsetTop + h.offsetHeight), sitio, FLECHA, pliegan.length > 0);
+    const sobran = [...hijos.slice(ver), ...pliegan];
+    hijos.slice(0, ver).forEach(seVe);
+    if (!sobran.length) { abierto = false; return; }
+    if (abierto) sobran.forEach(seVe);
     sobran.forEach(b => b.remove());
-    const fl = flechita(sobran.length); L.appendChild(fl);
+    const fl = flechita(sobran); L.appendChild(fl);
     if (abierto) globo(L, sobran, fl);
   }
   const fijaTope = y => { tope = y; };

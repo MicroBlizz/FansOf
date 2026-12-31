@@ -71,6 +71,12 @@ const PP_DISPOSICION = Object.freeze((() => {
     regla: { x: 270, y: 163, tam: 30, ancho: 480, parte: false },
     cortina: { cinta: { dx: 0, dy: 0 }, yo: { x: 16, y: 172 }, otro: { x: 292, y: 172 }, escala: 1, vs: { x: 270, y: 317 }, tarjeta: { dx: 0, y: null }, flota: null },
   });
+  // la lupa de los tableros de burbujas pequeñas (tarea 1085): encima de la esquina derecha del tablero; si la pantalla es baja y taparía la
+  // cabecera, debajo, junto a las ayudas
+  function lupaVertical(tablero, marcador) {
+    const r = 32, x = tablero.x + tablero.lado - 12, encima = tablero.y - 46;
+    return { x, r, y: encima - r > marcador.y + marcador.alto ? encima : tablero.y + tablero.lado + 62 };
+  }
   function vertical(W, H, n) {
     const L = lado(n), cx = W / 2;
     // los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
@@ -84,6 +90,7 @@ const PP_DISPOSICION = Object.freeze((() => {
       duelo: dueloVertical(marcador),
       equipo: equipoVertical(cx, W),
       ayudas: { y: tablero.y + tablero.lado },   // el borde de abajo del tablero
+      lupa: lupaVertical(tablero, marcador),
       asoma: asomaVertical(W),
       animador: ANIMADOR_VERTICAL,
     };

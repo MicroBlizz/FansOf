@@ -189,11 +189,11 @@ function ppVentanaHucha(vuelta = null) {
 /* ---------- los botones del lado del camino ---------- */
 // el botón de un pack con reloj: salir en el lado ya es salir, así que aquí empieza a contar
 function ppBotonPackReloj(boton, k, ico, abre) {
-  ppOfertaArranca(k);
-  boton(ico, '#ffd1ec', ppOfertaReloj(k) || tr('Oferta'), () => ppAntesDeVender(abre, ppPintaLateral), true);   // sin saber la edad, primero se pregunta (tarea #254)
+  const b = boton(ico, '#ffd1ec', ppOfertaReloj(k) || tr('Oferta'), () => ppAntesDeVender(abre, ppPintaLateral), true);   // sin saber la edad, primero se pregunta (tarea #254)
+  b.ppAlVerse = () => ppOfertaArranca(k);   // lo llama PP_LATERAL.pliega: metido en «Más» sin abrir, aún no cuenta (tarea 1085)
 }
 // HTML (#pp-lateral), a la derecha del camino: la raid arriba del todo (tarea 739), regalo diario, pase, feria, carrera, hucha y las ofertas
-// que estén abiertas. Lo que no cabe sobre la barra de corazones va a la flechita y su globo (js/comun/tienda/lateral-globo.js)
+// que estén abiertas. Lo menos usado y lo que no cabe va a «Más» y su globo (js/comun/tienda/lateral-globo.js)
 function ppPintaLateral() {
   const L = $pp('#pp-lateral'); if (!L) return;
   L.hidden = PP_PANT.actual !== 'mapa';
@@ -210,7 +210,8 @@ function ppPintaLateralBotones(L) {
   };
   PP_MODOS.pide('raid', 'botonLateral', L);   // la raid entre todos, la primera (js/modos/raid/adaptadores/camino.js, tarea 448; arriba del todo, tarea 739)
   // partida nueva (tarea #140): lo que aún no toca sale apagado, con candado y su nivel (js/comun/pantallas/primeros-pasos-juego.js)
-  ppPrimerosLado(boton('i-regalo', '#9cf0a0', tr('Regalo'), ppVentanaRegalo, !ppRegaloCogido() && ppPrimerosVe('regalo')), 'regalo');
+  const regalo = boton('i-regalo', '#9cf0a0', tr('Regalo'), ppVentanaRegalo, !ppRegaloCogido() && ppPrimerosVe('regalo'));
+  regalo.classList.add('pp-lado-regalo'); ppPrimerosLado(regalo, 'regalo');
   ppPrimerosLado(ppPaseLado(boton('i-pase', '#ffd64a', tr('Pase'), ppVentanaPase, ppPaseHayPremio() && ppPrimerosVe('pase'))), 'pase');   // anillo y escalón (js/comun/pase/pase-pantalla.js)
   ppFeriaBotonLateral(L);   // la Feria del finde, con su reloj (js/comun/feria/feria-pantalla.js)
   ppPrimerosLado(L.lastChild, 'feria');

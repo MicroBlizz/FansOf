@@ -31,12 +31,8 @@ const PP_PORTADA_AZAR = (() => {
 // pop-it de verdad) y, mientras juegas con él, el automático descansa un poco. Va al 80 % (Pepins, tarea 868: «se ven muy pequeñitos»).
 const PP_PORTADA = { T: null, prox: 0, x: 270, esc: 0.8, cy: 0 };
 const PP_PORTADA_CAMBIA = 14;
-// tope: de los botones de `cuales` (de pie, la pastilla, el tablero del día y ¡Visítanos!), el que esté más arriba, en el lienzo (0: nada)
-function ppTopePastilla(cuales = ['record', 'diario', 'redes']) {
-  const tops = cuales.map(k => $pp('#pp-' + k)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect().top);
-  return tops.length ? (Math.min(...tops) - PP_CV.getBoundingClientRect().top) / PP_V.sc : 0;
-}
-// lo mismo, pero sin contar lo que se anima: JUGAR late y su borde sube y baja (el logo, en apaisada, se apoya en él)
+// dónde empieza lo primero que hay de `cuales` (los botones y pastillas de la portada), sin contar lo que se anima: JUGAR late y su borde
+// sube y baja. El pop-it de muestra y, en apaisada, el logo se apoyan en él; 0 si no hay ninguno
 function ppTopeQuieto(cuales) {
   const tops = cuales.map(k => $pp('#pp-' + k)).filter(e => e && e.offsetParent).map(e => e.offsetTop);
   return tops.length ? Math.min(...tops) : 0;
@@ -80,7 +76,7 @@ function ppPintaPortada(c, t, dt) {
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }
   ppFxAvanza(dt);
-  const S = ppPortadaSitios(), P = S.popit(ppTopePastilla(S.mira.popit)), medio = ppSitios(3).cx;
+  const S = ppPortadaSitios(), P = S.popit(ppTopeQuieto(S.mira.popit)), medio = ppSitios(3).cx;
   PP_PORTADA.x = P.x; PP_PORTADA.cy = P.cy; PP_PORTADA.esc = P.esc;   // también para los toques (ppPortadaCelda)
   c.save(); c.translate(P.x, P.cy); c.scale(P.esc, P.esc); c.translate(-medio, -(ppGeom(3).y + 220)); ppPintaTablero(c, PP_PORTADA.T, t); ppPintaEfectos(c, t); c.restore();
   ppPintaLogo(c, t, S.logo(ppTopeQuieto(S.mira.logo)));

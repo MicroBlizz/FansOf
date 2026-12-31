@@ -98,6 +98,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
       duelo: { ...panelDuelo(panel), cortina: velo },
       equipo: equipo(C.equipoX, H),
       ayudas: C.ayudas,
+      lupa: { x: C.ayudas.x, y: C.tablero.y + 34, r: 32 },   // en la columna de las ayudas, arriba
       asoma: asoma(panel),
       animador: animador(panel, H),
       // dónde van los botones HTML (css/apaisado.css): las ayudas, la pausa, «Tu equipo» y el «Saltar» de las prácticas

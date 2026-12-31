@@ -42,7 +42,7 @@ const PP_VIDEO = (() => {
   // repite la jugada en el lienzo; resuelve al acabar. `cancela` (una promesa) la corta antes. Deja la pantalla como estaba
   async function repite(T, jugada, cancela) {
     const partida = PP_P, original = partida.T, escena = copia(jugada.tablero), guion = R.guion(jugada), relojes = [];
-    partida.T = escena; escena.pista = null; escena.mano = false; PP_ZOOM.empieza(escena); limpiaFx();
+    partida.T = escena; escena.pista = null; escena.mano = false; escena.repite = true; PP_ZOOM.empieza(escena); limpiaFx();
     enRepeticion = { jugada, escena, desde: performance.now() };
     try {
       await Promise.race([cancela, new Promise(ok => {

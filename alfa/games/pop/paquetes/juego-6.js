@@ -244,6 +244,7 @@ function ppPintaSala(c, t) {
   PP_TABLERO_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/tablero-vida.js)
   PP_NAVIDAD_FX.pinta(c, T, t);   // el Mundo de Nieve: la nevada sobre el tablero
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
+  PP_ZOOM.pintaLupa(c);
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
   ppEventoPintaJefe(c, T, t);   // el CEO Papá Noel sobre el tablero (js/comun/evento/evento-jefe-dibujo.js)

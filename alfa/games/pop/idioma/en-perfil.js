@@ -6,7 +6,6 @@ IDIOMA.add({
   "PERFIL": "PROFILE",
   "Mi perfil": "My profile",
   "Tú": "You",
-  "Así te verán en los duelos.": "This is how others will see you in duels.",
   "Efecto": "Effect",
   "Entrada": "Entrance",
   "MÁS PERLAS": "MORE PEARLS",

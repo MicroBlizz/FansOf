@@ -73,10 +73,6 @@
 .sq-d-oro {
   background: #ffd23a;
 }
-.sq-d-cofre svg {
-  width: calc(var(--u) * 3);
-  animation: sq-d-late 1.2s ease-in-out infinite;
-}
 .sq-d-doble {
   font-size: calc(var(--u) * 1.8);
   color: #ffd23a;

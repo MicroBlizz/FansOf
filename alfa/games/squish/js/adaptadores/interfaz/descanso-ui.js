@@ -49,7 +49,7 @@ SQ.creaDescansoUi = ({ voz, retratos, escena }) => {
     for (const k of animales(cuantos)) { const hueco = pon(q, 'sq-d-bicho'); hueco.append(copia(retratos[k])); hueco.dataset.k = k; }
     return q;
   }
-  const COFRE = '<svg viewBox="0 0 220 180" stroke="#35121a" stroke-width="5" stroke-linejoin="round" aria-hidden="true"><path d="M28 84Q28 30 110 30T192 84Z" fill="#c9702c" transform="rotate(-14 28 84)"/><g fill="#ffd23a" stroke-width="3"><circle cx="66" cy="86" r="17"/><circle cx="98" cy="74" r="19"/><circle cx="132" cy="82" r="18"/><circle cx="160" cy="90" r="15"/></g><rect x="28" y="88" width="164" height="86" rx="14" fill="#e08a36"/><path d="M28 110H192"/><rect x="92" y="96" width="36" height="42" rx="9" fill="#ffd23a"/><circle cx="110" cy="115" r="5" fill="#35121a"/></svg>';
+  const COFRE = '<img src="img/iconos/cofre.webp" alt="">';
   function cofre(q, despues) {
     const medio = abre('cofre', tr(q.semana ? '¡Semana completa!' : '¡Tramo completado!'));
     pon(medio, 'sq-d-nota', q.semana ? tr('{n} días jugando el puzle de hoy', { n: q.semana }) : tr('Niveles {a} a {b}', { a: q.desde, b: q.hasta }));

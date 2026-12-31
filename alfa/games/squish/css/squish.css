@@ -490,9 +490,6 @@ body {
     transition: none;
   }
 }
-.sq-musica:not(.sq-no) .sq-off {
-  display: none;
-}
 .sq-trazo {
   fill: none;
   stroke: #fff;

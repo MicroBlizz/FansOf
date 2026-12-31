@@ -140,10 +140,6 @@
   right: calc(var(--u) * 0.16);
   top: calc(var(--u) * 0.16);
 }
-.sq-gel .sq-grande {
-  width: 1.7em;
-  height: 1.7em;
-}
 .sq-cabecera {
   top: calc(var(--u) * 0.26);
 }
@@ -187,13 +183,6 @@
 }
 #sq-pase {
   left: calc(var(--u) * 4.51);
-}
-#sq-tienda svg,
-#sq-retar svg,
-#sq-podio svg,
-#sq-pase svg {
-  width: calc(var(--u) * 0.4);
-  height: calc(var(--u) * 0.4);
 }
 #sq-marca:not(:empty) {
   position: absolute;

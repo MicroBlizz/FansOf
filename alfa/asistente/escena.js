@@ -71,7 +71,7 @@ const ASISTENTE_ESCENA = (() => {
   }
   /** El sitio de la esquina: abajo a la derecha, pequeño, encima de la barra de abajo del móvil (como Semaforín en /gestion). */
   function enEsquina() {
-    const s = 0.42, abajo = innerWidth <= 700 ? 84 : 16;
+    const s = 0.42, barra = document.querySelector('.pn-barra'), abajo = barra && barra.offsetHeight ? 84 : 16;
     return [innerWidth - ANCHO * s - 6, innerHeight - abajo - ALTO * s, s];
   }
   const esquina = on => el.capa.classList.toggle('cb-esquina', on);

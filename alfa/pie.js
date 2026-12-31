@@ -23,6 +23,7 @@
   };
   // Los enlaces de ayuda y legales, en todas las páginas menos /gestion (data-sin-enlaces): [carpeta, español, inglés]
   const PAGINAS = [['contacto/', 'Contacto', 'Contact'], ['noticias/', 'Noticias', 'News'], ['preguntas/', 'Preguntas', 'FAQ'], ['privacidad/', 'Privacidad', 'Privacy'], ['condiciones/', 'Condiciones', 'Terms']];
+  if (document.documentElement.classList.contains('web-nueva')) PAGINAS.splice(3, 0, ['beta/', 'Probar en Android', 'Test on Android']);   // con el menú corto (menu.js) solo se llega desde aquí y desde «Más»
   const sinEnlaces = !!(document.currentScript.dataset && document.currentScript.dataset.sinEnlaces);
   const enlaces = el => {
     if (sinEnlaces || document.getElementById('pie-enlaces')) return;

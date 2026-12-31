@@ -276,7 +276,9 @@ const CUENTA = (() => {
   // PERFIL GLOBAL (servidor/36-perfil.sql): el nombre único de la cuenta para todos los juegos. Sin cuenta, sin red o sin esa función → null / no hace nada.
   const perfil = async () => { if (!activa || sesion().invitado !== false) return null; try { return await rpc('perfil_leer', {}); } catch (e) { return null; } };
   const ponNombre = nombre => rpc('perfil_nombre', { p_nombre: nombre }, e => typeof CUENTA_NOMBRE !== 'undefined' && CUENTA_NOMBRE.esperado(e && e.message));   // tarea 787
-  return { activa, cambio, sincronizar, pausa, rpc, funcion, perfil, ponNombre, get usuario() { return sesion().usuario || ''; }, get roles() { return CUENTA_ROLES.sesion; },   // los roles de la cuenta (ADR 097)
+  // en qué juegos tienes partida en la nube y de cuándo es ([{ juego, cambiado }], la última primero), sin bajar la partida. Cada cuenta solo lee las suyas (servidor/01-cuentas.sql)
+  const misPartidas = async () => { const t = await token(); return pedir('/rest/v1/partidas?select=juego,cambiado&order=cambiado.desc', {}, t); };
+  return { activa, cambio, sincronizar, pausa, rpc, funcion, perfil, ponNombre, misPartidas, get usuario() { return sesion().usuario || ''; }, get roles() { return CUENTA_ROLES.sesion; },   // los roles de la cuenta (ADR 097)
     guardarConEmail, entrarConEmail, googleListo, guardarConGoogle, entrarConGoogle, cerrarSesion, borrarCuenta,
     get estado() { return estado; }, get version() { return meta.version; }, get pendiente() { return meta.pendiente; },
     get invitado() { return prueba.activo() || sesion().invitado !== false; }, get invitadoDeVerdad() { return sesion().invitado !== false; }, invitadoPrueba: prueba, get email() { return sesion().email || ''; }, get emailPendiente() { return sesion().emailPendiente || ''; }, get foto() { return sesion().foto || ''; }, get proveedores() { return sesion().proveedores || []; } };

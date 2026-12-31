@@ -3,7 +3,7 @@
 // { ok: true, … } o { ok: false, motivo } (los motivos y sus avisos, en CUENTA_PERFIL). Sin pantalla: lo de fuera llega por puertos.
 // Guarda el último perfil en memoria y lo cambia al momento cuando el servidor dice que sí, así la cara y el juego nuevos se ven sin volver a pedirlo.
 // Puertos (los pone cuenta-web.js con CUENTA de core; los tests, de mentira):
-//   servidor: { leer(), ponerCara(id), ponerJuego(id), ponerNombre(nombre), misDatos(), cambiarEmail(email), emailPuede(), cerrar(alcance 'local'|'global'), borrar() }
+//   servidor: { leer(), ponerCara(id), ponerJuego(id), ponerNombre(nombre), misDatos(), cambiarEmail(email), emailPuede(), cerrar(alcance 'local'|'global'), borrar(), partidas() }
 //   caras: CARAS_CUENTA · reglas: CUENTA_PERFIL
 'use strict';
 const CUENTA_WEB_CASOS = (() => {
@@ -36,6 +36,20 @@ const CUENTA_WEB_CASOS = (() => {
         actual = reglas.conCambio(actual, { nombre: (r && r.nombre) || n.valor }); return { ok: true, perfil: actual };
       } catch (e) { const motivo = reglas.motivoDelNombre(mensaje(e)); return { ok: false, motivo, mensaje: mensaje(e), desde: reglas.esperaDelNombre(mensaje(e)) }; }
     }
+    // la ficha (nombre y cara a la vez): solo manda lo que cambia, porque cambiar el nombre tiene espera. El nombre va antes: sin él no hay perfil donde
+    // guardar la cara. cambiado: si algo ha llegado a guardarse, aunque lo otro falle
+    async function guardarPerfil({ nombre, cara }) {
+      const antes = actual, n = reglas.limpiarNombre(nombre);
+      if (!n.ok) return { ...n, cambiado: false };
+      let r = { ok: true, perfil: actual };
+      if (n.valor !== actual.nombre) r = await cambiarNombre(nombre);
+      if (r.ok && cara && cara !== actual.cara) r = await elegirCara(cara);
+      return { ...r, cambiado: actual !== antes };
+    }
+    // tus partidas en la nube como juegos, la última primero
+    async function seguirJugando(juegos, ahora) {
+      try { return { ok: true, juegos: reglas.seguirJugando(await servidor.partidas(), juegos, ahora) }; } catch (e) { return red(e); }
+    }
     // el email nuevo no cambia hasta que se abre el enlace que llega a ese correo. Antes se pregunta al servidor si puede (solo para dar un buen aviso: él manda)
     async function cambiarEmail(escrito, emailActual) {
       const e = reglas.limpiarEmail(escrito, emailActual); if (!e.ok) return e;
@@ -59,7 +73,7 @@ const CUENTA_WEB_CASOS = (() => {
       actual = reglas.VACIO; return { ok: true };
     }
     const olvidar = () => { actual = reglas.VACIO; };
-    return Object.freeze({ perfil: () => actual, cargar, elegirCara, elegirJuego, cambiarNombre, cambiarEmail, descargarDatos, cerrarSesion, borrarCuenta, olvidar });
+    return Object.freeze({ perfil: () => actual, cargar, elegirCara, elegirJuego, cambiarNombre, guardarPerfil, seguirJugando, cambiarEmail, descargarDatos, cerrarSesion, borrarCuenta, olvidar });
   }
   const casos = Object.freeze({ crear });
   if (typeof module !== 'undefined') module.exports = casos;

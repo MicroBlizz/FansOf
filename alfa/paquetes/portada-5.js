@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-5.js (construir, ADR 276): 30 archivos; la tabla de líneas va en paquetes/portada-5.js.lineas.json
+// Fans Of · paquete paquetes/portada-5.js (construir, ADR 276): 31 archivos; la tabla de líneas va en paquetes/portada-5.js.lineas.json
 // Fans Of · LA PORTADA · qué marcas lleva cada tarjeta tras los cambios de /gestion → Juegos (ADR 203). Regla pura: sin pantalla, almacenamiento ni red.
 // La usa biblioteca/portada-juegos.js. Cada tarjeta se describe con lo que dice el repo en su <section> de index.html:
 //   { id, tipo: 'Prototipo'|'Archivo', favorito, archivo: texto de data-archivo, alfa: lleva data-alfa }.
@@ -926,7 +926,7 @@ const CUENTA_PERFIL = (() => {
     for (const t of tarjetas || []) {
       const m = /^games\/([a-z0-9-]{1,40})\/$/.exec(texto(t.jugar));
       if (!m || vistos.has(m[1])) continue;
-      vistos.add(m[1]); out.push(Object.freeze({ id: m[1], tarjeta: texto(t.tarjeta), nombre: texto(t.nombre), jugar: t.jugar }));
+      vistos.add(m[1]); out.push(Object.freeze({ id: m[1], tarjeta: texto(t.tarjeta), nombre: texto(t.nombre), jugar: t.jugar, ...(t.captura ? { captura: texto(t.captura) } : {}) }));
     }
     return Object.freeze(out);
   }
@@ -940,6 +940,31 @@ const CUENTA_PERFIL = (() => {
       guardados: guardados.map(deTarjeta).filter(Boolean),
       votos: votos.map(v => { const j = deTarjeta(v.tarjeta); return j && Object.freeze({ ...j, voto: v.voto > 0 ? 1 : -1 }); }).filter(Boolean),
     });
+  }
+
+  // SEGUIR JUGANDO: tus partidas en la nube ([{ juego, cambiado }]) como juegos de la biblioteca, la última primero. La copia de pruebas guarda aparte algunos
+  // juegos ('nova-alfa'): cuentan como el mismo, con la fecha más nueva. Lo que no está en la biblioteca, fuera. cuando: { clave: 'hoy'|'ayer'|'dias', n }
+  const medianoche = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  function cuandoFue(fecha, ahora) {
+    const n = Math.max(0, Math.round((medianoche(ahora) - medianoche(fecha)) / 86400000));
+    return Object.freeze({ clave: n === 0 ? 'hoy' : n === 1 ? 'ayer' : 'dias', n });
+  }
+  const MAXIMO_SEGUIR = 5;   // uno a lo grande y cuatro debajo: con más, los guardados y los votos quedarían enterrados
+  function seguirJugando(partidas, juegos, ahora) {
+    const ultima = new Map();
+    for (const p of Array.isArray(partidas) ? partidas : []) {
+      const id = texto(p && p.juego).replace(/-alfa$/, ''), ms = Date.parse(texto(p && p.cambiado));
+      if (Number.isFinite(ms) && ms > (ultima.get(id) || 0)) ultima.set(id, ms);
+    }
+    return Object.freeze([...ultima].sort((a, b) => b[1] - a[1]).map(([id, ms]) => {
+      const j = (juegos || []).find(x => x.id === id);
+      return j && Object.freeze({ ...j, cuando: cuandoFue(new Date(ms), ahora) });
+    }).filter(Boolean).slice(0, MAXIMO_SEGUIR));
+  }
+  // las primeras caras que se ofrecen: n repartidas entre los dos primeros grupos, y siempre la elegida (delante si no estaba)
+  function carasDeEntrada(caras, elegida, n) {
+    const [a, b] = caras.grupos, ids = [...a.ids.slice(0, Math.ceil(n / 2)), ...b.ids.slice(0, Math.floor(n / 2))];
+    return Object.freeze(!caras.vale(elegida) || ids.includes(elegida) ? ids : [elegida, ...ids.slice(0, n - 1)]);
   }
 
   // el aviso de cada motivo (la pantalla lo traduce con t()); 'red' lleva {m} con el mensaje
@@ -960,7 +985,7 @@ const CUENTA_PERFIL = (() => {
   const aviso = motivo => AVISOS[motivo] || AVISOS.red;
 
   const reglas = Object.freeze({ PESTANAS, CARA_POR_DEFECTO, PALABRA_BORRAR, AVISOS, VACIO, perfil, conCambio, pestana, caraVisible, grupoInicial, nombrePersonaje,
-    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, aviso });
+    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, seguirJugando, carasDeEntrada, aviso });
   if (typeof module !== 'undefined') module.exports = reglas;
   return reglas;
 })();
@@ -971,7 +996,7 @@ const CUENTA_PERFIL = (() => {
 // { ok: true, … } o { ok: false, motivo } (los motivos y sus avisos, en CUENTA_PERFIL). Sin pantalla: lo de fuera llega por puertos.
 // Guarda el último perfil en memoria y lo cambia al momento cuando el servidor dice que sí, así la cara y el juego nuevos se ven sin volver a pedirlo.
 // Puertos (los pone cuenta-web.js con CUENTA de core; los tests, de mentira):
-//   servidor: { leer(), ponerCara(id), ponerJuego(id), ponerNombre(nombre), misDatos(), cambiarEmail(email), emailPuede(), cerrar(alcance 'local'|'global'), borrar() }
+//   servidor: { leer(), ponerCara(id), ponerJuego(id), ponerNombre(nombre), misDatos(), cambiarEmail(email), emailPuede(), cerrar(alcance 'local'|'global'), borrar(), partidas() }
 //   caras: CARAS_CUENTA · reglas: CUENTA_PERFIL
 'use strict';
 const CUENTA_WEB_CASOS = (() => {
@@ -1004,6 +1029,20 @@ const CUENTA_WEB_CASOS = (() => {
         actual = reglas.conCambio(actual, { nombre: (r && r.nombre) || n.valor }); return { ok: true, perfil: actual };
       } catch (e) { const motivo = reglas.motivoDelNombre(mensaje(e)); return { ok: false, motivo, mensaje: mensaje(e), desde: reglas.esperaDelNombre(mensaje(e)) }; }
     }
+    // la ficha (nombre y cara a la vez): solo manda lo que cambia, porque cambiar el nombre tiene espera. El nombre va antes: sin él no hay perfil donde
+    // guardar la cara. cambiado: si algo ha llegado a guardarse, aunque lo otro falle
+    async function guardarPerfil({ nombre, cara }) {
+      const antes = actual, n = reglas.limpiarNombre(nombre);
+      if (!n.ok) return { ...n, cambiado: false };
+      let r = { ok: true, perfil: actual };
+      if (n.valor !== actual.nombre) r = await cambiarNombre(nombre);
+      if (r.ok && cara && cara !== actual.cara) r = await elegirCara(cara);
+      return { ...r, cambiado: actual !== antes };
+    }
+    // tus partidas en la nube como juegos, la última primero
+    async function seguirJugando(juegos, ahora) {
+      try { return { ok: true, juegos: reglas.seguirJugando(await servidor.partidas(), juegos, ahora) }; } catch (e) { return red(e); }
+    }
     // el email nuevo no cambia hasta que se abre el enlace que llega a ese correo. Antes se pregunta al servidor si puede (solo para dar un buen aviso: él manda)
     async function cambiarEmail(escrito, emailActual) {
       const e = reglas.limpiarEmail(escrito, emailActual); if (!e.ok) return e;
@@ -1027,7 +1066,7 @@ const CUENTA_WEB_CASOS = (() => {
       actual = reglas.VACIO; return { ok: true };
     }
     const olvidar = () => { actual = reglas.VACIO; };
-    return Object.freeze({ perfil: () => actual, cargar, elegirCara, elegirJuego, cambiarNombre, cambiarEmail, descargarDatos, cerrarSesion, borrarCuenta, olvidar });
+    return Object.freeze({ perfil: () => actual, cargar, elegirCara, elegirJuego, cambiarNombre, guardarPerfil, seguirJugando, cambiarEmail, descargarDatos, cerrarSesion, borrarCuenta, olvidar });
   }
   const casos = Object.freeze({ crear });
   if (typeof module !== 'undefined') module.exports = casos;
@@ -1130,13 +1169,13 @@ const CUENTA_PESTANAS = (() => {
       p.innerHTML = '<b>' + esc(t('CAOS PRIMORDIAL ILIMITADO')) + '</b>: ' + esc(vivo ? t('activo hasta el {f}. Vale en todos los juegos.', { f }) : t('sin activar. Se usa la energía de cada juego.'));
     }).catch(() => { /* sin red o sin la función: no se enseña nada */ });
   }
-  function juegos(caja, ctx) {
+  function marcados(caja, ctx) {
     const datos = typeof VOTOS_WEB === 'undefined' ? {} : { guardados: VOTOS_WEB.guardados(), votos: VOTOS_WEB.votosDeHoy() };
     const mios = CUENTA_PERFIL.misJuegos(datos, ctx.juegos());
     caja.insertAdjacentHTML('beforeend', lista(mios.guardados, mios.votos));
-    pase(caja);
   }
-  return Object.freeze({ perfil, juegos });
+  function juegos(caja, ctx) { marcados(caja, ctx); pase(caja); }
+  return Object.freeze({ perfil, juegos, marcados, pase });
 })();
 
 ;
@@ -1228,6 +1267,143 @@ const CUENTA_AJUSTES = (() => {
 })();
 
 ;
+// Fans Of · MI CUENTA de la web, la ventana nueva (tarea 1079, ADR 497): de momento solo bajo /alfa/, con la clase «web-nueva» que pone menu.js.
+// La abre biblioteca/cuenta-web.js con su ctx. Cuatro vistas:
+//   · fuera: ENTRAR (Google primero) y, tras pedir el enlace, MIRA TU CORREO, que se queda hasta entrar o elegir otro email.
+//   · ficha: nombre y cara en una sola pantalla; sale sola la primera vez y desde «Cambiar cara o nombre».
+//   · dentro: MIS JUEGOS (SEGUIR JUGANDO, GUARDADOS y TUS VOTOS DE HOY) y AJUSTES (cuenta-ajustes.js).
+//   · espera: mientras llega el perfil.
+// Las reglas son CUENTA_PERFIL y los casos de uso CUENTA_WEB_CASOS. Usa t(), esc(), CUENTA, CARAS_CUENTA, CUENTA_PESTANAS, CUENTA_AJUSTES y avisar().
+'use strict';
+const CUENTA_NUEVA = (() => {
+  const PESTANAS = ['juegos', 'ajustes'], CARAS_DE_ENTRADA = 12;
+  const sub = texto => `<h4 class="cuenta-sub ol">${esc(t(texto))}</h4>`;
+  const titulo = texto => `<h3 class="ol" id="cuenta-titulo">${esc(texto)}</h3>`;
+  let enviado = '';   // el email al que se ha mandado el enlace en esta visita
+
+  // ---------- fuera: ENTRAR y MIRA TU CORREO ----------
+  async function pedirEnlace(caja, ctx, motivo, email, b) {
+    if (!CUENTA_PERFIL.limpiarEmail(email).ok) { window.avisar(t('Ese email no parece bien escrito')); return; }
+    b.disabled = true;
+    try { await ctx.enviarEnlace(email); enviado = email; fuera(caja, ctx, motivo); window.avisar(t('Mira tu correo y abre el enlace'), true); }
+    catch (e) { b.disabled = false; ctx.fallo(e); }
+  }
+  function correo(caja, ctx, motivo, email) {
+    caja.innerHTML = titulo(t('MIRA TU CORREO')) + `<p>${t('Te hemos enviado un enlace a {e}. Ábrelo en este aparato para terminar.', { e: '<b>' + esc(email) + '</b>' })}</p>`
+      + `<p class="cu-vacio">${esc(t('¿No llega? Mira en el correo no deseado.'))}</p>`;
+    const otra = ctx.boton(t('ENVIAR OTRA VEZ'), 'boton sec cu-ancho', () => pedirEnlace(caja, ctx, motivo, email, otra));
+    caja.append(otra, ctx.boton(t('USAR OTRO EMAIL'), 'cu-enlace', () => { enviado = ''; fuera(caja, ctx, motivo); caja.querySelector('#cuenta-email-web').focus(); }));
+  }
+  function fuera(caja, ctx, motivo) {
+    if (enviado) { correo(caja, ctx, motivo, enviado); return; }
+    caja.innerHTML = titulo(t('ENTRAR')) + `<p>${esc(motivo || t('Guarda tu partida, sigue en otro aparato y vota los prototipos. Sin contraseña.'))}</p>`
+      + (CUENTA.emailPendiente ? `<p class="cuenta-pendiente">${t('Te hemos enviado un enlace a {e}. Ábrelo en este aparato para terminar.', { e: '<b>' + esc(CUENTA.emailPendiente) + '</b>' })}</p>` : '');   // de otra visita: puede haber caducado, así que se ofrece todo
+    const google = document.createElement('div'); google.hidden = true;
+    google.append(ctx.boton(t('ENTRAR CON GOOGLE'), 'boton ol cu-ancho', () => CUENTA.entrarConGoogle().catch(ctx.fallo)));
+    google.insertAdjacentHTML('beforeend', `<p class="cu-o">${esc(t('o con tu email'))}</p>`);
+    const form = document.createElement('form'); form.noValidate = true;   // Intro también lo envía; el aviso de email mal escrito es el nuestro
+    form.innerHTML = '<input id="cuenta-email-web" type="email" autocomplete="email" inputmode="email" placeholder="tu@email.com" aria-label="Email">';
+    const b = ctx.boton(t('ENVIARME UN ENLACE'), 'boton ol cu-ancho', null); b.type = 'submit'; form.append(b);
+    form.onsubmit = e => { e.preventDefault(); pedirEnlace(caja, ctx, motivo, form.querySelector('input').value.trim(), b); };
+    caja.append(google, form);
+    caja.insertAdjacentHTML('beforeend', `<small class="cuenta-edad">${esc(t('Para guardar tu cuenta tienes que tener 14 años o más. Si eres menor, pide a tu padre, madre o tutor que lo haga contigo.'))}</small>` + ctx.leyes());
+    ctx.googleListo().then(si => { if (!si) return; google.hidden = false; b.className = 'boton sec cu-ancho'; });   // con Google, el email pasa a segundo
+  }
+
+  // ---------- ficha: nombre y cara ----------
+  const caraBoton = (id, elegida) => `<button type="button" class="cu-cara-op${id === elegida ? ' on' : ''}" data-cara="${esc(id)}" role="radio" aria-checked="${id === elegida}" aria-label="${esc(CUENTA_PERFIL.nombrePersonaje(id, CARAS_CUENTA))}">`
+    + `<img src="${esc(CARAS_CUENTA.ruta(id))}" alt="" width="72" height="72"></button>`;
+  function ficha(caja, ctx, alAcabar) {
+    const p = ctx.casos.perfil(), nueva = !p.nombre;
+    let cara = p.cara, ids = CUENTA_PERFIL.carasDeEntrada(CARAS_CUENTA, cara, CARAS_DE_ENTRADA);
+    caja.innerHTML = titulo(t(nueva ? '¿CÓMO TE LLAMAS?' : 'TU NOMBRE Y TU CARA')) + `<p>${esc(t('Es el que ven los demás en las clasificaciones y las partidas. Se cambia en todos tus juegos.'))}</p>`
+      + `<form novalidate><input id="cuenta-nombre-web" type="text" maxlength="14" autocomplete="nickname" placeholder="${esc(t('Tu nombre'))}" aria-label="${esc(t('Tu nombre'))}" value="${esc(p.nombre)}">`
+      + sub('ELIGE TU CARA') + `<div class="cu-caras" role="radiogroup" aria-label="${esc(t('ELIGE TU CARA'))}"></div></form>`;
+    const form = caja.querySelector('form'), rejilla = caja.querySelector('.cu-caras');
+    const pinta = () => { rejilla.innerHTML = ids.map(id => caraBoton(id, cara)).join(''); };
+    rejilla.onclick = e => { const b = e.target.closest('.cu-cara-op'); if (!b) return; cara = b.dataset.cara; pinta(); rejilla.querySelector('.on').focus(); };
+    const mas = ctx.boton(t('Ver las {n} caras', { n: CARAS_CUENTA.ids.length }), 'cu-enlace', () => { ids = CARAS_CUENTA.ids; mas.remove(); pinta(); });
+    const listo = ctx.boton(t('GUARDAR Y SEGUIR'), 'boton ol cu-ancho', null); listo.type = 'submit';
+    form.append(mas, listo);
+    if (!nueva) form.append(ctx.boton(t('VOLVER'), 'cu-enlace', alAcabar));
+    form.onsubmit = async e => {
+      e.preventDefault(); listo.disabled = true;
+      const r = await ctx.casos.guardarPerfil({ nombre: form.querySelector('input').value, cara });
+      listo.disabled = false;
+      if (r.cambiado) ctx.alCambiarPerfil();
+      if (!r.ok) { window.avisar(ctx.aviso(r)); if (r.motivo !== 'red') form.querySelector('input').focus(); return; }
+      alAcabar();
+    };
+    pinta();
+  }
+
+  // ---------- dentro: MIS JUEGOS y AJUSTES ----------
+  const cuando = c => (c.clave === 'hoy' ? t('Hoy') : c.clave === 'ayer' ? t('Ayer') : t('Hace {n} días', { n: c.n }));
+  // el cartel del juego; si aún no tiene, su primera captura
+  function dibujo(j) {
+    const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.width = 1280; im.height = 720;
+    im.onerror = () => { im.onerror = null; if (j.captura) im.src = j.captura; else im.remove(); };
+    im.src = `biblioteca/anuncios/${j.id}.jpg`;
+    return im;
+  }
+  function tarjeta(j, grande) {
+    const a = document.createElement('a'); a.className = 'cu-seguir' + (grande ? ' grande' : ''); a.href = j.jugar;
+    a.append(dibujo(j));
+    a.insertAdjacentHTML('beforeend', `<span class="cu-pie"><span><b>${esc(j.nombre)}</b><small>${esc(cuando(j.cuando))}</small></span>${grande ? `<span class="boton ol">${esc(t('JUGAR'))}</span>` : ''}</span>`);
+    return a;
+  }
+  async function seguir(hueco, ctx) {
+    const r = await ctx.casos.seguirJugando(ctx.juegos(), new Date());
+    if (!hueco.isConnected) return;   // ha cambiado de pestaña mientras llegaba
+    hueco.innerHTML = sub('SEGUIR JUGANDO'); hueco.removeAttribute('aria-busy');
+    if (!r.ok) { hueco.insertAdjacentHTML('beforeend', `<p class="cu-vacio">${esc(t('No hemos podido leer tus partidas. Prueba otra vez en un rato.'))}</p>`); return; }
+    if (!r.juegos.length) { hueco.insertAdjacentHTML('beforeend', `<p class="cu-vacio">${esc(t('Cuando juegues con tu cuenta, tu partida saldrá aquí.'))}</p><a class="boton ol cu-ancho" href="games/pop/">${esc(t('JUGAR A {j}', { j: 'FANS OF POP' }))}</a>`); return; }
+    const fila = document.createElement('div'); fila.className = 'cu-seguir-fila';
+    fila.append(...r.juegos.map((j, i) => tarjeta(j, i === 0)));
+    hueco.append(fila);
+  }
+  function misJuegos(panel, ctx) {
+    const hueco = document.createElement('div'); hueco.className = 'cu-hueco'; hueco.setAttribute('aria-busy', 'true'); hueco.innerHTML = sub('SEGUIR JUGANDO');
+    // los guardados y los votos pueden llegar del servidor con la ventana ya abierta: se repintan mientras siga en pantalla
+    const marcados = document.createElement('div'), pinta = () => {
+      if (!marcados.isConnected) { document.removeEventListener('votos:cambio', pinta); return; }
+      marcados.innerHTML = ''; CUENTA_PESTANAS.marcados(marcados, ctx);
+    };
+    panel.append(hueco, marcados); seguir(hueco, ctx); pinta(); document.addEventListener('votos:cambio', pinta);
+    CUENTA_PESTANAS.pase(panel);
+  }
+  function pestana(caja, ctx, cual, antes) {
+    caja.querySelectorAll('.cu-pestanas button').forEach(b => { const on = b.dataset.pestana === cual; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    const panel = caja.querySelector('.cu-panel'); panel.innerHTML = '';
+    (cual === 'ajustes' ? CUENTA_AJUSTES.pintar : misJuegos)(panel, ctx);
+    TRANSICION_PESTANAS.entra(panel, PESTANAS, antes, cual);
+  }
+  function dentro(caja, ctx) {
+    enviado = '';
+    let actual = 'juegos';
+    caja.innerHTML = `<div class="cu-cab"><img class="cu-cara" width="88" height="88" alt=""><div class="cu-quien"><h3 class="ol" id="cuenta-titulo"></h3></div></div>`
+      + `<div class="cu-pestanas" role="tablist"><button type="button" role="tab" data-pestana="juegos">${esc(t('MIS JUEGOS'))}</button><button type="button" role="tab" data-pestana="ajustes">${esc(t('AJUSTES'))}</button></div><div class="cu-panel" role="tabpanel"></div>`;
+    caja.querySelector('.cu-quien').append(ctx.boton(t('Cambiar cara o nombre'), 'cu-enlace', ctx.abrirFicha));
+    caja.querySelector('.cu-pestanas').onclick = e => { const b = e.target.closest('[data-pestana]'); if (!b || b.dataset.pestana === actual) return; const antes = actual; actual = b.dataset.pestana; pestana(caja, ctx, actual, antes); };
+    ctx.pintarCabecera(); pestana(caja, ctx, actual, actual);
+  }
+  const espera = caja => { caja.innerHTML = titulo(t('Mi cuenta')) + `<p class="cu-vacio">${esc(t('Cargando…'))}</p>`; };
+
+  // el tabulador no sale de la ventana mientras está abierta: del último control pasa al primero, y al revés. Se escucha en toda la página porque al
+  // repintar una vista desaparece el botón que tenía el foco
+  function encierraFoco(ventana, abierta) {
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Tab' || !abierta()) return;
+      const l = [...ventana.querySelectorAll('button, a[href], input, select')].filter(x => x.offsetParent && !x.disabled);
+      const borde = e.shiftKey ? l[0] : l[l.length - 1], foco = document.activeElement;
+      if (foco !== borde && foco !== ventana && ventana.contains(foco)) return;
+      e.preventDefault(); (e.shiftKey ? l[l.length - 1] : l[0]).focus();
+    });
+  }
+  return Object.freeze({ fuera, ficha, dentro, espera, encierraFoco });
+})();
+
+;
 // Fans Of · la CUENTA en la web de la librería (index.html de la raíz): entrar con Google o con un enlace al email y, dentro, la ventana MI CUENTA (tarea #299).
 // Es la misma cuenta que usan los juegos (core/js/sistema/cuenta.js: el mismo navegador comparte la sesión), así que entrar aquí es entrar en todos.
 // Sin contraseña. Un invitado (sin email) puede mirarlo todo; la cuenta hace falta para guardar favoritos en la nube y para votar (biblioteca/votos.js).
@@ -1264,9 +1440,10 @@ const CUENTA_WEB = (() => {
     emailPuede: () => CUENTA.rpc('cuenta_email_puede', {}),
     cerrar: alcance => CUENTA.cerrarSesion(alcance),
     borrar: () => CUENTA.borrarCuenta(),
+    partidas: () => CUENTA.misPartidas(),
   } });
   let lista = null;   // los juegos que se pueden elegir como favorito: las tarjetas de la biblioteca (tienda.js)
-  const juegos = () => lista || (lista = CUENTA_PERFIL.juegosDeBiblioteca(TARJETAS.map(s => { const d = datosDe(s); return { tarjeta: s.id, nombre: d.nombre, jugar: d.jugar }; })));
+  const juegos = () => lista || (lista = CUENTA_PERFIL.juegosDeBiblioteca(TARJETAS.map(s => { const d = datosDe(s); return { tarjeta: s.id, nombre: d.nombre, jugar: d.jugar, captura: d.capturas[0] }; })));
   const aviso = r => t(CUENTA_PERFIL.aviso(r.motivo), { m: r.mensaje || '?', f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) });   // f: desde cuándo, con 'nombre_espera' o 'email_espera'
 
   // ---------- la cara del menú, recordada en este navegador para las demás páginas ----------
@@ -1296,6 +1473,7 @@ const CUENTA_WEB = (() => {
     if (!conCuenta()) { casos.olvidar(); perfilListo = false; pintarMenu(); document.dispatchEvent(new CustomEvent('cuenta-perfil')); return; }
     const r = await casos.cargar();
     if (r.ok) alCambiarPerfil();   // sin red se queda lo de antes (el menú con la cara recordada)
+    return r;
   }
 
   // ---------- la ventana ----------
@@ -1305,7 +1483,10 @@ const CUENTA_WEB = (() => {
   modal.innerHTML = '<div class="cuenta-caja" role="dialog" aria-modal="true" aria-labelledby="cuenta-titulo"><button type="button" class="nov-x ol" aria-label="Cerrar" data-x>✕</button><div id="cuenta-cuerpo"></div></div>';
   document.body.appendChild(modal);
   const caja = modal.querySelector('.cuenta-caja'), cuerpo = modal.querySelector('#cuenta-cuerpo');
-  const cerrar = () => { modal.hidden = true; if (!document.getElementById('ficha') || document.getElementById('ficha').hidden) document.body.style.overflow = ''; };
+  const NUEVA = document.documentElement.classList.contains('web-nueva');   // la ventana nueva (biblioteca/cuenta-nueva.js), de momento solo en la alfa
+  if (NUEVA) { caja.classList.add('cuenta-nueva'); caja.tabIndex = -1; CUENTA_NUEVA.encierraFoco(caja, () => !modal.hidden); }
+  let abridor = null;   // quién abrió la ventana nueva: al cerrarla recupera el foco
+  const cerrar = () => { modal.hidden = true; if (NUEVA && abridor) { abridor.focus(); abridor = null; } if (!document.getElementById('ficha') || document.getElementById('ficha').hidden) document.body.style.overflow = ''; };
   modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-x]')) cerrar(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) { cerrar(); e.stopImmediatePropagation(); } }, true);
 
@@ -1313,6 +1494,14 @@ const CUENTA_WEB = (() => {
   const leyes = () => `<small class="cuenta-leyes"><a href="${base}privacidad/?idioma=${IDIOMA.actual}" target="_blank" rel="noopener">${esc(t('Privacidad'))}</a> · <a href="${base}condiciones/?idioma=${IDIOMA.actual}" target="_blank" rel="noopener">${esc(t('Condiciones de uso'))}</a></small>`;
   const boton = (texto, clase, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = clase; b.textContent = texto; b.onclick = fn; return b; };
   let google = false, pestana = 'perfil';
+  // un solo botón para el email: si ya hay cuenta con él, entra; si no, la crea (guardando también lo del invitado de este navegador)
+  async function enviarEnlace(email) {
+    try { await CUENTA.entrarConEmail(email); } catch (err) {
+      if (!/signups? not allowed|not found/i.test(err.message)) throw err;
+      await CUENTA.guardarConEmail(email);
+    }
+  }
+  const googleListo = CUENTA.activa ? CUENTA.googleListo() : Promise.resolve(false);
 
   // tras salir o borrar la cuenta: todo vuelve a «Entrar»
   function salir(texto) {
@@ -1320,12 +1509,13 @@ const CUENTA_WEB = (() => {
     pintarMenu(); document.dispatchEvent(new CustomEvent('cuenta-cambio')); document.dispatchEvent(new CustomEvent('cuenta-perfil')); cerrar();
   }
   // lo que reciben las pestañas
-  const ctx = { casos, juegos, base, aviso, fallo, boton, leyes, alCambiarPerfil, salir };
+  const ctx = { casos, juegos, base, aviso, fallo, boton, leyes, alCambiarPerfil, salir, enviarEnlace, abrirFicha: () => abrirFicha(), googleListo: () => googleListo, pintarCabecera: () => pintarCabecera() };
 
   function pintarCabecera() {
     const cab = cuerpo.querySelector('.cu-cab'); if (!cab) return;
     const p = casos.perfil(), vista = caraVisible();
     const img = cab.querySelector('.cu-cara');
+    img.onerror = () => { const d = CARAS_CUENTA.ruta(CUENTA_PERFIL.CARA_POR_DEFECTO); if (!img.src.endsWith(d)) img.src = d; };   // la foto de Google que no carga
     img.src = vista.src; img.referrerPolicy = vista.tipo === 'foto' ? 'no-referrer' : '';
     img.alt = vista.tipo === 'cara' ? CUENTA_PERFIL.nombrePersonaje(vista.id, CARAS_CUENTA) : '';
     cab.querySelector('h3').textContent = p.nombre || t('Aún sin nombre');
@@ -1343,7 +1533,6 @@ const CUENTA_WEB = (() => {
     cuerpo.innerHTML = `<div class="cu-cab"><img class="cu-cara" width="88" height="88" alt=""><div class="cu-quien"><h3 class="ol" id="cuenta-titulo"></h3><p class="cu-email">${esc(CUENTA.email)}</p></div></div>
       <div class="cu-pestanas" role="tablist">${CUENTA_PERFIL.PESTANAS.map(p => `<button type="button" role="tab" data-pestana="${p}">${esc(t(NOMBRES[p]))}</button>`).join('')}</div>
       <div class="cu-panel" role="tabpanel"></div>`;
-    cuerpo.querySelector('.cu-cara').onerror = e => { const d = CARAS_CUENTA.ruta(CUENTA_PERFIL.CARA_POR_DEFECTO); if (!e.target.src.endsWith(d)) e.target.src = d; };   // la foto de Google que no carga
     cuerpo.querySelector('.cu-pestanas').onclick = e => { const b = e.target.closest('[data-pestana]'); if (b) pintarPestana(b.dataset.pestana); };
     pintarCabecera(); pintarPestana(pestana);
   }
@@ -1355,15 +1544,11 @@ const CUENTA_WEB = (() => {
       + (CUENTA.emailPendiente ? `<p class="cuenta-pendiente">${t('Te hemos enviado un enlace a {e}. Ábrelo en este aparato para terminar.', { e: '<b>' + esc(CUENTA.emailPendiente) + '</b>' })}</p>` : '')
       + `<input id="cuenta-email-web" type="email" autocomplete="email" inputmode="email" placeholder="tu@email.com" aria-label="Email">`;
     const fila = document.createElement('div'); fila.className = 'cuenta-botones';
-    // un solo botón para el email: si ya hay cuenta con él, entra; si no, la crea (guardando también lo del invitado de este navegador)
     fila.append(boton(t('ENVIARME UN ENLACE'), 'boton ol', async () => {
       const v = (document.getElementById('cuenta-email-web').value || '').trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { window.avisar(t('Ese email no parece bien escrito')); return; }
       try {
-        try { await CUENTA.entrarConEmail(v); } catch (err) {
-          if (!/signups? not allowed|not found/i.test(err.message)) throw err;
-          await CUENTA.guardarConEmail(v);
-        }
+        await enviarEnlace(v);
         window.avisar(t('Mira tu correo y abre el enlace'), true); pintarFuera(motivo);
       } catch (err) { fallo(err); }
     }));
@@ -1372,7 +1557,34 @@ const CUENTA_WEB = (() => {
     cuerpo.insertAdjacentHTML('beforeend', `<small class="cuenta-edad">${esc(t('Para guardar tu cuenta tienes que tener 14 años o más. Si eres menor, pide a tu padre, madre o tutor que lo haga contigo.'))}</small>` + leyes());
   }
 
+  // ---------- la ventana nueva: qué vista toca ----------
+  function ver(vista) {
+    caja.classList.toggle('cuenta-dentro', vista === 'dentro'); caja.scrollTop = 0;
+    if (vista === 'ficha') CUENTA_NUEVA.ficha(cuerpo, ctx, () => ver('dentro')); else CUENTA_NUEVA[vista](cuerpo, ctx);
+    caja.focus({ preventScroll: true });
+  }
+  function verFuera(motivo) { caja.classList.remove('cuenta-dentro'); CUENTA_NUEVA.fuera(cuerpo, ctx, motivo); caja.focus({ preventScroll: true }); }
+  // el perfil, pidiéndolo si aún no ha llegado; avisa y dice false si no se puede leer: sin él no se sabe si la cuenta tiene nombre
+  async function tenerPerfil() {
+    if (perfilListo) return true;
+    const r = await cargarPerfil();
+    if (r && !r.ok) window.avisar(aviso(r));
+    return perfilListo;
+  }
+  async function abrirFicha() { if (await tenerPerfil() && !modal.hidden) ver('ficha'); }
+  async function abrirNueva(motivo) {
+    if (modal.hidden) abridor = document.activeElement;
+    modal.hidden = false; document.body.style.overflow = 'hidden';
+    if (!conCuenta()) { verFuera(motivo); return; }
+    if (!perfilListo) ver('espera');
+    const hay = await tenerPerfil();
+    if (modal.hidden) return;
+    if (!conCuenta()) verFuera(motivo);   // la sesión había caducado y se ha sabido al pedir el perfil
+    else ver(!hay || casos.perfil().nombre ? 'dentro' : 'ficha');
+  }
+
   window.abrirCuenta = motivo => {
+    if (NUEVA) { abrirNueva(motivo); return; }
     if (conCuenta()) { pestana = 'perfil'; pintarDentro(); cargarPerfil(); } else pintarFuera(motivo);
     modal.hidden = false; document.body.style.overflow = 'hidden';
     const i = document.getElementById('cuenta-email-web'); if (i) setTimeout(() => i.focus(), 50);
@@ -1380,7 +1592,7 @@ const CUENTA_WEB = (() => {
   menu.onclick = e => { e.preventDefault(); window.abrirCuenta(); };
   pintarMenu();
   if (location.hash === '#cuenta') { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => window.abrirCuenta(), 300); }   // venías de otra página de la web con «Entrar»
-  if (CUENTA.activa) CUENTA.googleListo().then(v => { google = v; });
+  googleListo.then(v => { google = v; });
   cargarPerfil();
   document.addEventListener('cuenta-cambio', () => { if (conCuenta() !== perfilListo) cargarPerfil(); });
   // al volver del enlace del email la sesión llega en la dirección: cuenta.js la lee al cargar la página, un momento después

@@ -93,11 +93,11 @@ const CUENTA_PESTANAS = (() => {
       p.innerHTML = '<b>' + esc(t('CAOS PRIMORDIAL ILIMITADO')) + '</b>: ' + esc(vivo ? t('activo hasta el {f}. Vale en todos los juegos.', { f }) : t('sin activar. Se usa la energía de cada juego.'));
     }).catch(() => { /* sin red o sin la función: no se enseña nada */ });
   }
-  function juegos(caja, ctx) {
+  function marcados(caja, ctx) {
     const datos = typeof VOTOS_WEB === 'undefined' ? {} : { guardados: VOTOS_WEB.guardados(), votos: VOTOS_WEB.votosDeHoy() };
     const mios = CUENTA_PERFIL.misJuegos(datos, ctx.juegos());
     caja.insertAdjacentHTML('beforeend', lista(mios.guardados, mios.votos));
-    pase(caja);
   }
-  return Object.freeze({ perfil, juegos });
+  function juegos(caja, ctx) { marcados(caja, ctx); pase(caja); }
+  return Object.freeze({ perfil, juegos, marcados, pase });
 })();

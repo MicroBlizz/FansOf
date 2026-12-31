@@ -57,7 +57,7 @@ const CUENTA_PERFIL = (() => {
     for (const t of tarjetas || []) {
       const m = /^games\/([a-z0-9-]{1,40})\/$/.exec(texto(t.jugar));
       if (!m || vistos.has(m[1])) continue;
-      vistos.add(m[1]); out.push(Object.freeze({ id: m[1], tarjeta: texto(t.tarjeta), nombre: texto(t.nombre), jugar: t.jugar }));
+      vistos.add(m[1]); out.push(Object.freeze({ id: m[1], tarjeta: texto(t.tarjeta), nombre: texto(t.nombre), jugar: t.jugar, ...(t.captura ? { captura: texto(t.captura) } : {}) }));
     }
     return Object.freeze(out);
   }
@@ -71,6 +71,31 @@ const CUENTA_PERFIL = (() => {
       guardados: guardados.map(deTarjeta).filter(Boolean),
       votos: votos.map(v => { const j = deTarjeta(v.tarjeta); return j && Object.freeze({ ...j, voto: v.voto > 0 ? 1 : -1 }); }).filter(Boolean),
     });
+  }
+
+  // SEGUIR JUGANDO: tus partidas en la nube ([{ juego, cambiado }]) como juegos de la biblioteca, la última primero. La copia de pruebas guarda aparte algunos
+  // juegos ('nova-alfa'): cuentan como el mismo, con la fecha más nueva. Lo que no está en la biblioteca, fuera. cuando: { clave: 'hoy'|'ayer'|'dias', n }
+  const medianoche = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  function cuandoFue(fecha, ahora) {
+    const n = Math.max(0, Math.round((medianoche(ahora) - medianoche(fecha)) / 86400000));
+    return Object.freeze({ clave: n === 0 ? 'hoy' : n === 1 ? 'ayer' : 'dias', n });
+  }
+  const MAXIMO_SEGUIR = 5;   // uno a lo grande y cuatro debajo: con más, los guardados y los votos quedarían enterrados
+  function seguirJugando(partidas, juegos, ahora) {
+    const ultima = new Map();
+    for (const p of Array.isArray(partidas) ? partidas : []) {
+      const id = texto(p && p.juego).replace(/-alfa$/, ''), ms = Date.parse(texto(p && p.cambiado));
+      if (Number.isFinite(ms) && ms > (ultima.get(id) || 0)) ultima.set(id, ms);
+    }
+    return Object.freeze([...ultima].sort((a, b) => b[1] - a[1]).map(([id, ms]) => {
+      const j = (juegos || []).find(x => x.id === id);
+      return j && Object.freeze({ ...j, cuando: cuandoFue(new Date(ms), ahora) });
+    }).filter(Boolean).slice(0, MAXIMO_SEGUIR));
+  }
+  // las primeras caras que se ofrecen: n repartidas entre los dos primeros grupos, y siempre la elegida (delante si no estaba)
+  function carasDeEntrada(caras, elegida, n) {
+    const [a, b] = caras.grupos, ids = [...a.ids.slice(0, Math.ceil(n / 2)), ...b.ids.slice(0, Math.floor(n / 2))];
+    return Object.freeze(!caras.vale(elegida) || ids.includes(elegida) ? ids : [elegida, ...ids.slice(0, n - 1)]);
   }
 
   // el aviso de cada motivo (la pantalla lo traduce con t()); 'red' lleva {m} con el mensaje
@@ -91,7 +116,7 @@ const CUENTA_PERFIL = (() => {
   const aviso = motivo => AVISOS[motivo] || AVISOS.red;
 
   const reglas = Object.freeze({ PESTANAS, CARA_POR_DEFECTO, PALABRA_BORRAR, AVISOS, VACIO, perfil, conCambio, pestana, caraVisible, grupoInicial, nombrePersonaje,
-    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, aviso });
+    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, juegosDeBiblioteca, juegoElegido, misJuegos, seguirJugando, carasDeEntrada, aviso });
   if (typeof module !== 'undefined') module.exports = reglas;
   return reglas;
 })();

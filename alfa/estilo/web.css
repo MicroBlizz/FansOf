@@ -88,7 +88,7 @@ html.web-nueva nav.menu a.pn-logo::before { content: ''; width: 36px; height: 36
   html.web-nueva .pn-barra:has(> button[aria-expanded="true"]) { z-index: 10000; }   /* la hoja de «Más», por encima del aviso de cookies (9999): ahí se elige el idioma */
   html.web-nueva nav.menu { flex-wrap: nowrap; justify-content: flex-end; gap: 14px; padding: 6px 20px; }
   html.web-nueva nav.menu > a:not(.pn-logo):not(.m-cuenta), html.web-nueva nav.menu > .idiomas { display: none; }
-  html.web-nueva nav.menu a.m-cuenta { min-height: 44px; box-sizing: border-box; padding: 0 16px; }
+  html.web-nueva nav.menu a.m-cuenta { min-height: 44px; box-sizing: border-box; padding: 0 16px; white-space: nowrap; }
   /* el aviso de cookies (core/js/sistema/analitica.js trae su estilo escrito en la etiqueta, de ahí los !important): más bajo y encima de la barra */
   html.web-nueva .aviso-cookies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; bottom: calc(76px + env(safe-area-inset-bottom)) !important; padding: 8px 12px !important; font-size: 13px !important; }
   .web-nueva .aviso-cookies > div:first-child, .web-nueva .aviso-cookies > details[open] { flex-basis: 100%; }

@@ -1,5 +1,5 @@
 // Fans Of · /gestion: la NAVEGACIÓN (tarea #162, ADR 161 y 291). Una barra con cinco botones (abajo y fija en el móvil, arriba en el ordenador): Inicio, Tablero,
-// Juegos, Producción y Jugadores; Ajustes tiene su botón en la cabecera (#ir-ajustes). Se entra por Inicio (inicio/principal.js). Cada uno tiene sus pestañas debajo (Tablero: Tablero y Flujo; Producción: Cola, SQL y Recursos; Jugadores: Cuentas, Comentarios, Roles, Métricas y Rendimiento;
+// Juegos, Producción y Jugadores; Ajustes tiene su botón en la cabecera (#ir-ajustes). Se entra por Inicio (inicio/principal.js). Cada uno tiene sus pestañas debajo (Tablero: Tablero, Flujo y Ciudad; Producción: Cola, SQL y Recursos; Jugadores: Cuentas, Comentarios, Roles, Métricas y Rendimiento;
 // Ajustes: Flags, Config y lo que no diga su grupo). «Juegos» enseña la lista de todos los juegos de la biblioteca con buscador (catalogo.js); al elegir uno
 // salen sus pestañas y «Todos los juegos» para volver.
 // Cada archivo de sección se apunta con GESTION_NAV.seccion({ id, pan, etiqueta, orden, juego?, grupo?, cargar?, filtra?, enlace? }) (filtra(juego): la deja filtrada por

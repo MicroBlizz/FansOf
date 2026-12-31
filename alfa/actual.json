@@ -1,8 +1,8 @@
 {
- "build": 2199,
- "hash": "58cbb6b",
- "fecha": "2026-12-31T17:32:49Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-axd2ps",
+ "build": 2200,
+ "hash": "1f71205",
+ "fecha": "2026-12-31T18:27:14Z",
+ "mensaje": "La página de la ciudad, en la lista de páginas de la web",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 44 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
 // Fans of Squish · adaptador · MODELOS: trae y abre las mallas de modelos/<nombre>.bin (comprimidas con gzip). Dentro: 4 bytes con lo que ocupa
 // la ficha, la ficha en JSON (j: articulaciones, x: piezas que cuelgan, cara, m: mallas con el [inicio, bytes] de cada lista) y las listas.
 'use strict';
@@ -213,7 +213,7 @@ SQ.creaTaller = lienzo => {
 'use strict';
 SQ.Cuerpo = class {
   constructor(taller, modelo, w, h) {
-    this.w = w; this.h = h; this.J = modelo.j; this.n = modelo.j.length - 1;
+    this.modelo = modelo; this.w = w; this.h = h; this.J = modelo.j; this.n = modelo.j.length - 1;
     this.g = new THREE.Group(); this.som = [];
     taller.sc.add(this.g);
     this.rx = modelo.j.map(j => [j[0] - w / 2, j[1] - h / 2]);            // las articulaciones, desde el centro
@@ -336,6 +336,49 @@ SQ.trozoDeCara = (geo, [cx, cz, lado]) => {
   q.setAttribute('uv', new THREE.BufferAttribute(u, 2)); q.setIndex(li);
   return q;
 };
+
+;
+// Fans of Squish · adaptador · PRENDAS: los trajes de la tienda, hechos con figuras sencillas y colgados del hueso de la cabeza, así se
+// mueven con ella. Se miden en anchos de cara: x a los lados, z hacia abajo de la pantalla (lo de arriba es negativo) e y hacia la cámara.
+'use strict';
+(() => {
+  const pinta = (color, extra) => new THREE.MeshPhongMaterial({ color, shininess: 80, ...extra });
+  const pon = (g, geo, color, [x, y, z], giro, extra) => {
+    const m = new THREE.Mesh(geo, pinta(color, extra));
+    m.position.set(x, y, z); if (giro) m.rotation.set(...giro);
+    g.add(m);
+    return m;
+  };
+  const bola = r => new THREE.SphereGeometry(r, 20, 14), cupula = r => new THREE.SphereGeometry(r, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const tubo = (r1, r2, alto) => new THREE.CylinderGeometry(r1, r2, alto, 20), aro = (r, gordo, arco) => new THREE.TorusGeometry(r, gordo, 10, 32, arco || Math.PI * 2);
+  const TUMBADO = [Math.PI / 2, 0, 0], latas = (g, colores) => colores.forEach((c, i) => pon(g, tubo(0.08, 0.08, 0.22), c, [(i - 1) * 0.19, 0.12, -0.5 - (i === 1 ? 0.05 : 0)], [-Math.PI / 2, 0, (i - 1) * 0.25]));
+  const flor = (g, x, z, color) => { for (let i = 0; i < 5; i++) pon(g, bola(0.08), color, [x + Math.cos(i * 1.26) * 0.09, 0.14, z + Math.sin(i * 1.26) * 0.09]); pon(g, bola(0.06), 0xffd21f, [x, 0.2, z]); };
+  const corona = (g, color) => { pon(g, tubo(0.24, 0.2, 0.1), color, [0, 0.1, -0.46], TUMBADO); [-0.16, 0, 0.16].forEach(x => pon(g, bola(0.07), color, [x, 0.14, -0.62])); pon(g, bola(0.05), 0xe2331f, [0, 0.22, -0.56]); };
+  const PRENDAS = {
+    astronauta: g => { pon(g, bola(0.66), 0xbfeaff, [0, 0, 0], null, { transparent: true, opacity: 0.3, depthWrite: false }); pon(g, aro(0.55, 0.09), 0xf4f7fb, [0, -0.1, 0.12], TUMBADO); pon(g, bola(0.08), 0xe2331f, [0, 0.05, 0.66]); },
+    sevillana: g => { flor(g, -0.3, -0.36, 0xe2331f); pon(g, aro(0.4, 0.07, Math.PI), 0xe2331f, [0, -0.05, 0.3], TUMBADO); [-0.34, -0.14, 0.14, 0.34].forEach(x => pon(g, bola(0.035), 0xffffff, [x, 0.08, 0.3 + Math.sqrt(0.16 - x * x)])); },
+    bombero: g => { pon(g, cupula(0.27), 0xe2331f, [0, 0.14, -0.55], [-0.9, 0, 0]); pon(g, aro(0.29, 0.05), 0xe2331f, [0, 0.1, -0.44], [Math.PI / 2 - 0.5, 0, 0]); pon(g, bola(0.08), 0xffd21f, [0, 0.36, -0.62]); },
+    ninja: g => { pon(g, aro(0.44, 0.07), 0x2b2d33, [0, -0.02, -0.22], TUMBADO); [-0.3, 0.3].forEach(z => pon(g, tubo(0.04, 0.09, 0.34), 0xe2331f, [0.56, 0.05, -0.22 + z / 2], [0, z, -Math.PI / 2])); },
+    rey: g => { pon(g, aro(0.34, 0.06, Math.PI), 0xffc21a, [0, 0.08, -0.12], [-Math.PI / 2, 0, 0]); latas(g, [0xe2331f, 0x37a9f0, 0x73d32c]); },
+    super: g => { pon(g, aro(0.2, 0.05), 0xe2331f, [-0.19, 0.16, -0.02], TUMBADO); pon(g, aro(0.2, 0.05), 0xe2331f, [0.19, 0.16, -0.02], TUMBADO); pon(g, tubo(0.62, 0.2, 0.05), 0xe2331f, [0, -0.42, 0.55], [0.1, 0, 0]); },
+    bailarina: g => { pon(g, aro(0.62, 0.13), 0xff9ec4, [0, -0.35, 0.78], TUMBADO); [-1, 1].forEach(s => pon(g, bola(0.11), 0xff5c93, [s * 0.13, 0.16, -0.5])); pon(g, bola(0.07), 0xff5c93, [0, 0.2, -0.5]); },
+    fundadora: g => { corona(g, 0xffc21a); flor(g, 0.34, -0.36, 0xfff5e2); },
+    buzo: g => { pon(g, aro(0.17, 0.05), 0x2fb7d8, [-0.18, 0.18, -0.02], TUMBADO); pon(g, aro(0.17, 0.05), 0x2fb7d8, [0.18, 0.18, -0.02], TUMBADO); pon(g, tubo(0.045, 0.045, 0.7), 0xe2331f, [0.5, 0.1, -0.22], TUMBADO); },
+    cocinero: g => { pon(g, tubo(0.2, 0.22, 0.2), 0xffffff, [0, 0.12, -0.5], TUMBADO); [-0.14, 0, 0.14].forEach(x => pon(g, bola(0.16), 0xffffff, [x, 0.14, -0.66 - (x ? 0 : 0.06)])); },
+  };
+  SQ.Cuerpo.prototype.prenda = function (id) {
+    if ((this.lleva || '') === id) return;
+    this.lleva = id;
+    if (this.ropa) { this.ropa.removeFromParent(); this.ropa.traverse(q => { if (q.isMesh) { q.geometry.dispose(); q.material.dispose(); } }); this.ropa = null; }
+    const i = this.modelo.x.findIndex(q => q[4] === 'cabeza');
+    if (!PRENDAS[id] || i < 0) return;
+    const [, x, y, z] = this.modelo.x[i], [cx, cz, lado] = this.modelo.cara, g = new THREE.Group();
+    PRENDAS[id](g);
+    g.position.set(cx - x, 0.82 - y, cz - z); g.scale.setScalar(lado);
+    this.hu[this.L.length + i].add(g);
+    this.ropa = g;
+  };
+})();
 
 ;
 // Fans of Squish · adaptador · huerto · COSAS: lo que hay en el tablero del huerto (agujeros, zanahorias enterradas, barro, setas, vallas, la
@@ -1636,7 +1679,8 @@ SQ.Animal = class {
     Object.assign(this, { cara: '', salto: 0, gy: 0, s: 1, sy: 1, rojo: 0, hollin: 0, sucio: 0, nitidez: 1, chorros: false, estrellas: false, tiembla: false });
   }
   prepara(modelo) { return this.cuerpos[modelo] || (this.cuerpos[modelo] = this.cosas.escena.cuerpo(modelo, SQ.ANIMALES[this.k].w, SQ.ANIMALES[this.k].h)); }
-  viste(modelo) { this.mod = modelo; this.b = this.prepara(modelo); this.g = this.b.cv.getContext('2d'); }
+  viste(modelo) { this.mod = modelo; this.b = this.prepara(modelo); this.g = this.b.cv.getContext('2d'); this.ponTraje(); }
+  ponTraje() { this.b.prenda(SQ.trajeDe(this.d)); }   // el que lleve puesto (tienda)
   // la mitad de las veces, el de siempre; la otra mitad, otra postura de las que ya han cargado
   gesto() {
     const otras = (SQ.ANIMALES[this.k].gestos || []).filter(m => this.cosas.escena.modelos.de(m));
@@ -1809,7 +1853,7 @@ SQ.creaPantalla = () => {
     $('precio').hidden = !q;
     video.toggleAttribute('hidden', !soloAnuncio); moneda.hidden = cifra.hidden = soloAnuncio;
     if (q) cifra.textContent = q.cuesta;
-    if (q && !reto && guarda.pistasGratis > 0) { video.toggleAttribute('hidden', true); moneda.hidden = true; cifra.hidden = false; cifra.textContent = tr('Gratis'); }
+    if (q && !reto && (guarda.pistasGratis > 0 || SQ.hayPistaDelDia({ guarda, reto }))) { video.toggleAttribute('hidden', true); moneda.hidden = true; cifra.hidden = false; cifra.textContent = tr('Gratis'); }
     $('pis').classList.toggle('sq-largo', !!q && !soloAnuncio && q.cuesta >= 1000);   // con cuatro cifras o más, letra más chica
   }
   // desde la segunda se elige: monedas o anuncio
@@ -2387,6 +2431,174 @@ SQ.creaRankingUi = (ranking, guarda, salva) => {
 };
 
 ;
+// Fans of Squish · adaptador · TIENDA (pintar): el HTML de las cuatro pestañas de la tienda, del pase y de los muebles (tarea 1070).
+'use strict';
+(() => {
+  const moneda = '<img class="tv-m" src="img/iconos/moneda.webp" alt="">';
+  const boton = (accion, texto, color = '') => `<button type="button" class="tv-b ${color}" data-a="${accion}">${texto}</button>`;
+  const icono = n => `<img class="tv-ico" src="img/iconos/${n}.webp" alt="">`;
+  const K = 'stroke="#3b130c" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
+  const FORMAS = {
+    nevera: c => `<rect x="28" y="6" width="44" height="88" rx="12" fill="${c}" ${K}/><path d="M28 40h44M62 18v12M62 52v18" fill="none" ${K}/>`,
+    mesa: c => `<path d="M22 50v38M78 50v38" ${K}/><rect x="6" y="34" width="88" height="20" rx="10" fill="${c}" ${K}/>`,
+    lampara: c => `<path d="M50 4v22" ${K}/><path d="M18 62q0-40 32-40t32 40z" fill="${c}" ${K}/><circle cx="50" cy="72" r="11" fill="#fff08a" ${K}/>`,
+    olla: c => `<rect x="20" y="38" width="60" height="48" rx="16" fill="${c}" ${K}/><rect x="14" y="28" width="72" height="16" rx="8" fill="${c}" ${K}/><circle cx="50" cy="19" r="9" fill="${c}" ${K}/>`,
+    silla: c => `<path d="M30 92V60M70 92V60M28 60V10" fill="none" ${K}/><rect x="22" y="52" width="56" height="16" rx="8" fill="${c}" ${K}/><rect x="24" y="14" width="20" height="30" rx="8" fill="${c}" ${K}/>`,
+    alfombra: c => `<ellipse cx="50" cy="60" rx="45" ry="28" fill="${c}" ${K}/><ellipse cx="50" cy="60" rx="24" ry="13" fill="#fff5e2" ${K}/>`,
+    reloj: c => `<circle cx="50" cy="50" r="38" fill="${c}" ${K}/><path d="M50 28v22l16 10" fill="none" ${K}/>`,
+    planta: c => `<path d="M50 62q-42-6-30-40q28 4 30 40q2-52 36-50q6 40-36 50" fill="#73d32c" ${K}/><path d="M28 62h44l-8 32H36z" fill="${c}" ${K}/>`,
+  };
+  SQ.dibujoMueble = id => {
+    const [hueco, n] = id.split('-'), h = SQ.HUECOS.find(q => q.id === hueco);
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${FORMAS[hueco](Number(n) === 3 ? SQ.DORADO : h.ops[n][0])}</svg>`;
+  };
+  // el botón de un producto en euros, o lo que se diga si ya se tiene
+  const venta = (g, id, color, texto) => (SQ.sePuede(g, id) ? boton('p:' + id, texto || SQ.PRODUCTOS[id].precio, color) : `<span class="tv-ya">${tr('Ya lo tienes')}</span>`);
+  const caja = (clase, dentro, cinta) => `<div class="tv-c ${clase}">${cinta ? `<i class="tv-cinta">${cinta}</i>` : ''}${dentro}</div>`;
+  const fila = (dibujo, titulo, sub, derecha) => `<div class="tv-f">${dibujo}<div class="tv-g"><b>${titulo}</b><small>${sub}</small></div>${derecha}</div>`;
+  const ofertas = (g, fotos) => [
+    caja('tv-oro', fila(`<img class="tv-animal" src="${fotos.fundadora}" alt="">`, tr('Pack Fundador'), tr('Corona de fundadora, 2.000 monedas y 10 pistas'), venta(g, 'fundador', 'r')), tr('SOLO EN EL ESTRENO')),
+    caja('tv-rojo', fila(icono('cofre'), tr('Tarjeta de 30 días'), g.tienda.tarjeta.quedan ? tr('Te quedan {n} días', { n: g.tienda.tarjeta.quedan }) : tr('500 monedas ya y 200 cada día'), venta(g, 'tarjeta', 'o'))),
+    caja('tv-azul', fila(icono('video'), tr('Sin anuncios'), tr('Fuera los de entre puzles y 3 pistas gratis al día'), venta(g, 'sinAnuncios'))),
+    caja('tv-leche', fila(`<img class="tv-animal" src="${fotos.vaca}" alt="">`, tr('Un vaso de leche'), tr('Invita a la vaquita. Te lo agradece'), '') + `<div class="tv-der">${boton('p:leche', SQ.PRODUCTOS.leche.precio, 'o')}${boton('p:jarra', tr('Jarra') + ' ' + SQ.PRODUCTOS.jarra.precio, 'o')}</div>`),
+  ].join('');
+  function traje(g, fotos, id) {
+    const q = SQ.TRAJES[id], tiene = g.tienda.trajes[id], lleva = g.tienda.puesto[q.de[0]] === id;
+    const abajo = tiene ? boton('v:' + id, tr(lleva ? 'Quitar' : 'Poner'), lleva ? 'r' : '')
+      : q.solo ? `<span class="tv-ya">${tr(q.solo === 'pase' ? 'Del pase' : 'Del Pack Fundador')}</span>` : boton('o:' + id, tr('Probar'), 'o') + boton('t:' + id, q.precio);
+    return `<div class="tv-c tv-traje"><img src="${fotos[id]}" alt=""><b>${tr(q.nombre)}</b><small>${q.quien}</small><div>${abajo}</div></div>`;
+  }
+  const trajes = (g, fotos) => `<div class="tv-dos">${Object.keys(SQ.TRAJES).map(id => traje(g, fotos, id)).join('')}${caja('tv-rojo tv-traje', `<b>${tr('Los siete juntos')}</b>${venta(g, 'siete', 'o')}`)}</div>`;
+  function mueble(g, h, n) {
+    const id = `${h.id}-${n}`, puesto = g.tienda.sala[h.id] === id, tiene = g.tienda.muebles[id];
+    const abajo = puesto ? `<span class="tv-ya">${tr('Puesto')}</span>` : boton(`m:${h.id}:${n}`, tiene ? tr('Poner') : moneda + h.ops[n][1], tiene ? '' : 'o');
+    return `<div class="tv-c tv-mueble">${SQ.dibujoMueble(id)}${abajo}</div>`;
+  }
+  function muebles(g) {
+    const puestos = Object.keys(g.tienda.sala).length;
+    const huecos = SQ.HUECOS.map(h => `<h3>${tr(h.nombre)}</h3><div class="tv-tres">${h.ops.map((_, n) => mueble(g, h, n)).join('')}${g.tienda.muebles[h.id + '-3'] ? mueble(g, h, 3) : ''}</div>`).join('');
+    return caja('tv-verde', `<b>${tr('La cocina · {a} de {b} huecos', { a: puestos, b: SQ.HUECOS.length })}</b>`) +
+      caja('tv-rojo', fila(`<span class="tv-ico">${SQ.dibujoMueble('olla-3')}</span>`, tr('Cocina de oro'), tr('Los 8 muebles dorados'), venta(g, 'dorada', 'o'))) + huecos;
+  }
+  function monedas(g, fotos, hoy) {
+    const saco = (id, color, cinta) => caja(color, fila(`<img class="tv-ico" src="img/iconos/moneda.webp" alt="">`, tr(SQ.PRODUCTOS[id].nombre), '', venta(g, id)), cinta);
+    const quedan = SQ.quedanVideos(g, hoy);
+    return saco('saco1', 'tv-leche') + saco('saco2', 'tv-oro', tr('EL QUE MÁS GUSTA')) + saco('saco3', 'tv-rojo', tr('EL QUE MÁS DA')) +
+      caja('tv-verde', fila(icono('video'), tr('Monedas gratis'), tr('Un anuncio, 50 monedas. Hoy quedan {n}', { n: quedan }), quedan > 0 ? boton('video', tr('Ver'), 'o') : '')) +
+      caja('', `<b>${tr('Para qué sirven')}</b><small>${tr('Una pista: desde 60. Un mueble: de 100 a 500')}</small>`);
+  }
+  SQ.PESTANAS = SQ.congela({ ofertas: 'Ofertas', trajes: 'Trajes', muebles: 'Muebles', monedas: 'Monedas' });
+  const PINTA = { ofertas, trajes, muebles, monedas };
+  SQ.pintaTienda = (cual, g, fotos, hoy) => `<div class="tv-tabs">${Object.entries(SQ.PESTANAS).map(([k, v]) => boton('tab:' + k, tr(v), k === cual ? 'si' : 'no')).join('')}</div>${PINTA[cual](g, fotos, hoy)}`;
+
+  // ---- el pase
+  function premio(q, fotos) {
+    if (q.monedas) return [moneda, tr('{n} monedas', { n: q.monedas })];
+    if (q.pistas) return [icono('pista'), q.pistas > 1 ? tr('{n} pistas', { n: q.pistas }) : tr('1 pista')];
+    if (q.traje) return [`<img src="${fotos[q.traje]}" alt="">`, tr(SQ.TRAJES[q.traje].nombre)];
+    const [hueco, n] = q.mueble;
+    return [SQ.dibujoMueble(`${hueco}-${n}`), tr(SQ.HUECOS.find(h => h.id === hueco).nombre)];
+  }
+  SQ.pintaPase = (g, fotos, hoy) => {
+    const quedan = SQ.paseDias(g, hoy), p = g.tienda.pase, nivel = SQ.paseNivel(p), van = p.dia === hoy ? p.hoy : 0;
+    const casilla = (n, dePago) => { const [dibujo, texto] = premio(SQ.premioPase(n, dePago), fotos); return `<div class="tv-c tv-premio ${dePago ? 'tv-oro' : ''}">${dibujo}<small>${texto}</small></div>`; };
+    const escalon = n => `<div class="tv-escalon">${casilla(n, false)}<i class="${n <= nivel ? 'si' : ''}">${n}</i>${casilla(n, true)}</div>`;
+    return caja('tv-verde', fila(icono('pase'), tr('Hoy: {a} de {b} zanahorias', { a: van, b: SQ.PASE.alDia }), tr('Cada puzle da una, 3 abren un premio. Quedan {n} días', { n: quedan }), '')) +
+      (p.pago ? '' : caja('tv-rojo tv-centro', `<b>${tr('50 premios y 2 trajes solo del pase')}</b><small>${tr('Te llevas de golpe lo que ya has desenterrado')}</small>${boton('p:pase', tr('Pase') + ' ' + SQ.PRODUCTOS.pase.precio, 'o')}`)) +
+      `<div class="tv-filas"><span>${tr('Gratis')}</span><span>${tr('Con pase')}</span></div>` + Array.from({ length: SQ.PASE.premios }, (_, i) => escalon(i + 1)).join('');
+  };
+})();
+
+;
+// Fans of Squish · adaptador · TIENDA: abre la tienda y el pase, atiende sus botones y enseña la compra y el anuncio de mentira (tarea 1070).
+'use strict';
+SQ.creaTiendaUi = ({ escena, pantalla, voz, suena }) => {
+  const { $, E } = SQ, ancho = () => $('caja').clientWidth / 412;
+  const nuevo = (id, padre = $('caja')) => { const d = document.createElement('div'); d.id = 'sq-' + id; d.hidden = true; padre.append(d); return d; };
+  const ventana = nuevo('vende'), encima = nuevo('encima'), muebles = nuevo('muebles', $('casa')), fotos = {};
+  let cual = 'ofertas';
+  $('casa').insertBefore(muebles, $('vivos'));   // los animales pasan por delante de los muebles
+
+  // cada animal con su traje, sacado del 3D del juego
+  function foto(k, traje) {
+    const a = E.todos.find(q => q.k === k), seVe = a.b.g.visible, sitio = [a.x, a.y], w = a.w + 0.6, h = a.h + 1;
+    a.b.ve(true); a.b.prenda(traje); a.x = 3; a.y = 5; a.b.pon(3, 5, 0); a.mira = [0, 0]; a.pintaCara();
+    a.b.huesos({ dt: 0.4, tau: 0, alza: 0, mira: [0, 0], mimo: 0, lado: 0, vx: 0, vy: 0, cx: 3, cy: 5, fase: 0 });
+    const url = escena.retrato([a.b.g], [3 - w / 2, 5 - h / 2 - 0.3, w, h], 220).toDataURL();
+    a.ponTraje(); a.b.ve(seVe); [a.x, a.y] = sitio; a.b.pon(a.x, a.y, 0);
+    return url;
+  }
+  function retrata() {
+    for (const [id, q] of Object.entries(SQ.TRAJES)) fotos[id] = fotos[id] || foto(q.de[0], id);
+    fotos.vaca = fotos.vaca || foto('vaca', '');
+  }
+  function pinta() {
+    const hoy = SQ.hoyDinero(), pase = cual === 'pase', donde = ventana.querySelector('.tv-cuerpo'), alto = donde ? donde.scrollTop : 0;
+    ventana.style.zoom = ancho();
+    ventana.innerHTML = `<div class="tv-cab"><button type="button" class="tv-atras" data-a="cierra" aria-label="${tr('Volver')}">&#8249;</button><b>${tr(pase ? 'El túnel' : 'La tienda')}</b>` +
+      `<span class="tv-bolsa"><img src="img/iconos/moneda.webp" alt="">${E.guarda.monedas}</span></div><div class="tv-cuerpo">${pase ? SQ.pintaPase(E.guarda, fotos, hoy) : SQ.pintaTienda(cual, E.guarda, fotos, hoy)}</div>`;
+    ventana.querySelector('.tv-cuerpo').scrollTop = alto;
+  }
+  function abre(pestana = 'ofertas') { cual = pestana; retrata(); ventana.hidden = false; ventana.innerHTML = ''; pinta(); }
+
+  // una ventanita encima de todo; `botones` es [texto, color, lo que hace]
+  function pregunta(titulo, dentro, botones) {
+    encima.style.zoom = ancho();
+    encima.innerHTML = `<div class="tv-c tv-centro"><b>${titulo}</b>${dentro}<div class="tv-der"></div></div>`;
+    for (const [texto, color, haz] of botones) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tv-b ' + color; b.textContent = texto;
+      b.onclick = () => { suena(); voz.pop(); encima.hidden = true; if (haz) haz(); };
+      encima.querySelector('.tv-der').append(b);
+    }
+    encima.hidden = false;
+  }
+  const anuncio = (despues, cerrar = 'Cerrar') => pregunta(tr('Aquí va el anuncio'), `<div class="tv-anuncio"><img src="img/iconos/video.webp" alt=""></div><small>${tr('Es de mentira: estamos en pruebas')}</small>`, [[tr(cerrar), '', despues]]);
+  const guardaYPinta = () => { SQ.salva(); if (!ventana.hidden) pinta(); enCasa(0); };
+  function compra(id, despues) {
+    const q = SQ.PRODUCTOS[id];
+    pregunta(tr(q.nombre), `<small>${tr('Compra de mentira: estamos en pruebas y no se cobra nada')}</small>`, [
+      [tr('No'), 'r', despues],
+      [tr('Comprar') + ' ' + q.precio, '', () => {
+        if (SQ.compraProducto(E.guarda, id, SQ.hoyDinero())) pantalla.aviso(tr(id === 'leche' || id === 'jarra' ? '¡Muuuchas gracias!' : '¡Tuyo!'));
+        vestirTodos(); guardaYPinta(); if (despues) despues();
+      }],
+    ]);
+  }
+  const vestirTodos = () => E.todos.forEach(a => a.ponTraje());
+  const ACCIONES = {
+    cierra() { ventana.hidden = true; pantalla.muestra('inicio', E); enCasa(0); },
+    tab(k) { cual = k; ventana.innerHTML = ''; pinta(); },
+    p: id => compra(id),
+    t: id => pregunta(tr(SQ.TRAJES[id].nombre), `<img class="tv-grande" src="${fotos[id]}" alt=""><small>${tr('Compra de mentira: estamos en pruebas y no se cobra nada')}</small>`, [
+      [tr('No'), 'r'], [tr('Comprar') + ' ' + SQ.TRAJES[id].precio, '', () => { SQ.compraTraje(E.guarda, id); vestirTodos(); guardaYPinta(); }]]),
+    o: id => pregunta(tr(SQ.TRAJES[id].nombre), `<img class="tv-grande" src="${fotos[id]}" alt="">`, [[tr('Cerrar'), 'r']]),
+    v(id) { SQ.viste(E.guarda, id); vestirTodos(); guardaYPinta(); },
+    m(hueco, n) { if (SQ.ponMueble(E.guarda, hueco, Number(n)) === 'sin_monedas') pantalla.aviso(tr('Te faltan monedas')); else guardaYPinta(); },
+    video: () => anuncio(() => { SQ.cobraVideo(E.guarda, SQ.hoyDinero()); guardaYPinta(); }),
+  };
+  ventana.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const [que, ...resto] = b.dataset.a.split(':');
+    suena(); voz.pop(); ACCIONES[que](...resto);
+  });
+  // lo comprado que se ve en el inicio: los muebles puestos y la taza de la vaquita
+  function enCasa(dado) {
+    const t = E.guarda.tienda, puestos = Object.values(t.sala);
+    muebles.hidden = false;
+    muebles.innerHTML = puestos.map(id => `<span class="tv-en-${id.split('-')[0]}">${SQ.dibujoMueble(id)}</span>`).join('');
+    $('tengo').lastElementChild.textContent = E.guarda.monedas;
+    if (dado) pantalla.aviso(tr('Tu tarjeta: +{n} monedas', { n: dado }), 2500);
+  }
+  return {
+    abre, enCasa, pase: () => abre('pase'),
+    anuncio: despues => anuncio(despues, 'Seguir'),
+    oferta: despues => pregunta(tr('Tarjeta de 30 días'), `<img class="tv-grande" src="img/iconos/cofre.webp" alt=""><small>${tr('6.500 monedas, día a día')}</small>`, [[tr('Ahora no'), 'r', despues], [SQ.PRODUCTOS.tarjeta.precio, 'o', () => compra('tarjeta', despues)]]),
+  };
+};
+
+;
 // Fans of Squish · adaptador · BOTONES: qué hace cada uno.
 'use strict';
 SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
@@ -2404,7 +2616,9 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     cocina: () => pantalla.lista(E.guarda), cierra: () => { $('lista').hidden = true; },
     huerto: () => (SQ.abierta(1) ? pantalla.lista(E.guarda, 1) : pantalla.puerta(1, E.guarda.estrellas)),
     'cierra-puerta': () => { $('puerta').hidden = true; }, 'por-estrellas': () => SQ.abre(SQ.tocaEn(0, E.guarda.estrellas)),
-    tienda: () => pantalla.aviso(tr('La tienda de JunkCoon llega más adelante')), pase: () => pantalla.aviso(tr('El pase llega más adelante')),
+    // la tienda y el pase, de momento solo en la alfa
+    tienda: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.abre() : pantalla.aviso(tr('La tienda de JunkCoon llega más adelante'))),
+    pase: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.pase() : pantalla.aviso(tr('El pase llega más adelante'))),
     podio: () => rankingUi.abre('hoy'), podio2: () => rankingUi.abre(E.reto && E.reto.huerto ? 'huerto' : 'cocina'), 'cierra-ranking': rankingUi.cierra,
     // un Reto por habitación: con el huerto abierto se elige
     retar: () => (SQ.abierta(1) ? pantalla.retos(E.guarda) : SQ.abreReto()), denuevo: () => SQ.abreReto(E.reto.huerto), salir: SQ.alInicio,
@@ -2422,8 +2636,8 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     },
     'con-monedas': () => pista('monedas'), 'con-anuncio': () => pista('anuncio'), 'cierra-elige': pantalla.cierraPista,
     // al ganar
-    sigue: SQ.sigue, sigue2: () => SQ.siguiente(E.n), otra: () => (E.n === -2 ? SQ.abreHoy() : SQ.abre(E.n)), 'a-casa': () => SQ.trasDescansar(SQ.alInicio),
-    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.trasDescansar(() => { SQ.alInicio(); pantalla.lista(E.guarda, cual); }); },
+    sigue: SQ.sigue, sigue2: () => SQ.siguiente(E.n), otra: () => (E.n === -2 ? SQ.abreHoy() : SQ.abre(E.n)), 'a-casa': () => SQ.trasDescansar(() => SQ.trasVender(SQ.alInicio)),
+    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.trasDescansar(() => SQ.trasVender(() => { SQ.alInicio(); pantalla.lista(E.guarda, cual); })); },
     // el puzle de hoy y la trastada
     hoy: SQ.abreHoy,
     trastada() { if (!SQ.abreTrastada()) pantalla.aviso(tr('Hoy ya está recogido. ¡Mañana habrá otra!')); },
@@ -2730,10 +2944,11 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
   function retrataAnimales(escena, R, cuales) {
     for (const a of cuales) {
       const w = a.w + 0.5, h = a.h + 0.75;
+      a.b.prenda('');   // los bocadillos salen sin el traje de la tienda
       a.x = 3; a.y = 5; a.b.pon(3, 5, 0); a.mira = [0, 0]; a.pintaCara();
       a.b.huesos({ dt: 0.4, tau: 0, alza: 0, mira: [0, 0], mimo: 0, lado: 0, vx: 0, vy: 0, cx: 3, cy: 5, fase: 0 });
       R[a.k] = escena.retrato([a.b.g], [3 - w / 2, 5 - h / 2 - 0.17, w, h], 220);
-      a.b.ve(false);
+      a.b.ve(false); a.ponTraje();
     }
     return R;
   }
@@ -2771,14 +2986,14 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     return q;
   }
   // en la alfa se entra al huerto sin juntar las estrellas y salen los rankings nuevos y la liga (tarea 1068)
-  const enPruebas = NUCLEO.alfa || NUCLEO.desarrollo;
+  const enPruebas = NUCLEO.alfa || NUCLEO.desarrollo;   // también la tienda, el pase y los anuncios de mentira (tarea 1070)
   const AVISOS = { sin_gzip: () => tr('Tu navegador es antiguo. Prueba con otro.'), sin_3d: () => tr('Tu navegador no puede enseñar gráficos 3D. Prueba con otro.') };
 
   async function monta(pantalla) {
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
     const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica((sala, i) => NUCLEO.ruta(`./audio/${sala === 'huerto' ? 'huerto' : 'pista'}${i}.mp3`));
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
-    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: true, porTramos: enPruebas, amigos: true, liga: enPruebas, hora: () => Date.now() });
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: true, porTramos: enPruebas, amigos: true, liga: enPruebas, dinero: enPruebas, hora: () => Date.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
     const { fondo, caras, letras } = await trae(escena, pantalla), retratos = retrata(escena), fondos = { cocina: fondo };
     SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
@@ -2788,6 +3003,7 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     addEventListener('pagehide', SQ.guardaReloj);
     SQ.ponDedo($('caja'), $('aire'), suena);
     const rankingUi = SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva);
+    if (SQ.puertos.dinero) SQ.puertos.tiendaUi = SQ.creaTiendaUi({ escena, pantalla, voz, suena });
     const amigos = SQ.puertos.retoAmigo = SQ.creaRetoAmigoUi({ pantalla, rankingUi, lista: AMIGOS.crea({ cuenta: CUENTA, juego: AJUSTES.id }), ranking });
     SQ.ponBotones({ voz, musica, pantalla, suena, amigos, rankingUi });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });

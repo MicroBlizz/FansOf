@@ -29,6 +29,7 @@
     E.hechas = SQ.estrellas(E.puzle, SQ.puestos());
     const premio = E.reto ? ganaRonda(E) : E.n === -2 ? SQ.ganaHoy(E) : ganaPuzle(E);
     E.guarda.monedas += premio.pago;
+    SQ.dineroGana(E);
     SQ.salva();
     if (E.n === -2 && !E.reto) SQ.puertos.ranking.sube();
     E.fin = { pago: premio.pago, t: 0, sale: 0, ...marca(E) };
@@ -61,7 +62,7 @@
     if (!reto && hechas === 3) SQ.puertos.pantalla.foto(); else if (reto) SQ.alTunel('ronda'); else SQ.siguiente(n);
   };
   // tras la fiesta (y la foto): primero el descanso que toque; del puzle de hoy se vuelve al inicio
-  SQ.siguiente = n => SQ.trasDescansar(() => (n === -2 ? SQ.puertos.descansoUi.hoy(SQ.E, SQ.alInicio) : SQ.alTunel(n + 1)));
+  SQ.siguiente = n => SQ.trasDescansar(() => SQ.trasVender(() => (n === -2 ? SQ.puertos.descansoUi.hoy(SQ.E, SQ.alInicio) : SQ.alTunel(n + 1))));
   const COLORES = ['#ff5a4d', '#ffb41f', '#3ecf5a', '#2fb7d8', '#ff7fb0', '#fff3a8'];
   SQ.papelitos = (cuantos, azar) => Array.from({ length: cuantos }, (_, i) => ({ x: azar() * SQ.W, y: -azar() * 5, v: 2.2 + azar() * 2, f: azar() * 9, c: COLORES[i % 6], a: 0.09 + azar() * 0.08 }));
 })();

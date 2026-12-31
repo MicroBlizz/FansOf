@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 49 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 53 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
 // Fans of Squish · DATOS · ANIMALES: cada pieza con sus casillas [fila, columna], lo que ocupa, su dibujo y su voz. Dos piezas de la misma
 // `especie` comparten manía; `cara` es de quién toma la cara y `modelo`, su cuerpo si no se llama como ella. `gestos`, otras posturas con la misma forma.
 'use strict';
@@ -31,6 +31,52 @@ SQ.CARAS = SQ.congela(['bunny', 'fox', 'beaver', 'cow', 'sq1', 'sq2', 'vaca', 'h
 SQ.TRASTOS = SQ.congela(['caja', 'maceta', 'olla', 'zana', 'estrella']);   // lo que tapa casillas, la zanahoria y las estrellas de la fiesta
 // lo que solo hace falta en el huerto (y los animales con `huerto`): se trae después, con el juego ya abierto
 SQ.DEL_HUERTO = SQ.congela(['topo', 'topera', 'monton', 'brote', 'seta', 'calabaza', 'lechuga', 'regadera', 'barro', 'valla', 'nube', 'bombR', 'bombA', 'bombV', 'bombC', 'gusano', 'hueso', 'moneda', 'gema', 'cofre', 'ojos', 'raiz']);
+
+;
+// Fans of Squish · DATOS · TIENDA: lo que se vende y lo que da cada cosa (tarea 1070). Los precios son propuesta y las compras, de mentira:
+// solo existe en la alfa (SQ.puertos.dinero) hasta que haya cómo cobrar.
+'use strict';
+SQ.TRAJES = SQ.congela({
+  astronauta: { de: ['bunny'], nombre: 'Astronauta', quien: 'CrazyBunny', precio: '1,99 €' },
+  sevillana: { de: ['sq1', 'sq2'], nombre: 'Sevillana', quien: 'MadSquirrel', precio: '1,99 €' },
+  bombero: { de: ['beaver'], nombre: 'Bombero', quien: 'BoomBeaver', precio: '1,99 €' },
+  ninja: { de: ['fox'], nombre: 'Ninja', quien: 'SlyFox', precio: '1,99 €' },
+  rey: { de: ['coon'], nombre: 'Rey de las latas', quien: 'JunkCoon', precio: '1,99 €' },
+  super: { de: ['meer'], nombre: 'Superheroína', quien: 'MeerCat', precio: '1,99 €' },
+  bailarina: { de: ['cow'], nombre: 'Bailarina', quien: 'MechaVaca', precio: '1,99 €' },
+  // estos no se venden sueltos
+  fundadora: { de: ['bunny'], nombre: 'Fundadora', quien: 'CrazyBunny', solo: 'fundador' },
+  buzo: { de: ['bunny'], nombre: 'Buzo', quien: 'CrazyBunny', solo: 'pase' },
+  cocinero: { de: ['coon'], nombre: 'Cocinero', quien: 'JunkCoon', solo: 'pase' },
+});
+// ocho huecos de la cocina, con tres muebles a elegir en cada uno: [color, monedas]. El cuarto color es el del pack dorado
+SQ.HUECOS = SQ.congela([
+  { id: 'nevera', nombre: 'Nevera', ops: [['#e9edf2', 100], ['#e2331f', 300], ['#37a9f0', 500]] },
+  { id: 'mesa', nombre: 'Mesa', ops: [['#c98a4b', 100], ['#37a9f0', 250], ['#e2331f', 400]] },
+  { id: 'lampara', nombre: 'Lámpara', ops: [['#73d32c', 100], ['#ff8a1f', 200], ['#37a9f0', 350]] },
+  { id: 'olla', nombre: 'Olla', ops: [['#2fb7a8', 100], ['#e2331f', 200], ['#e9edf2', 300]] },
+  { id: 'silla', nombre: 'Silla', ops: [['#c98a4b', 100], ['#73d32c', 200], ['#ff7fb0', 300]] },
+  { id: 'alfombra', nombre: 'Alfombra', ops: [['#ff8a1f', 100], ['#37a9f0', 250], ['#73d32c', 400]] },
+  { id: 'reloj', nombre: 'Reloj', ops: [['#fff5e2', 150], ['#ff7fb0', 300], ['#73d32c', 450]] },
+  { id: 'planta', nombre: 'Planta', ops: [['#e8801c', 100], ['#37a9f0', 250], ['#ff7fb0', 500]] },
+]);
+SQ.DORADO = '#ffc21a';
+// lo que se paga en euros
+SQ.PRODUCTOS = SQ.congela({
+  fundador: { nombre: 'Pack Fundador', precio: '4,99 €', unaVez: true, monedas: 2000, pistas: 10, traje: 'fundadora' },
+  tarjeta: { nombre: 'Tarjeta de 30 días', precio: '4,99 €', monedas: 500, dias: 30, alDia: 200 },
+  sinAnuncios: { nombre: 'Sin anuncios', precio: '3,99 €', unaVez: true, pistasAlDia: 3 },
+  leche: { nombre: 'Un vaso de leche', precio: '1,99 €' },
+  jarra: { nombre: 'Jarra de leche', precio: '4,99 €' },
+  siete: { nombre: 'Los siete trajes', precio: '7,99 €', unaVez: true, trajes: ['astronauta', 'sevillana', 'bombero', 'ninja', 'rey', 'super', 'bailarina'] },
+  dorada: { nombre: 'Cocina de oro', precio: '2,99 €', unaVez: true, dorados: true },
+  saco1: { nombre: '600 monedas', precio: '0,99 €', monedas: 600 },
+  saco2: { nombre: '2.000 monedas', precio: '2,49 €', monedas: 2000 },
+  saco3: { nombre: '5.000 monedas', precio: '4,99 €', monedas: 5000 },
+  pase: { nombre: 'Pase', precio: '4,99 €' },
+});
+SQ.CUPOS = SQ.congela({ video: { monedas: 50, alDia: 3 }, entre: { cada: 4 }, oferta: { primera: 3, cada: 10 } });
+SQ.PASE = SQ.congela({ premios: 50, porPremio: 3, alDia: 5, dias: 60 });
 
 ;
 // Fans of Squish · DATOS · PUZLES de la cocina, en orden. R y C: filas y columnas; tapa: casillas ocupadas por trastos; zana: la zanahoria; ks: qué
@@ -1114,6 +1160,154 @@ SQ.finalReto = (hechas, antes) => {
 };
 
 ;
+// Fans of Squish · dominio · TIENDA: qué se compra, qué da y los cupos del día (tarea 1070). Puro: el día ('AAAA-MM-DD') llega de fuera.
+'use strict';
+(() => {
+  const numero = v => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const marcas = v => Object.fromEntries(Object.keys(v && typeof v === 'object' ? v : {}).map(k => [k, v[k]]));
+  const texto = v => (typeof v === 'string' ? v : '');
+  // lo guardado, repasado campo a campo
+  SQ.tiendaLeida = leido => {
+    const t = marcas(leido), tarjeta = marcas(t.tarjeta), dia = marcas(t.dia);
+    return {
+      comprado: marcas(t.comprado), trajes: marcas(t.trajes), puesto: marcas(t.puesto), muebles: marcas(t.muebles), sala: marcas(t.sala),
+      tarjeta: { quedan: numero(tarjeta.quedan), cobrado: texto(tarjeta.cobrado) },
+      dia: { hoy: texto(dia.hoy), videos: numero(dia.videos), pistas: numero(dia.pistas) },
+      leche: numero(t.leche), ganados: numero(t.ganados), entre: numero(t.entre), pase: SQ.paseLeido(t.pase),
+    };
+  };
+  // los cupos empiezan de cero cada día
+  const delDia = (t, hoy) => { if (t.dia.hoy !== hoy) t.dia = { hoy, videos: 0, pistas: 0 }; return t.dia; };
+  // la tarjeta da lo suyo una vez al día; devuelve las monedas
+  SQ.cobraTarjeta = (g, hoy) => {
+    const t = g.tienda.tarjeta;
+    if (!t.quedan || t.cobrado === hoy) return 0;
+    t.quedan--; t.cobrado = hoy; g.monedas += SQ.PRODUCTOS.tarjeta.alDia;
+    return SQ.PRODUCTOS.tarjeta.alDia;
+  };
+  // ¿se puede comprar ahora?
+  SQ.sePuede = (g, id) => {
+    const t = g.tienda;
+    if (id === 'pase') return !t.pase.pago;
+    if (id === 'tarjeta') return !t.tarjeta.quedan;
+    const q = SQ.PRODUCTOS[id];
+    if (q.trajes && q.trajes.every(k => t.trajes[k])) return false;   // ya los tiene todos
+    return !(q.unaVez && t.comprado[id]);
+  };
+  const ENTREGA = {
+    monedas: (g, v) => { g.monedas += v; },
+    pistas: (g, v) => { g.pistasGratis += v; },
+    traje: (g, v) => { g.tienda.trajes[v] = 1; SQ.viste(g, v); },
+    trajes: (g, v) => { v.forEach(k => { g.tienda.trajes[k] = 1; }); },
+    dorados: g => { for (const h of SQ.HUECOS) { g.tienda.muebles[h.id + '-3'] = 1; g.tienda.sala[h.id] = h.id + '-3'; } },
+    dias: (g, v, hoy) => { g.tienda.tarjeta = { quedan: v, cobrado: '' }; SQ.cobraTarjeta(g, hoy); },
+  };
+  // compra (de mentira) un producto en euros y lo entrega; false si no tocaba
+  SQ.compraProducto = (g, id, hoy) => {
+    if (!SQ.PRODUCTOS[id] || !SQ.sePuede(g, id)) return false;
+    for (const [que, v] of Object.entries(SQ.PRODUCTOS[id])) if (ENTREGA[que]) ENTREGA[que](g, v, hoy);
+    g.tienda.comprado[id] = 1;
+    if (id === 'leche' || id === 'jarra') g.tienda.leche++;
+    if (id === 'pase') { g.tienda.pase.pago = true; SQ.paseEntrega(g); }
+    return true;
+  };
+  SQ.compraTraje = (g, id) => {
+    const q = SQ.TRAJES[id];
+    if (!q || q.solo || g.tienda.trajes[id]) return false;
+    g.tienda.trajes[id] = 1;
+    SQ.viste(g, id);
+    return true;
+  };
+  // se pone o, si ya lo lleva, se lo quita
+  SQ.viste = (g, id) => {
+    const { puesto } = g.tienda, de = SQ.TRAJES[id].de, lleva = puesto[de[0]] === id;
+    for (const k of de) if (lleva) delete puesto[k]; else puesto[k] = id;
+  };
+  // un mueble: se paga con monedas la primera vez y luego se pone cuando se quiera. `n` es la opción (0 a 3)
+  SQ.ponMueble = (g, hueco, n) => {
+    const h = SQ.HUECOS.find(q => q.id === hueco), id = `${hueco}-${n}`, t = g.tienda;
+    if (!h) return 'no';
+    if (!t.muebles[id]) {
+      if (!h.ops[n]) return 'no';
+      if (g.monedas < h.ops[n][1]) return 'sin_monedas';
+      g.monedas -= h.ops[n][1]; t.muebles[id] = 1;
+    }
+    t.sala[hueco] = id;
+    return 'puesto';
+  };
+  SQ.quedanVideos = (g, hoy) => SQ.CUPOS.video.alDia - delDia(g.tienda, hoy).videos;
+  SQ.cobraVideo = (g, hoy) => {
+    if (SQ.quedanVideos(g, hoy) <= 0) return false;
+    g.tienda.dia.videos++; g.monedas += SQ.CUPOS.video.monedas;
+    return true;
+  };
+  // con «Sin anuncios», unas pocas pistas gratis al día (no sin límite: las pistas no tienen tope)
+  SQ.quedanPistasDia = (g, hoy) => (g.tienda.comprado.sinAnuncios ? SQ.PRODUCTOS.sinAnuncios.pistasAlDia - delDia(g.tienda, hoy).pistas : 0);
+  // al ganar un puzle: cuenta para el anuncio (nunca en la cocina) y para la oferta. Devuelve lo que toca enseñar
+  SQ.trasGanar = (g, enCocina) => {
+    const t = g.tienda, { entre, oferta } = SQ.CUPOS, sale = [];
+    t.ganados++;
+    if (!enCocina && !t.comprado.sinAnuncios && ++t.entre >= entre.cada) { t.entre = 0; sale.push('anuncio'); }
+    else if (!t.tarjeta.quedan && t.ganados % oferta.cada === oferta.primera) sale.push('oferta');
+    return sale;
+  };
+})();
+
+;
+// Fans of Squish · dominio · PASE: el túnel de 50 premios. Cada puzle pasado da una zanahoria (con tope al día), 3 abren un premio y dura dos
+// meses. La fila gratis se cobra sola; la de pago, al comprarlo, incluido lo ya desenterrado. Puro: el día llega de fuera.
+'use strict';
+(() => {
+  const numero = v => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const texto = v => (typeof v === 'string' ? v : '');
+  SQ.paseLeido = leido => {
+    const p = leido && typeof leido === 'object' ? leido : {};
+    return { inicio: texto(p.inicio), dia: texto(p.dia), hoy: numero(p.hoy), zanahorias: numero(p.zanahorias), pago: p.pago === true, gratis: numero(p.gratis), conPase: numero(p.conPase) };
+  };
+  const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  // si ha pasado la temporada, empieza otra; devuelve los días que quedan
+  SQ.paseDias = (g, hoy) => {
+    const t = g.tienda;
+    if (!t.pase.inicio || dias(t.pase.inicio, hoy) >= SQ.PASE.dias) t.pase = { ...SQ.paseLeido(null), inicio: hoy };
+    return SQ.PASE.dias - Math.max(0, dias(t.pase.inicio, hoy));
+  };
+  SQ.paseNivel = p => Math.min(SQ.PASE.premios, Math.floor(p.zanahorias / SQ.PASE.porPremio));
+  const GRATIS = [{ monedas: 100 }, { pistas: 1 }, { monedas: 100 }, { pistas: 1 }, { mueble: true }];
+  const PAGO = [{ monedas: 250 }, { pistas: 2 }, { monedas: 250 }, { pistas: 3 }, { mueble: true }];
+  const UNICOS = { 11: { traje: 'buzo' }, 30: { traje: 'cocinero' } };
+  // el premio del escalón `n` (de 1 a 50). Los muebles van saliendo por huecos
+  SQ.premioPase = (n, deEse) => {
+    const q = (deEse && UNICOS[n]) || (deEse ? PAGO : GRATIS)[(n - 1) % 5];
+    if (!q.mueble) return q;
+    const k = Math.floor((n - 1) / 5) + (deEse ? 4 : 0);
+    return { mueble: [SQ.HUECOS[k % SQ.HUECOS.length].id, deEse ? 2 : 1] };
+  };
+  const YA = 150;   // si el mueble ya se tiene, monedas en su lugar
+  function da(g, q) {
+    g.monedas += q.monedas || 0; g.pistasGratis += q.pistas || 0;
+    if (q.traje) g.tienda.trajes[q.traje] = 1;
+    if (!q.mueble) return;
+    const id = q.mueble.join('-');
+    if (g.tienda.muebles[id]) g.monedas += YA; else g.tienda.muebles[id] = 1;
+  }
+  SQ.paseEntrega = g => {
+    const p = g.tienda.pase, nivel = SQ.paseNivel(p);
+    while (p.gratis < nivel) da(g, SQ.premioPase(++p.gratis, false));
+    if (p.pago) while (p.conPase < nivel) da(g, SQ.premioPase(++p.conPase, true));
+  };
+  // la zanahoria de un puzle pasado; devuelve cuántos premios se abren
+  SQ.paseSuma = (g, hoy) => {
+    SQ.paseDias(g, hoy);
+    const p = g.tienda.pase, antes = SQ.paseNivel(p);
+    if (p.dia !== hoy) { p.dia = hoy; p.hoy = 0; }
+    if (p.hoy >= SQ.PASE.alDia) return 0;
+    p.hoy++; p.zanahorias++;
+    SQ.paseEntrega(g);
+    return SQ.paseNivel(p) - antes;
+  };
+})();
+
+;
 // Fans of Squish · dominio · PROGRESO: lo que se guarda de quien juega. Lo leído de fuera (el móvil o la nube) se repasa campo a campo: lo
 // que no vale se queda como al empezar.
 'use strict';
@@ -1135,6 +1329,7 @@ SQ.progreso = (leido, total, reglas) => {
     hoyFuera: typeof g.hoyFuera === 'string' ? g.hoyFuera : '',
     marcaHoy: g.marcaHoy && typeof g.marcaHoy.dia === 'string' && g.marcaHoy.s >= 1 && g.marcaHoy.e >= 1 ? { dia: g.marcaHoy.dia, s: numero(g.marcaHoy.s, 1), e: Math.min(3, numero(g.marcaHoy.e, 1)) } : null,
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
+    tienda: SQ.tiendaLeida(g.tienda),   // compras, trajes, muebles y pase (tarea 1070)
   };
 };
 
@@ -1818,6 +2013,7 @@ SQ.alInicio = () => {
   SQ.abreCasa();
   SQ.muestra('inicio');
   SQ.despierta();
+  SQ.dineroEnCasa();
 };
 SQ.acabaReto = () => {
   const { E } = SQ, { voz, musica, pantalla, ranking } = SQ.puertos, hechas = E.reto.r - 1, final = SQ.finalReto(hechas, E.reto.antes);
@@ -1881,6 +2077,7 @@ SQ.sigueLio = dt => {
     E.hechas = SQ.estrellas(E.puzle, SQ.puestos());
     const premio = E.reto ? ganaRonda(E) : E.n === -2 ? SQ.ganaHoy(E) : ganaPuzle(E);
     E.guarda.monedas += premio.pago;
+    SQ.dineroGana(E);
     SQ.salva();
     if (E.n === -2 && !E.reto) SQ.puertos.ranking.sube();
     E.fin = { pago: premio.pago, t: 0, sale: 0, ...marca(E) };
@@ -1913,9 +2110,37 @@ SQ.sigueLio = dt => {
     if (!reto && hechas === 3) SQ.puertos.pantalla.foto(); else if (reto) SQ.alTunel('ronda'); else SQ.siguiente(n);
   };
   // tras la fiesta (y la foto): primero el descanso que toque; del puzle de hoy se vuelve al inicio
-  SQ.siguiente = n => SQ.trasDescansar(() => (n === -2 ? SQ.puertos.descansoUi.hoy(SQ.E, SQ.alInicio) : SQ.alTunel(n + 1)));
+  SQ.siguiente = n => SQ.trasDescansar(() => SQ.trasVender(() => (n === -2 ? SQ.puertos.descansoUi.hoy(SQ.E, SQ.alInicio) : SQ.alTunel(n + 1))));
   const COLORES = ['#ff5a4d', '#ffb41f', '#3ecf5a', '#2fb7d8', '#ff7fb0', '#fff3a8'];
   SQ.papelitos = (cuantos, azar) => Array.from({ length: cuantos }, (_, i) => ({ x: azar() * SQ.W, y: -azar() * 5, v: 2.2 + azar() * 2, f: azar() * 9, c: COLORES[i % 6], a: 0.09 + azar() * 0.08 }));
+})();
+
+;
+// Fans of Squish · aplicación · DINERO: engancha la tienda y el pase a la partida (tarea 1070). Todo va tras SQ.puertos.dinero (solo alfa).
+'use strict';
+(() => {
+  const hoy = () => SQ.dia(SQ.puertos.hora());
+  SQ.hoyDinero = hoy;
+  SQ.trajeDe = cara => (SQ.puertos.dinero && SQ.E.guarda.tienda.puesto[cara]) || '';
+  SQ.hayPistaDelDia = ({ guarda, reto }) => !!SQ.puertos.dinero && !reto && SQ.quedanPistasDia(guarda, hoy()) > 0;
+  // al ganar un puzle (no en el reto): su zanahoria del pase y lo que toque enseñar después
+  SQ.dineroGana = E => {
+    E.venta = [];
+    if (!SQ.puertos.dinero || E.reto) return;
+    SQ.paseSuma(E.guarda, hoy());
+    E.venta = SQ.trasGanar(E.guarda, E.n === -2 || SQ.habitacionDe(E.n) === 0);
+  };
+  SQ.trasVender = despues => {
+    const q = (SQ.E.venta || []).shift();
+    if (!q) { despues(); return; }
+    SQ.puertos.tiendaUi[q](() => SQ.trasVender(despues));
+  };
+  SQ.dineroEnCasa = () => {
+    if (!SQ.puertos.dinero) return;
+    const dado = SQ.cobraTarjeta(SQ.E.guarda, hoy());
+    if (dado) SQ.salva();
+    SQ.puertos.tiendaUi.enCasa(dado);
+  };
 })();
 
 ;
@@ -2071,6 +2296,7 @@ SQ.ofrecePista = () => {
   const { E } = SQ;
   if (!SQ.libre() || E.suj) return null;
   if (E.guarda.pistasGratis > 0 && !E.reto) return { cuesta: 0, paga: true, anuncio: false, gratis: true };
+  if (SQ.hayPistaDelDia(E)) return { cuesta: 0, paga: true, anuncio: false, gratis: true, delDia: true };
   return SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);
 };
 // la compra con 'monedas' o con 'anuncio' (de momento sale gratis); true si la ha puesto
@@ -2079,7 +2305,8 @@ SQ.compraPista = como => {
   if (!oferta || !(como === 'anuncio' ? oferta.anuncio : oferta.paga) || !SQ.ponPista()) return false;
   E.ayuda = true;
   if (E.n === -2 && !E.reto) E.guarda.hoyFuera = E.diaHoy;
-  if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
+  if (oferta.delDia) E.guarda.tienda.dia.pistas++;
+  else if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
   else { E.pistas++; if (como === 'monedas') E.guarda.monedas -= oferta.cuesta; }
   SQ.salva();
   return true;

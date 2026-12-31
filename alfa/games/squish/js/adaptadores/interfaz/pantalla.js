@@ -32,7 +32,7 @@ SQ.creaPantalla = () => {
     $('precio').hidden = !q;
     video.toggleAttribute('hidden', !soloAnuncio); moneda.hidden = cifra.hidden = soloAnuncio;
     if (q) cifra.textContent = q.cuesta;
-    if (q && !reto && guarda.pistasGratis > 0) { video.toggleAttribute('hidden', true); moneda.hidden = true; cifra.hidden = false; cifra.textContent = tr('Gratis'); }
+    if (q && !reto && (guarda.pistasGratis > 0 || SQ.hayPistaDelDia({ guarda, reto }))) { video.toggleAttribute('hidden', true); moneda.hidden = true; cifra.hidden = false; cifra.textContent = tr('Gratis'); }
     $('pis').classList.toggle('sq-largo', !!q && !soloAnuncio && q.cuesta >= 1000);   // con cuatro cifras o más, letra más chica
   }
   // desde la segunda se elige: monedas o anuncio

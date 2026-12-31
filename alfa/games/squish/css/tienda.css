@@ -1,0 +1,70 @@
+/* Fans of Squish · la tienda, el pase y sus ventanitas (tarea 1070). Medido para 412 de ancho; el juego lo agranda o encoge con `zoom`. */
+#sq-vende, #sq-encima { position: absolute; left: 0; top: 0; width: 412px; color: #4a1f14; font-weight: 700; line-height: 1.2; }
+#sq-vende[hidden], #sq-encima[hidden] { display: none; }
+#sq-vende { height: 100%; z-index: 30; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 0, #ffb35c, #d9662f 55%, #8c3418); }
+#sq-encima { height: 100%; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(50, 18, 8, 0.75); padding: 20px; }
+#sq-encima > .tv-c { width: 100%; }
+#sq-vende button, #sq-encima button { font: inherit; cursor: pointer; }
+.tv-cab { display: flex; align-items: center; gap: 8px; padding: 14px 14px 8px; }
+.tv-cab > b { flex: 1; background: #fff5e2; border: 3px solid #3b130c; border-radius: 22px; text-align: center; font-size: 23px; padding: 7px 4px; }
+.tv-atras { width: 48px; height: 48px; border: 3px solid #3b130c; border-radius: 16px; background: linear-gradient(#ffa63d, #e8650f); color: #fff; font-size: 30px !important; }
+.tv-bolsa { display: flex; align-items: center; gap: 5px; background: #e8701f; color: #fff; border: 3px solid #3b130c; border-radius: 20px; padding: 5px 10px 5px 6px; font-size: 18px; }
+.tv-bolsa img, .tv-m { width: 22px; height: 22px; vertical-align: -5px; margin-right: 2px; }
+.tv-cuerpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 14px 40px; }
+.tv-cuerpo h3 { color: #fff; font-size: 17px; text-shadow: 0 2px 0 #3b130c; margin: 0 0 5px 4px; }
+.tv-tabs { display: flex; gap: 7px; margin-bottom: 14px; }
+.tv-tabs .tv-b { flex: 1; font-size: 15px; padding: 9px 0; color: #4a1f14; text-shadow: none; background: #fff0d4; box-shadow: 0 4px 0 #3b130c; }
+.tv-tabs .tv-b.si { background: linear-gradient(#ffe45c, #ffb400); }
+.tv-c { position: relative; border: 3px solid #3b130c; border-radius: 22px; box-shadow: 0 5px 0 #3b130c; background: #fff5e2; padding: 11px; margin-bottom: 13px; }
+.tv-c b { display: block; font-size: 19px; }
+.tv-c small { display: block; font-size: 14px; font-weight: 600; margin-top: 3px; }
+.tv-oro { background: linear-gradient(#fff08a, #ffc21a); }
+.tv-rojo { background: linear-gradient(#ff7a5c, #e2331f); color: #fff; text-shadow: 0 2px 0 #7c140a; }
+.tv-azul { background: linear-gradient(#8fe0ff, #37a9f0); }
+.tv-verde { background: linear-gradient(#c6f77a, #73d32c); }
+.tv-leche { background: linear-gradient(#fffdf6, #ffd9c2); }
+.tv-cinta { position: absolute; top: -10px; left: 14px; background: #e2331f; color: #fff; border: 3px solid #3b130c; border-radius: 12px; font-size: 12px; font-style: normal; padding: 0 9px; text-shadow: none; }
+.tv-f { display: flex; align-items: center; gap: 10px; }
+.tv-g { flex: 1; min-width: 0; }
+.tv-ico { width: 58px; height: 58px; object-fit: contain; flex: none; }
+.tv-ico svg { width: 100%; height: 100%; }
+.tv-animal { width: 84px; height: 84px; object-fit: contain; flex: none; }
+.tv-b { border: 3px solid #3b130c; border-radius: 16px; background: linear-gradient(#8cf04f, #3cc11f); color: #fff; font-size: 18px; padding: 7px 13px; box-shadow: 0 4px 0 #1f6d10; text-shadow: 0 2px 0 #1f6d10; white-space: nowrap; }
+.tv-b.r { background: linear-gradient(#ff6b52, #dd2815); box-shadow: 0 4px 0 #7c140a; text-shadow: 0 2px 0 #7c140a; }
+.tv-b.o { background: linear-gradient(#ffd83d, #ff9d00); box-shadow: 0 4px 0 #9a4d00; text-shadow: 0 2px 0 #9a4d00; }
+.tv-ya { font-size: 14px; background: #fff5e2; color: #1f6d10; border: 3px solid #3b130c; border-radius: 12px; padding: 3px 9px; text-shadow: none; white-space: nowrap; }
+.tv-der { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.tv-centro { text-align: center; }
+.tv-centro > .tv-b { margin-top: 9px; }
+.tv-centro .tv-der { justify-content: center; }
+.tv-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 9px; }
+.tv-traje { margin: 0; padding: 6px 4px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tv-traje img { width: 100%; height: 118px; object-fit: contain; }
+.tv-traje > div { display: flex; gap: 5px; margin-top: 6px; }
+.tv-traje .tv-b { font-size: 14px; padding: 4px 9px; }
+.tv-tres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; margin-bottom: 13px; }
+.tv-mueble { margin: 0; text-align: center; padding: 6px 2px 9px; }
+.tv-mueble svg { width: 62px; height: 62px; display: block; margin: 0 auto 4px; }
+.tv-mueble .tv-b { font-size: 14px; padding: 3px 9px; }
+.tv-filas { display: flex; justify-content: space-between; color: #fff; text-shadow: 0 2px 0 #3b130c; margin: 0 24px 8px; font-size: 17px; }
+.tv-escalon { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+.tv-escalon > i { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #3b130c; background: #fff5e2; display: flex; align-items: center; justify-content: center; font-style: normal; }
+.tv-escalon > i.si { background: #73d32c; }
+.tv-premio { width: 130px; height: 88px; margin: 0; padding: 4px; text-align: center; }
+.tv-premio > img, .tv-premio > svg { width: 48px; height: 48px; object-fit: contain; margin: 0 auto; display: block; }
+.tv-premio small { font-size: 12px; margin: 0; }
+.tv-grande { width: 220px; height: 220px; object-fit: contain; display: block; margin: 4px auto; }
+.tv-anuncio { height: 260px; border-radius: 14px; background: #3b130c; display: flex; align-items: center; justify-content: center; margin: 10px 0; }
+.tv-anuncio img { width: 100px; }
+/* los muebles comprados, en la cocina del inicio */
+#sq-muebles { position: absolute; left: 0; top: 0; pointer-events: none; }
+#sq-muebles span { position: absolute; width: calc(var(--u) * 0.7); height: calc(var(--u) * 0.7); }
+#sq-muebles svg { width: 100%; height: 100%; }
+#sq-muebles .tv-en-nevera { left: calc(var(--u) * 0.5); top: calc(var(--u) * 6.2); }
+#sq-muebles .tv-en-olla { left: calc(var(--u) * 1.3); top: calc(var(--u) * 6.8); }
+#sq-muebles .tv-en-reloj { left: calc(var(--u) * 2.3); top: calc(var(--u) * 5.8); }
+#sq-muebles .tv-en-lampara { left: calc(var(--u) * 3.6); top: calc(var(--u) * 5.8); }
+#sq-muebles .tv-en-planta { left: calc(var(--u) * 4.6); top: calc(var(--u) * 6.9); }
+#sq-muebles .tv-en-mesa { left: calc(var(--u) * 1.3); top: calc(var(--u) * 8.0); }
+#sq-muebles .tv-en-silla { left: calc(var(--u) * 3.0); top: calc(var(--u) * 8.1); }
+#sq-muebles .tv-en-alfombra { left: calc(var(--u) * 4.0); top: calc(var(--u) * 8.0); }

@@ -3,7 +3,7 @@
 'use strict';
 SQ.Cuerpo = class {
   constructor(taller, modelo, w, h) {
-    this.w = w; this.h = h; this.J = modelo.j; this.n = modelo.j.length - 1;
+    this.modelo = modelo; this.w = w; this.h = h; this.J = modelo.j; this.n = modelo.j.length - 1;
     this.g = new THREE.Group(); this.som = [];
     taller.sc.add(this.g);
     this.rx = modelo.j.map(j => [j[0] - w / 2, j[1] - h / 2]);            // las articulaciones, desde el centro

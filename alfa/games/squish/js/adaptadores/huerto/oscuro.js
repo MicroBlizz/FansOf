@@ -23,7 +23,7 @@ SQ.dibujo.oscuro = (g, E, memoria) => {
   if (memoria.manto < 0.02) return;
   const luz = (paradas, [x, y, r]) => { const q = g.createRadialGradient(x, y, 0, x, y, r); paradas.forEach(([k, c]) => q.addColorStop(k, c)); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, SQ.TAU); g.fill(); };
   g.save(); g.globalAlpha = memoria.manto;
-  g.fillStyle = 'rgba(16,8,20,.42)'; g.fillRect(E.x0, 0, E.x1 - E.x0, 30);
+  g.fillStyle = 'rgba(16,8,20,.42)'; g.fillRect(E.x0 - 2, 0, E.x1 - E.x0 + 4, 30);
   g.fillStyle = 'rgba(16,8,20,.90)'; g.beginPath(); g.roundRect(OX - 0.36, OY - 0.36, l.C + 0.72, l.R + 0.72, 0.3); g.fill();
   g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out';
   for (const q of luces) luz([[0, 'rgba(0,0,0,1)'], [0.62, 'rgba(0,0,0,.94)'], [1, 'rgba(0,0,0,0)']], q);

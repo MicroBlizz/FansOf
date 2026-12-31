@@ -3,19 +3,29 @@
 SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
   const { $, E, W, H, dibujo } = SQ, cs = $('suelo').getContext('2d'), ca = $('aire').getContext('2d');
   const luces = {};   // a oscuras: lo que alumbra ahora cada uno
-  let casilla = 60, dpr = 1, enCasa = false, cargando = true;
+  const JUSTO = 11.2;   // con menos casillas de alto, los que esperan no caben: el tablero encoge y el suelo llena los lados
+  let casilla = 60, lado = 0, medido = H, dpr = 1, enCasa = false, cargando = true;
   const nitidez = { casa: 2.2, tablero: 2.2 };   // cada uno la suya: que el inicio vaya justo no deja borrosos los puzles
   // en el inicio, el 3D mira solo a la cocina; en lo demás, al tablero entero
   function enfoca() {
     if (enCasa) madriguera.mide(casilla, Math.min(dpr, nitidez.casa)); else escena.mide(Math.round(W * casilla), Math.round(H * casilla), Math.min(dpr, nitidez.tablero));
   }
   function mide() {
-    // el inicio se recorre con el dedo: en un móvil ocupa todo el ancho, sin franjas a los lados; en una pantalla ancha, como el tablero
-    casilla = enCasa && innerWidth < innerHeight * 0.75 ? innerWidth / W : Math.min(innerWidth / W, innerHeight / H); dpr = Math.min(devicePixelRatio || 1, 2.6);
-    const ancho = W * casilla, alto = Math.min(H * casilla, innerHeight), caja = $('caja');
-    caja.style.width = ancho + 'px'; caja.style.height = alto + 'px'; caja.style.setProperty('--u', casilla + 'px');
+    // en un móvil no quedan franjas a los lados: el inicio se recorre con el dedo; al tablero se le recorta el suelo de abajo o, si hay muchos
+    // animales esperando (SQ.altoPara), se queda más pequeño y el suelo llena los lados
+    const movil = innerWidth < innerHeight * 0.75;
+    E.cabe = movil ? SQ.entre(innerHeight * W / innerWidth, JUSTO, H) : H;
+    E.alto = medido = E.base ? SQ.altoPara(E.base, E.cabe) : E.cabe;
+    casilla = enCasa && movil ? innerWidth / W : Math.min(innerWidth / W, innerHeight / E.alto); dpr = Math.min(devicePixelRatio || 1, 2.6);
+    const ancho = W * casilla, alto = movil ? innerHeight : Math.min(H * casilla, innerHeight), entero = Math.max(H * casilla, alto), caja = $('caja');
+    caja.style.width = ancho + 'px'; caja.style.height = alto + 'px'; caja.style.setProperty('--u', casilla + 'px'); caja.style.setProperty('--sube', Math.max(0, H - alto / casilla));
     enfoca();
-    for (const c of [$('suelo'), $('aire')]) { c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr); }
+    lado = movil ? (innerWidth - ancho) / 2 : 0;
+    for (const c of [$('suelo'), $('aire')]) {
+      c.width = Math.round((ancho + lado * 2) * dpr); c.height = Math.round(entero * dpr);
+      Object.assign(c.style, { left: -lado + 'px', width: ancho + lado * 2 + 'px', height: entero + 'px' });
+    }
+    $('gl').style.height = H * casilla + 'px';
   }
   function bocadillo(a) {
     if (a.boca <= 0.02) return;
@@ -44,9 +54,10 @@ SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
   }
   // el suelo de detrás: la habitación o, durante el viaje, el túnel
   function fondo() {
-    const u = E.tun && E.tun.fase ? E.tun : null;
-    if (!u) cs.drawImage(E.huerto ? fondos.huerto : fondos.cocina, 0, 0, W, H);
-    else if (u.espiral) { cs.fillStyle = '#1c0a06'; cs.fillRect(0, 0, W, H); } else dibujo.tunel(cs, W, H, u.y, u.tapon);
+    const u = E.tun && E.tun.fase ? E.tun : null, sobra = lado / casilla, alto = Math.max(H, innerHeight / casilla);
+    if (!u) { cs.drawImage(E.huerto ? fondos.huerto : fondos.cocina, -sobra, 0, W + sobra * 2, alto); return; }
+    cs.fillStyle = u.espiral ? '#1c0a06' : '#4a2416'; cs.fillRect(-sobra, 0, W + sobra * 2, alto);
+    if (!u.espiral) dibujo.tunel(cs, W, H, u.y, u.tapon);
   }
   // la mano que enseña: la de cada cosa nueva o la guía del principio
   function mano() {
@@ -62,23 +73,25 @@ SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
   function pinta(dt) {
     if (E.escena === 'foto') return;
     if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; mide(); if (enCasa) { madriguera.entra(); escena.pintaHuerto(E, dt); } }   // el topo no sale en el inicio
+    if (E.alto !== medido) mide();   // otro puzle, con más o menos animales esperando
+    SQ.reencuadra();
     if (enCasa) { escena.aleja(1); madriguera.pinta(E, dt); return; }
     const e = casilla * dpr;
-    cs.setTransform(e, 0, 0, e, 0, 0);
+    cs.setTransform(e, 0, 0, e, lado * dpr, 0);
     fondo();
     for (const a of E.A) a.pintaCara();
     escena.aleja(E.z);
     const bombilla = escena.pintaHuerto(E, dt);
     escena.estrellas.pinta(dt, E.tau, E.z, 1.85);
     escena.pinta();
-    ca.setTransform(1, 0, 0, 1, 0, 0); ca.clearRect(0, 0, $('aire').width, $('aire').height); ca.setTransform(e / E.z, 0, 0, e / E.z, -E.x0 * e / E.z, 0);
+    ca.setTransform(1, 0, 0, 1, 0, 0); ca.clearRect(0, 0, $('aire').width, $('aire').height); ca.setTransform(e / E.z, 0, 0, e / E.z, -E.x0 * e / E.z + lado * dpr, 0);
     if (E.puzle.oscuro && !E.tun) dibujo.oscuro(ca, E, luces);
     escena.tierra.pinta(ca, dt);
     for (const a of E.A) dibujo.sobreUno(ca, a, E.tau);
     dibujo.vuelan(ca, E); E.A.forEach(bocadillo);
-    if (E.escena === 'fiesta') { ca.setTransform(e, 0, 0, e, 0, 0); dibujo.confeti(ca, E.papel, dt, H); }
+    if (E.escena === 'fiesta') { ca.setTransform(e, 0, 0, e, lado * dpr, 0); dibujo.confeti(ca, E.papel, dt, H); }
     mano();
-    ca.setTransform(e, 0, 0, e, 0, 0);
+    ca.setTransform(e, 0, 0, e, lado * dpr, 0);
     telon(bombilla);
   }
   // si el móvil va justo, baja un poco la nitidez del 3D en vez de ir a tirones

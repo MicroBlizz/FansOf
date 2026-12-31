@@ -22,9 +22,10 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
+/* se deja ver lo que sale por los lados: el suelo llena la pantalla aunque el tablero no llegue (interfaz/lienzo.js) */
 #sq-caja {
   position: relative;
-  overflow: hidden;
+  clip-path: inset(0 -100vmax);
   --u: 60px;
 }
 #sq-caja canvas.sq-c {
@@ -246,6 +247,7 @@ body {
   visibility: hidden;
 }
 #sq-foto {
+  box-shadow: 0 0 0 100vmax rgba(58, 22, 10, 0.72);
   background: rgba(58, 22, 10, 0.72);
 }
 #sq-polaroid {
@@ -335,6 +337,7 @@ body {
 }
 .sq-ventana {
   background: rgba(58, 22, 10, 0.72);
+  box-shadow: 0 0 0 100vmax rgba(58, 22, 10, 0.72);
 }
 .sq-ventana > div {
   position: absolute;
@@ -400,7 +403,7 @@ body {
 #sq-extra {
   position: absolute;
   left: 50%;
-  top: calc(var(--u) * 8.72);
+  top: calc(var(--u) * (8.72 - var(--sube, 0) * 0.9));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -422,6 +425,7 @@ body {
 }
 #sq-fin {
   background: rgba(58, 22, 10, 0.78);
+  box-shadow: 0 0 0 100vmax rgba(58, 22, 10, 0.78);
 }
 #sq-hasta {
   font-size: calc(var(--u) * 2.6) !important;

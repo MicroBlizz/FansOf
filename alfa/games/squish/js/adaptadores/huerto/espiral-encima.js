@@ -7,7 +7,7 @@
   function luz(g, x, y, r, paradas) {
     const q = g.createRadialGradient(x, y, 0, x, y, r);
     paradas.forEach(([k, c]) => q.addColorStop(k, c));
-    g.fillStyle = q; g.fillRect(0, 0, SQ.W, SQ.H + 0.2);
+    g.fillStyle = q; g.fillRect(-20, 0, SQ.W + 40, SQ.H + 5);
   }
   function bombilla(g, x, y, v, fuerza, t) {
     if (v.negro) luz(g, x, y + 1, fuerza > 0.5 ? 4.6 : 1.8, [[0, 'rgba(10,4,14,0)'], [0.55, 'rgba(10,4,14,.12)'], [1, 'rgba(10,4,14,.52)']]);
@@ -49,6 +49,6 @@
   SQ.dibujo.iris = (g, k, W, H) => {
     if (k >= 1) return;
     const r = Math.max(0.001, k * Math.hypot(W, H) / 2 * 1.05);
-    g.fillStyle = '#1c0a06'; g.beginPath(); g.rect(-1, -1, W + 2, H + 2); g.moveTo(W / 2 + r, H / 2); g.arc(W / 2, H / 2, r, 0, TAU, true); g.fill('evenodd');
+    g.fillStyle = '#1c0a06'; g.beginPath(); g.rect(-20, -1, W + 40, H + 8); g.moveTo(W / 2 + r, H / 2); g.arc(W / 2, H / 2, r, 0, TAU, true); g.fill('evenodd');
   };
 })();

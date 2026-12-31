@@ -605,14 +605,24 @@ SQ.RETO_HUERTO[3] = SQ.congela([
 ;
 // Fans of Squish · dominio · ENCUADRE: cuánto mundo se ve para que quepa el tablero. `z`: 1 es lo de siempre (6 x 12,9 casillas); los tableros
 // grandes se ven de más lejos. OX y OY, la esquina del tablero; x0 y x1, los bordes; suelo, hasta dónde esperan los animales.
+// `alto`: las casillas de alto que se ven. En un navegador con barras son menos, y los que esperan se aprietan sobre los botones.
 'use strict';
-SQ.encuadre = ({ R, C, sombra }) => {
+SQ.encuadre = ({ R, C, sombra }, alto = SQ.H) => {
   const z = Math.max(1, C / 5, R / 5.5), W = 6 * z;
-  const alto = z > 1 ? 1.62 * z : 2.1 + (4 - R) / 2, OY = sombra ? Math.max(alto, 2.25 * z) : alto;   // con sombra, la nube pide sitio sobre el tablero
-  return { z, OX: 3 - C / 2, OY, x0: 3 - W / 2, x1: 3 + W / 2, suelo: 11.5 * z };
+  const arriba = z > 1 ? 1.62 * z : 2.1 + (4 - R) / 2, OY = sombra ? Math.max(arriba, 2.25 * z) : arriba;   // con sombra, la nube pide sitio sobre el tablero
+  return { z, OX: 3 - C / 2, OY, x0: 3 - W / 2, x1: 3 + W / 2, suelo: (alto - 1.4) * z };
 };
 // el rincón donde duerme el topo: [x, y, tamaño]
-SQ.rincon = ({ z }) => [3 + 2.1 * z, 10.45 * z, 0.72];
+SQ.rincon = ({ z, alto = SQ.H }) => [3 + 2.1 * z, (alto - 2.45) * z, 0.72];
+// dónde y a qué tamaño esperan los animales de un puzle si se ven `alto` casillas; en el huerto, sin pisar el rincón del topo
+SQ.esperaDe = (l, alto) => {
+  const { z, x0, x1, OY, suelo } = SQ.encuadre(l, alto), [tx, ty] = SQ.rincon({ z, alto });
+  const piezas = Object.entries(l.ks).map(([k, [x, y]]) => { const [w, h] = SQ.medida(k); return { k, w, h, x, y }; });
+  return SQ.acomoda(piezas, { x0, x1, y0: OY + l.R + 0.5, y1: suelo }, l.tema ? [[tx - 0.55, ty - 0.75, tx + 0.55, ty + 0.45]] : []);
+};
+// cuántas casillas de alto se enseñan: `cabe`, las que dejan el tablero a lo ancho, o todas (tablero más pequeño) si con esas los que esperan
+// quedarían tan chicos que costaría cogerlos
+SQ.altoPara = (l, cabe) => (SQ.esperaDe(l, cabe).talla < 0.55 ? SQ.H : cabe);
 
 ;
 // Fans of Squish · dominio · PISTAS: cuánto cuesta la siguiente. `dadas`, las que ya se han usado en este puzle; `monedas`, las que se tienen.
@@ -1061,10 +1071,10 @@ SQ.estrellas = (l, puestos) => {
 
 ;
 // Fans of Squish · dominio · ESPERA: que los animales que esperan en el suelo no se monten unos encima de otros. Si los sitios del puzle ya
-// valen, se dejan como están; si no, se ordenan en filas y, cuando no caben a su tamaño, esperan un poco encogidos (`talla`, de 0,5 a 1).
+// valen, se dejan como están; si no, se ordenan en filas y, cuando no caben a su tamaño, esperan un poco encogidos (`talla`, de 0,34 a 1).
 'use strict';
 (() => {
-  const TALLAS = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6, 0.55, 0.5];
+  const TALLAS = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6, 0.55, 0.5, 0.46, 0.42, 0.38, 0.34];
   const caja = p => [p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2];
   const pisa = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.1;
   const fuera = ([x0, y0, x1, y1], z) => x0 < z.x0 - 0.2 || x1 > z.x1 + 0.2 || y0 < z.y0 - 0.2 || y1 > z.y1 + 0.2;
@@ -1505,6 +1515,7 @@ SQ.E = {
   escena: '', todos: [], A: [],           // qué pantalla hay, todos los animales y los de este puzle
   n: 0, puzle: null, reto: null, ronda: null,   // número (-1 en el reto) y datos del puzle; del reto, { r, vidas, ganado, antes } y su último puzle
   base: null, huerto: false,              // el puzle como empieza (en el huerto cambia al jugar) y si es del huerto
+  cabe: SQ.H, alto: SQ.H, encuadrado: SQ.H,                 // casillas de alto que caben con el tablero a lo ancho (interfaz/lienzo.js) y las que se ven
   z: 1, talla: 1, OX: 0.5, OY: 2.1, x0: 0, x1: 6, suelo: 11.5,   // desde dónde se mira (dominio/encuadre.js)
   suj: null,                              // lo que hay cogido: { a, x, y, modo... }
   lio: null, cola: [], lios: 0, ayuda: false, pistas: 0,   // el lío en marcha, los que esperan turno, cuántos van, si se usó la pista y cuántas
@@ -1935,22 +1946,31 @@ SQ.sigueHuerto = dt => {
 ;
 // Fans of Squish · aplicación · PARTIDA: poner un puzle, el Reto sin fin y el turno de cada lío.
 'use strict';
-// dónde y a qué tamaño esperan los de este puzle (con el encuadre ya puesto); en el huerto, sin pisar el rincón del topo
-SQ.dondeEsperan = l => {
-  const { E } = SQ, piezas = Object.entries(l.ks).map(([k, [x, y]]) => { const [w, h] = SQ.medida(k); return { k, w, h, x, y }; });
-  const zona = { x0: E.x0, x1: E.x1, y0: E.OY + l.R + 0.5, y1: E.suelo }, [tx, ty] = SQ.rincon(E);
-  return SQ.acomoda(piezas, zona, E.huerto ? [[tx - 0.55, ty - 0.75, tx + 0.55, ty + 0.45]] : []);
+// la pantalla ha cambiado de alto con un puzle abierto: los que esperan y el topo se recolocan; los puestos no se mueven. Se mira en cada
+// cuadro: con un animal cogido o en otra pantalla, espera a que se suelte o se vuelva
+SQ.reencuadra = () => {
+  const { E } = SQ;
+  if (E.alto === E.encuadrado || E.escena !== 'juego' || E.suj) return;
+  E.encuadrado = E.alto;
+  E.suelo = SQ.encuadre(E.base, E.alto).suelo;
+  const espera = SQ.esperaDe(E.base, E.alto);
+  E.talla = espera.talla;
+  for (const a of E.A) { a.en = espera.donde[a.k]; if (!a.puesto) { [a.x, a.y] = a.en; a.talla = E.talla; } }
+  if (!E.topo) return;
+  E.topo.casa = SQ.rincon(E);
+  if (E.topo.donde === 'null') [E.topo.x, E.topo.y] = E.topo.casa;
 };
 SQ.coloca = (l, n) => {
   const { E } = SQ, { escena, pantalla, musica } = SQ.puertos, repite = l === E.base;
   const sigue = repite && E.escena === 'juego';   // «Repetir» a medias no pone el cronómetro a cero
-  Object.assign(E, { n, ...SQ.encuadre(l), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false, crono: sigue ? E.crono : 0 });
+  E.alto = E.encuadrado = SQ.altoPara(l, E.cabe);
+  Object.assign(E, { n, ...SQ.encuadre(l, E.alto), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false, crono: sigue ? E.crono : 0 });
   Object.assign(E, { part: [], bums: [], tiros: [], humos: [], vuelos: [], papel: [], cola: [], mano: { quieto: 0, t: 0, visto: false } });
   for (const a of E.todos) a.b.ve(false);
   E.A = Object.keys(l.ks).map(k => E.todos.find(a => a.k === k));
   if (!repite) for (const a of E.A) a.gesto();   // al repetir, cada uno sigue como estaba
   E.puzle = l;
-  const espera = SQ.dondeEsperan(l);
+  const espera = SQ.esperaDe(l, E.alto);
   E.talla = espera.talla;
   for (const a of E.A) { a.en = espera.donde[a.k]; SQ.ponGiro(a, 0); a.reset(); a.talla = E.talla; }
   escena.tablero(l, E.OX, E.OY);

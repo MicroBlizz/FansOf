@@ -1,8 +1,8 @@
 {
- "build": 2187,
- "hash": "1558b0b",
- "fecha": "2026-12-31T09:57:12Z",
- "mensaje": "Tests: el recuento de cuenta_tablas incluye el SQL 363",
+ "build": 2188,
+ "hash": "8a6d8ce",
+ "fecha": "2026-12-31T10:00:11Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ayp0yr",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

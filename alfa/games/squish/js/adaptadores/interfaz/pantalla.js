@@ -61,7 +61,7 @@ SQ.creaPantalla = () => {
     $('frase').textContent = tr(hechas === 3 ? '¡Todos contentos!' : '¡Caben todos!');
     $('ganadas').innerHTML = iconos.estrellas(hechas, '#ffd23a', '#b9794a');
     $('gano').lastElementChild.textContent = '+' + pago;
-    $('gano').style.visibility = pago ? 'visible' : 'hidden'; $('doble').style.visibility = pago && !reto ? 'visible' : 'hidden';
+    $('gano').style.visibility = pago ? 'visible' : 'hidden'; $('doble').style.visibility = pago && !reto ? 'visible' : 'hidden'; $('doble').disabled = false;
     [...$('ganadas').children].forEach((s, i) => s.classList.toggle('sq-ganada', i < hechas));   // esas las pone el 3D, de gelatina
     bolsa.vuelan(guarda.monedas, $('gano'));
     $('otra').hidden = hechas === 3 || !!reto; $('a-casa').hidden = !!reto; $('a-lista').hidden = !!reto || n === -2;
@@ -111,7 +111,7 @@ SQ.creaPantalla = () => {
     foto() {},   // la pone principal.js (foto.js)
     // i: la estrella que sale ahora; -1, todas las que falten
     saleEstrella(i) { [...$('ganadas').children].forEach((s, j) => { if (i < 0 || i === j) s.classList.add('sq-sale'); }); },
-    doblado(pago, monedas) { bolsa.vuelan(monedas, $('doble')); $('gano').lastElementChild.textContent = '+' + pago; $('doble').style.visibility = 'hidden'; },
+    doblado(pago, monedas) { bolsa.vuelan(monedas, $('doble')); $('gano').lastElementChild.textContent = '+' + pago; $('doble').disabled = true; },   // ya cobrado: se queda transparente, sin hueco
     precio,
     musica(si) { for (const b of document.querySelectorAll('.sq-musica')) b.classList.toggle('sq-no', !si); },
     aviso(texto, ms = 1500) {

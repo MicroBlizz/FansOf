@@ -55,6 +55,7 @@ const PP_PRACTICA = (() => {
     cuenta = !!apunta;
     seguirCon = seguir; activa = p;
     // las frases van antes de entrar: así Lola está ocupada y los demás consejos del nivel esperan (no se pierden)
+    ppLolaDejaCamino();   // y lo del camino se calla, o la guía esperaría detrás (tarea 1085)
     PP_LOLA.cola.push(...p.pasos.map(s => frase(p, s.frase)));
     ppEntraEn(R.nivelDe(p, fondo), tr(p.titulo));
     const T = PP_P.T; T.mano = true; T.hechos = 0; T.guia = p; senalaPaso(T);

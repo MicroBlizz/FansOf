@@ -89,10 +89,12 @@ const PP_DISPOSICION = Object.freeze((() => {
     };
   }
 
-  // los avisos que flotan en el nivel y en el camino: su centro y las alturas con nombre; `cura`, de dónde salen las chispas de un corazón
+  // los avisos que flotan en el nivel y en el camino: su centro y las alturas con nombre; `cura`, de dónde salen las chispas de un corazón.
+  // `sobre`: justo encima del tablero más alto (medio bocadillo y el marco), para no tapar burbujas (tarea 1085)
+  const MEDIO_AVISO = 62;
   const avisosVertical = (W, H) => ({
     x: W / 2, ancho: W, alto: H,
-    y: { corazones: 205, medio: 240, abajo: 275, bajo: 300, monedas: 330 },
+    y: { sobre: vertical(W, H, 7).tablero.y - MEDIO_AVISO, corazones: 205, medio: 240, abajo: 275, bajo: 300, monedas: 330 },
     cura: { desde: 60, hasta: 200, y: 92 },
   });
 

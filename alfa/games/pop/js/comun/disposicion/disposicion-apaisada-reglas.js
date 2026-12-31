@@ -115,7 +115,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
     const { cx, panel } = columnas(W, H);
     return {
       x: cx, ancho: W, alto: H,
-      y: { corazones: panel.y + 96, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
+      y: { corazones: panel.y + 96, sobre: H / 2 - 30, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
       xDe: { corazones: panel.cx },
       cura: { desde: panel.x + 20, hasta: panel.x + panel.w - 20, y: panel.y + 38 },
       bocadillo: { x: panel.cx, bajo: H - 10, ancho: panel.w + 14, cabe: panel.w - 14, tam: 22 },   // lo que se dice en un duelo: bajo la pausa, sin tapar el tablero

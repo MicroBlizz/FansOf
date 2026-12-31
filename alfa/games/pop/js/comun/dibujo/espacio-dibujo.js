@@ -85,5 +85,10 @@ const PP_ESPACIO_DIBUJO = (() => {
     c.beginPath(); c.arc(0, 0, r * 0.92, 0, Math.PI * 2); c.fillStyle = 'rgba(8,10,35,0.55)'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(160,190,255,0.55)'; c.stroke();
     c.beginPath(); c.arc(0, 0, r * 0.22, 0, Math.PI * 2); c.fillStyle = 'rgba(160,190,255,0.5)'; c.fill();
   }
-  return Object.freeze({ agujeros, toque, salto, ondas, hunde, hueco });
+  // y la que falta por pulsar se aclara con el color de su fila, para que destaque sobre los huecos (tarea 1085)
+  function realza(c, y, r, color) {
+    c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.6; c.fillStyle = color;
+    c.beginPath(); c.arc(0, y, r * 1.08, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+  return Object.freeze({ agujeros, toque, salto, ondas, hunde, hueco, realza });
 })();

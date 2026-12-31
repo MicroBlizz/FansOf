@@ -1817,6 +1817,7 @@ function ppEntraEn(d, titulo) {
   if (PP_CORTINILLA.salePara(d)) dibujos.push(...PP_CARGA.deFondos(ppCortFondos(d)));   // la cortinilla VS pinta el panel de perfil del rival y el tuyo: solo sus dos fondos
   if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
   const dif = d.dif;
+  ppLolaDejaCamino();   // lo que Lola decía del camino no se cuela en el nivel (tarea 1085)
   ppCortCancela();
   d = PP_PRIMER_JEFE.marca(d);   // el primer jefe de fácil sin ganar: el tutorial del duelo (d.guiado)
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
@@ -6386,7 +6387,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
     const { cx, panel } = columnas(W, H);
     return {
       x: cx, ancho: W, alto: H,
-      y: { corazones: panel.y + 96, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
+      y: { corazones: panel.y + 96, sobre: H / 2 - 30, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
       xDe: { corazones: panel.cx },
       cura: { desde: panel.x + 20, hasta: panel.x + panel.w - 20, y: panel.y + 38 },
       bocadillo: { x: panel.cx, bajo: H - 10, ancho: panel.w + 14, cabe: panel.w - 14, tam: 22 },   // lo que se dice en un duelo: bajo la pausa, sin tapar el tablero
@@ -6543,10 +6544,12 @@ const PP_DISPOSICION = Object.freeze((() => {
     };
   }
 
-  // los avisos que flotan en el nivel y en el camino: su centro y las alturas con nombre; `cura`, de dónde salen las chispas de un corazón
+  // los avisos que flotan en el nivel y en el camino: su centro y las alturas con nombre; `cura`, de dónde salen las chispas de un corazón.
+  // `sobre`: justo encima del tablero más alto (medio bocadillo y el marco), para no tapar burbujas (tarea 1085)
+  const MEDIO_AVISO = 62;
   const avisosVertical = (W, H) => ({
     x: W / 2, ancho: W, alto: H,
-    y: { corazones: 205, medio: 240, abajo: 275, bajo: 300, monedas: 330 },
+    y: { sobre: vertical(W, H, 7).tablero.y - MEDIO_AVISO, corazones: 205, medio: 240, abajo: 275, bajo: 300, monedas: 330 },
     cura: { desde: 60, hasta: 200, y: 92 },
   });
 

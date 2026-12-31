@@ -17,7 +17,7 @@ SQ.creaEscena = (lienzo, ruta) => {
     cosas.forEach((q, i) => { q.visible = seVeian[i]; });
     return c;
   }
-  const tierra = SQ.creaTierra(), estrellas = SQ.creaEstrellas(sc, tablero.trasto);
+  const tierra = SQ.creaTierra(), estrellas = SQ.creaEstrellas(sc, cam, tablero.trasto);
   let topo = null, espiral = null;   // del huerto: llegan con sus modelos
   return {
     retrato, modelos, tierra, estrellas,

@@ -178,8 +178,9 @@ SQ.creaTaller = lienzo => {
   }
   // las patitas van con la cabeza, aunque cuelguen del pecho
   function tapaOjos(cu, e, tp) {
-    const k = 1 - tp, sube = Math.sin(tp * Math.PI) * 0.25, h0 = cu.hu[0], h1 = cu.hu[e.pi], gira = h0.rotation.y - h1.rotation.y;
-    const q = new THREE.Vector3(e.o[0] + e.pa[0] - cu.r0[0], 0, e.o[2] + e.pa[2] - cu.r0[2]).applyEuler(h0.rotation).add(h0.position).sub(h1.position).applyEuler(new THREE.Euler(0, -h1.rotation.y, 0));
+    const k = 1 - tp, sube = Math.sin(tp * Math.PI) * 0.25, h0 = cu.hu[0], h1 = cu.hu[e.pi], hija = h1.parent === h0;
+    const gira = (hija ? 0 : h0.rotation.y) - h1.rotation.y, q = new THREE.Vector3(e.o[0] + e.pa[0] - cu.r0[0], 0, e.o[2] + e.pa[2] - cu.r0[2]);
+    if (hija) q.sub(h1.position).setY(0).applyQuaternion(h1.quaternion.clone().invert()); else q.applyEuler(h0.rotation).add(h0.position).sub(h1.position).applyEuler(new THREE.Euler(0, -h1.rotation.y, 0));
     e.b.position.set(e.r[0] * k + q.x * tp, e.r[1] * k + e.o[1] * tp + sube, e.r[2] * k + q.z * tp);
     e.b.rotation.set(e.c * k, e.a * k + (e.gi + vuelta(gira)) * tp, 0);
   }
@@ -570,9 +571,9 @@ SQ.creaEspiral3d = (sc, trasto) => {
 ;
 // Fans of Squish · adaptador · ESTRELLAS de gelatina: las que se ganan caen sobre la pantalla, se aplastan, rebotan y se empujan.
 'use strict';
-SQ.creaEstrellas = (sc, trasto) => {
+SQ.creaEstrellas = (sc, cam, trasto) => {
   const SITIOS = [[-1.5, 0.16, -0.25], [0, -0.14, 0], [1.5, 0.16, 0.25]], ALTO = 3.2;
-  let todas = null, lista = [];
+  let todas = null, lista = [], z = 1;
   const cae = (m, i) => ({ m, i, h: 7, v: 0, sq: 1, vs: 0, bx: 0, vx: 0, a: SITIOS[i][2], va: 0 });
   function choca(e) {
     e.vs -= -e.v * 1.05; e.v = e.v < -1.5 ? -e.v * 0.34 : 0; e.h = 0;
@@ -590,8 +591,21 @@ SQ.creaEstrellas = (sc, trasto) => {
       if (!lista.some(e => e.i === i)) lista.push(cae(todas[i], i));
     },
     quita() { for (const e of lista) e.m.visible = false; lista = []; },
-    // z: desde dónde se mira; y, a qué altura de la pantalla, en casillas de las de siempre
-    pinta(dt, tau, z, y) {
+    // el dedo espachurra la estrella que toca (x, y en casillas del juego): se aplasta, da un botecito y menea. Devuelve si tocó alguna.
+    // Vuelan cerca de la cámara, así que se compara con donde SE VEN en la pantalla, no con donde están
+    toca(x, y) {
+      for (const e of lista) {
+        if (e.h > 0.4) continue;
+        const v = e.m.position.clone().project(cam), sx = SQ.W / 2 + v.x * SQ.W / 2 * z, sy = (1 - v.y) / 2 * SQ.H * z;
+        if (Math.hypot(x - sx, y - sy) >= 0.85 * z) continue;
+        e.vs -= 7; e.v = 5; e.va += x < sx ? 4 : -4;
+        return true;
+      }
+      return false;
+    },
+    // desde: desde dónde se mira; y, a qué altura de la pantalla, en casillas de las de siempre
+    pinta(dt, tau, desde, y) {
+      z = desde;
       for (const e of lista) {
         for (let q = 0; q < 2; q++) mueve(e, dt / 2);
         const late = 1 + Math.sin(tau * 3 + e.i) * 0.03, w = 1.4 * z / Math.sqrt(e.sq) * late;
@@ -739,7 +753,7 @@ SQ.creaEscena = (lienzo, ruta) => {
     cosas.forEach((q, i) => { q.visible = seVeian[i]; });
     return c;
   }
-  const tierra = SQ.creaTierra(), estrellas = SQ.creaEstrellas(sc, tablero.trasto);
+  const tierra = SQ.creaTierra(), estrellas = SQ.creaEstrellas(sc, cam, tablero.trasto);
   let topo = null, espiral = null;   // del huerto: llegan con sus modelos
   return {
     retrato, modelos, tierra, estrellas,
@@ -2039,6 +2053,7 @@ SQ.ponDedo = (caja, aire, suena) => {
   aire.addEventListener('pointerdown', e => {
     e.preventDefault(); suena();
     if (SQ.E.tun) { if (SQ.E.tun.t > 0.3) SQ.salTunel(); return; }   // el túnel se salta con un toque
+    if (SQ.E.escena === 'fiesta' && SQ.puertos.escena.estrellas.toca(...pos(e))) { SQ.puertos.voz.pop(); return; }
     if (!SQ.coge(...pos(e), e.pointerId)) return;
     try { aire.setPointerCapture(e.pointerId); } catch (fallo) { console.warn('Squish: el dedo ya se había levantado', fallo); SQ.suelta(); }
   });

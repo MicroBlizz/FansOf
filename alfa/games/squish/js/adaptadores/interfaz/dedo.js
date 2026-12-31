@@ -6,6 +6,7 @@ SQ.ponDedo = (caja, aire, suena) => {
   aire.addEventListener('pointerdown', e => {
     e.preventDefault(); suena();
     if (SQ.E.tun) { if (SQ.E.tun.t > 0.3) SQ.salTunel(); return; }   // el túnel se salta con un toque
+    if (SQ.E.escena === 'fiesta' && SQ.puertos.escena.estrellas.toca(...pos(e))) { SQ.puertos.voz.pop(); return; }
     if (!SQ.coge(...pos(e), e.pointerId)) return;
     try { aire.setPointerCapture(e.pointerId); } catch (fallo) { console.warn('Squish: el dedo ya se había levantado', fallo); SQ.suelta(); }
   });

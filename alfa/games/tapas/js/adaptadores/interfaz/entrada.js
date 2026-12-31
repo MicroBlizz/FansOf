@@ -11,6 +11,7 @@ FT.creaEntrada = (doc, { enPartida, para, alTitulo }) => {
     'pausa-girar': () => [tr('En pausa: gira el móvil'), tr('La canción te espera donde la dejaste.'), ''],
   };
   const ESPERA = 1500;   // lo que se le da al móvil para girar después de decir que sí
+  const TOPE = 2000;     // lo más que dura la cortina, conteste el móvil o no (tarea 1073)
   let asi = false, negado = false, cual = null, conPartida = false;
 
   function pinta() {
@@ -32,8 +33,11 @@ FT.creaEntrada = (doc, { enPartida, para, alTitulo }) => {
   });
   async function tumba() {
     cortina.hidden = false; cortina.classList.remove('ft-abre');
-    await HORIZONTAL.fijar();
-    negado = !(await tumbada());   // si no ha girado, se pide a mano
+    // hay móviles que no contestan nunca a la pantalla completa o al giro: pasado el tope se sigue igual
+    let tope;
+    await Promise.race([HORIZONTAL.fijar().then(tumbada), new Promise(sigue => { tope = setTimeout(sigue, TOPE); })]);
+    clearTimeout(tope);
+    negado = HORIZONTAL.deCanto();   // si no ha girado, se pide a mano
     pinta();
     cortina.classList.add('ft-abre');
     setTimeout(() => { cortina.hidden = true; }, 450);

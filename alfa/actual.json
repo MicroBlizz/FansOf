@@ -1,8 +1,8 @@
 {
- "build": 2189,
- "hash": "74f1475",
- "fecha": "2026-12-31T10:10:28Z",
- "mensaje": "Squish: rankings y liga se quedan en la alfa al abrir el resto (tarea 1071 del tablero)",
+ "build": 2190,
+ "hash": "78b41b2",
+ "fecha": "2026-12-31T10:28:04Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-tvkwb4",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

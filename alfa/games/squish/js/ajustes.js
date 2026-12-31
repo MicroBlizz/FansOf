@@ -4,7 +4,6 @@ const AJUSTES = {
   id: 'squish',               // para core: la partida y la cuenta (de invitado) en la nube, que hacen falta para el ranking
   nombre: 'Fans of Squish',
   guardado: 'fof-squish-v1',  // la clave de lo guardado en este navegador
-  sinEtiquetaPrototipo: true, // no tiene ficha en la biblioteca y tapaba el inicio (ADR 493)
   sinFeedback: true,          // la pestaña de comentarios de core necesita cuenta: en el prototipo no sale
 };
 AJUSTES.reglas = SQ.congela({

@@ -1,8 +1,8 @@
 {
- "build": 2181,
- "hash": "1031823",
- "fecha": "2026-12-31T01:07:25Z",
- "mensaje": "Squish: inicio nuevo a lo ancho, botones con nombre, menos animales y huerto con cosas (tarea 1065 del tablero)",
+ "build": 2182,
+ "hash": "ce90f77",
+ "fecha": "2026-12-31T01:41:24Z",
+ "mensaje": "Squish: vuelve la etiqueta Prototipo para que core quede como en la web (tarea 1065 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

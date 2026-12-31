@@ -40,7 +40,6 @@ const ETIQUETA_PROTOTIPO = (() => {
   };
   const iniciar = () => {
     if (!sale(typeof NUCLEO !== 'undefined' && NUCLEO.nativa)) return;
-    if (typeof AJUSTES !== 'undefined' && AJUSTES.sinEtiquetaPrototipo) return;   // un juego sin ficha donde votar la apaga (ADR 493)
     a.href = enlace(typeof AJUSTES !== 'undefined' ? AJUSTES.id : '', typeof NUCLEO !== 'undefined' && NUCLEO.nativa);
     document.head.appendChild(css); document.body.append(a);
     sitio = FLOTANTES.movible(a, { id: 'prototipo', borde: 'izq', a: 0.7, d: -97, hueco: 0, fuera }); pinta();   // de serie, justo encima de la pestaña de comentarios

@@ -12,7 +12,7 @@ SQ.coge = (x, y, id) => {
   E.mano.quieto = 0;
   for (const b of E.A) b.sueno = b.quieto = 0;
   const a = SQ.encima(x, y);
-  if (!a) { SQ.puertos.escena.saltaTrasto(Math.floor(y - E.OY), Math.floor(x - E.OX)); return false; }
+  if (!a) { SQ.tocaSuelo(Math.floor(y - E.OY), Math.floor(x - E.OX)); return false; }
   E.suj = { a, id, x0: x, y0: y, x, y, t: SQ.puertos.ahora(), lx: x - a.x, ly: y - a.y, dx: a.x - x, dy: a.y - y, modo: 'toque', roce: 0, habla: 0, antes: { x: a.x, y: a.y, puesto: a.puesto } };
   a.b.golpe(a.x, a.y, 0.5);
   return true;
@@ -41,7 +41,14 @@ SQ.arrastra = (x, y) => {
     a.puesto = sitio; [a.x, a.y] = SQ.sitio(a, sitio);
     SQ.puertos.voz.chof(); a.b.golpe(a.x, a.y, 3.2); SQ.vecinos(a, 1.6);
     if (a.k === 'cow') pesa(a);
+    SQ.cambiaHuerto(a);
     SQ.revisa();
+  }
+  // cae en una seta y sale disparado hasta su hueco
+  function rebota(a, desde, hasta) {
+    [a.x, a.y] = SQ.sitio(a, desde);
+    SQ.puertos.escena.botaSeta(SQ.celdas(a.k, desde)); SQ.puertos.voz.tono(220, 900, 0.22, 0.3);
+    SQ.vuela(a, ...SQ.sitio(a, hasta), () => encaja(a, hasta));
   }
   function noCabe(a, antes) {
     a.x = antes.x; a.y = antes.y; a.puesto = antes.puesto; a.susto = 0.8;
@@ -50,19 +57,24 @@ SQ.arrastra = (x, y) => {
   }
   function alSuelo(a) {
     const { E } = SQ;
-    a.x = SQ.entre(a.x, a.w / 2 - 0.1, SQ.W + 0.1 - a.w / 2); a.y = SQ.entre(a.y, E.OY + E.puzle.R + 0.55 + a.h / 2, AJUSTES.reglas.suelo - a.h / 2);
+    a.x = SQ.entre(a.x, E.x0 + a.w / 2 - 0.1, E.x1 + 0.1 - a.w / 2); a.y = SQ.entre(a.y, E.OY + E.puzle.R + 0.55 + a.h / 2, E.suelo - a.h / 2);
     SQ.puertos.voz.chof(); a.b.golpe(a.x, a.y, 2.6);
   }
   function deja(s) {
     const { a } = s, p = SQ.prueba(a);
     a.nocabe = false;
-    if (p.ok) encaja(a, p.sitio); else if (p.den) noCabe(a, s.antes); else alSuelo(a);
+    if (p.va === p.sitio) encaja(a, p.sitio); else if (p.va) rebota(a, p.sitio, p.va); else if (p.den) noCabe(a, s.antes); else alSuelo(a);
+  }
+  Object.assign(SQ, { encaja, alSuelo, asienta: (a, suelta, sitio) => { if (String(suelta) === String(sitio)) encaja(a, sitio); else rebota(a, suelta, sitio); } });
+  function toque(s) {
+    if (SQ.E.puzle.gira) { SQ.gira(s.a); return; }
+    s.a.b.golpe(s.x, s.y, 1.5); s.a.mimo = 0.7; SQ.puertos.voz.habla(s.a.k, 'mimo');
   }
   SQ.suelta = () => {
     const { E } = SQ, s = E.suj;
     if (!s) return;
     E.suj = null; E.mano.quieto = 0;
     if (s.modo === 'lleva') deja(s);
-    else if (s.modo === 'toque' && SQ.puertos.ahora() - s.t < 260) { s.a.b.golpe(s.x, s.y, 1.5); s.a.mimo = 0.7; SQ.puertos.voz.habla(s.a.k, 'mimo'); }
+    else if (s.modo === 'toque' && SQ.puertos.ahora() - s.t < 260) toque(s);
   };
 })();

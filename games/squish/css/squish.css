@@ -81,8 +81,8 @@ body {
   position: absolute;
   left: 12%;
   right: 30%;
-  top: 12%;
-  height: 16%;
+  top: 7%;
+  height: 12%;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.5);
 }
@@ -182,6 +182,24 @@ body {
   border: calc(var(--u) * 0.04) solid #35121a;
   flex: none;
 }
+/* sobre un botón amarillo, la moneda lleva un aro claro para que se vea */
+.sq-gel .sq-mon {
+  box-shadow: 0 0 0 calc(var(--u) * 0.045) #fff6e4;
+}
+#sq-precio .sq-video {
+  width: calc(var(--u) * 0.5);
+  height: calc(var(--u) * 0.5);
+}
+#sq-precio [hidden] {
+  display: none;
+}
+#sq-pis.sq-largo {
+  gap: calc(var(--u) * 0.06);
+  font-size: calc(var(--u) * 0.36);
+}
+#sq-precio b {
+  font-weight: inherit;
+}
 #sq-precio {
   font-size: 0.68em;
   display: inline-flex;
@@ -223,6 +241,9 @@ body {
 #sq-fiesta .sq-tres svg.sq-sale {
   transform: none;
   transition: transform 0.45s cubic-bezier(0.3, 2.1, 0.5, 1);
+}
+#sq-fiesta .sq-tres svg.sq-ganada {
+  visibility: hidden;
 }
 #sq-foto {
   background: rgba(58, 22, 10, 0.72);
@@ -345,12 +366,15 @@ body {
   width: calc(var(--u) * 0.24);
   height: auto;
 }
+/* se ve media fila de más y se desvanece: así se nota que se puede bajar */
 #sq-puz {
-  max-height: calc(var(--u) * 6.7);
+  max-height: calc(var(--u) * 6.3);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - var(--u) * 0.7), transparent);
+  mask-image: linear-gradient(#000 calc(100% - var(--u) * 0.7), transparent);
   overflow-y: auto;
   touch-action: pan-y;
   overscroll-behavior: contain;
-  padding: calc(var(--u) * 0.16) calc(var(--u) * 0.1);
+  padding: calc(var(--u) * 0.16) calc(var(--u) * 0.1) calc(var(--u) * 0.7);
   scrollbar-width: none;
 }
 #sq-puz .sq-cor {
@@ -405,7 +429,7 @@ body {
 #sq-aviso {
   position: absolute;
   left: 50%;
-  top: 79%;
+  top: 70%;
   transform: translate(-50%, -50%) scale(0);
   background: #fff6e4;
   color: #8a3f14;
@@ -465,9 +489,6 @@ body {
     animation: none;
     transition: none;
   }
-}
-.sq-musica:not(.sq-no) .sq-off {
-  display: none;
 }
 .sq-trazo {
   fill: none;

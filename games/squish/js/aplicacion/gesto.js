@@ -36,19 +36,27 @@
     a.esp += dt * (s.lleva ? 9 : 1.1); a.nocabe = false;
     if (s.lleva) {
       const p = SQ.prueba(a);
-      a.nocabe = p.sobre && !p.ok;
+      a.nocabe = p.sobre && !p.va;
       if (a.nocabe && !a.quejado) SQ.puertos.voz.habla(a.k, 'no');
       a.quejado = a.nocabe ? 1 : 0;
-      if (p.ok) for (const [r, c] of p.c) SQ.puertos.escena.enciende(r, c);
+      if (p.va) for (const [r, c] of SQ.celdas(a.k, p.va)) SQ.puertos.escena.enciende(r, c);   // si lo va a lanzar una seta, se ve dónde cae
     }
     a.nube += ((a.nocabe ? 1 : 0) - a.nube) * Math.min(1, dt * 12);
   }
-  const tieneMania = a => a.k !== 'conejoZ' && a.k !== 'meer' && (a.k !== 'vaca' || SQ.E.A.some(b => b.k === 'cow'));
+  const tieneMania = a => a.k !== 'conejoZ' && (!['meer', 'cow'].includes(a.k) || !!SQ.E.puzle.sombra) && (a.k !== 'vaca' || SQ.E.A.some(b => b.k === 'cow'));
+  // qué dibujo lleva el bocadillo: su manía o, en el huerto, lo que le ha molestado
+  function dice(a, reprocha) {
+    const { puzle } = SQ.E;
+    if (reprocha && SQ.porque(puzle, a.k, SQ.puestos()) === 'barro') return 'barroNo';
+    return SQ.especie(a.k) === 'coon' && puzle.barro ? 'barroSi' : SQ.especie(a.k);
+  }
   // el bocadillo con lo que quiere: al cogerlo, si ya se sabe su manía; y en la fiesta, el primero que siga enfadado
   function pideAlgo(a, s, dt) {
     const { E } = SQ, avisa = s.lleva && E.guarda.sabe[SQ.especie(a.k)] && !a.nocabe && tieneMania(a);
     const reprocha = E.escena === 'fiesta' && a.mal && E.fin.t > 1.1 && a === E.A.find(b => b.mal);
-    a.boca += ((avisa || reprocha ? 1 : 0) - a.boca) * Math.min(1, dt * 12);
+    const gira = SQ.pideGirar(a);
+    if (gira) a.dice = 'gira'; else if (avisa || reprocha) a.dice = dice(a, reprocha);
+    a.boca += ((gira || avisa || reprocha ? 1 : 0) - a.boca) * Math.min(1, dt * 12);
   }
   // al dedo si lo hay, hacia donde lo llevan si lo llevan; si no, a su aire
   function hacia(a, s, c) {
@@ -62,13 +70,15 @@
     a.mira[0] += (tx / l - a.mira[0]) * q; a.mira[1] += (ty / l - a.mira[1]) * q;
     if (s.mima) a.lado += (SQ.entre((s.suj.x - c[0]) * 2.2, -1, 1) - a.lado) * Math.min(1, dt * 6);
   }
+  // por dónde lo tiene el dedo, en medidas del cuerpo sin girar
+  const enReposo = ({ lx, ly }, ang) => { const c = Math.cos(ang), s = Math.sin(ang); return { x: lx * c + ly * s, y: ly * c - lx * s }; };
   function corre(a, s, dt) {
     const { azar } = SQ.puertos, f = Math.min(1, dt * 12), va = s.lleva || a.salto > 0;
     if (a.ox === null) { a.ox = a.x; a.oy = a.y; }
     a.vx += ((va ? a.x - a.ox : 0) / dt - a.vx) * f; a.vy += ((va ? a.y - a.oy : 0) / dt - a.vy) * f;
     a.ox = a.x; a.oy = a.y;
     if (azar() < dt * 0.25) a.tic = a.tic !== undefined ? undefined : 1 + Math.floor(azar() * 2);   // una oreja que se mueve sola
-    a.tira = s.lleva ? { x: s.suj.lx, y: s.suj.ly } : null;
+    a.tira = s.lleva ? enReposo(s.suj, a.ang) : null;
   }
   const PASOS = [llevado, mimos, parpadea, seAburre, protesta, pideAlgo, mira, corre];
   SQ.siente = (a, dt) => {

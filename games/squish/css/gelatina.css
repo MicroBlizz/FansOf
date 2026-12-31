@@ -1,0 +1,43 @@
+/* Fans of Squish · los letreros y las monedas son de gelatina: tiemblan un poco al aparecer. Usa `scale` suelto para no pisar su `transform`. */
+#sq-cartel,
+#sq-frase,
+#sq-gano,
+.sq-cabecera {
+  animation: sq-gelatina 0.7s ease-out both;
+}
+#sq-gano {
+  animation-delay: 0.12s;
+}
+#sq-gano > .sq-mon,
+#sq-bolsa > .sq-mon {
+  animation: sq-gelatina 1.1s ease-in-out 0.5s both;
+}
+@keyframes sq-gelatina {
+  0% {
+    scale: 0.6 0.6;
+  }
+  30% {
+    scale: 1.18 0.84;
+  }
+  50% {
+    scale: 0.9 1.12;
+  }
+  70% {
+    scale: 1.06 0.95;
+  }
+  85% {
+    scale: 0.98 1.03;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sq-cartel,
+  #sq-frase,
+  #sq-gano,
+  .sq-cabecera,
+  .sq-mon {
+    animation: none !important;
+  }
+}

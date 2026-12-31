@@ -1,0 +1,54 @@
+/* Fans of Squish · los dibujos gelatinosos de los botones, la moneda y el cofre (tarea 1067). Son imágenes de Yoshi en img/iconos/. */
+img.sq-ico {
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  text-shadow: none;
+  filter: drop-shadow(0 calc(var(--u) * 0.03) calc(var(--u) * 0.02) rgba(53, 18, 26, 0.55));
+}
+img.sq-ico[hidden] {
+  display: none;
+}
+.sq-red img.sq-ico {
+  width: calc(var(--u) * 0.66);
+  height: calc(var(--u) * 0.66);
+}
+#sq-tienda img.sq-ico,
+#sq-retar img.sq-ico,
+#sq-podio img.sq-ico,
+#sq-pase img.sq-ico {
+  width: calc(var(--u) * 0.78);
+  height: calc(var(--u) * 0.78);
+  /* el dibujo asoma por arriba del botón, para que se vea grande sin tapar el nombre */
+  margin-top: calc(var(--u) * -0.36);
+}
+#sq-precio img.sq-video {
+  width: calc(var(--u) * 0.46);
+  height: calc(var(--u) * 0.46);
+}
+/* la música apagada: una raya roja encima de la nota */
+.sq-musica.sq-no::after {
+  content: "";
+  position: absolute;
+  width: 74%;
+  height: 11%;
+  border-radius: 99px;
+  background: #ee3b36;
+  border: calc(var(--u) * 0.03) solid #35121a;
+  transform: rotate(45deg);
+}
+/* la moneda */
+.sq-mon,
+.sq-gel .sq-mon {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: url("../img/iconos/moneda.webp") center / contain no-repeat;
+}
+.sq-d-cofre img {
+  width: calc(var(--u) * 3.4);
+  animation: sq-d-late 1.2s ease-in-out infinite;
+}

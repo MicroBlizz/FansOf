@@ -1,4 +1,4 @@
-// Fans of Squish · adaptador · dibujo plano · BOCADILLO: lo que quiere cada especie, sin una palabra. R: los retratos ya pintados de cada animal.
+// Fans of Squish · adaptador · dibujo plano · BOCADILLO: lo que quiere cada especie, sin una palabra (las del huerto, en huerto/bocadillos.js). R: los retratos ya pintados de cada animal.
 'use strict';
 (() => {
   const LUZ = '#ffe066', MENTA = '#bfeee0', CLARO = '#e8fbf5', ROJO = '#e8403a';
@@ -19,7 +19,7 @@
   function rejilla(g, filas, columnas, [ancho, alto], l, pinta) {
     for (let i = 0; i < filas; i++) for (let j = 0; j < columnas; j++) celda(g, (j - (columnas - 1) / 2) * ancho, (i - 1) * alto - 0.04, l, pinta(i, j) ? LUZ : MENTA);
   }
-  const QUIERE = {
+  const QUIERE = SQ.dibujo.quiere = {
     bunny(g, R) { pon(g, R.zana, -0.36, -0.04, 0.92); SQ.dibujo.corazon(g, 0.12, -0.02, 0.30, 1); pon(g, R.bunny, 0.50, -0.04, 0.62); },
     sq(g, R) { pon(g, R.sq1, -0.40, -0.02, 0.74); pon(g, R.sq2, 0.40, -0.02, 0.74); SQ.dibujo.corazon(g, 0, -0.26, 0.28, 1); },
     fox(g, R) { rejilla(g, 3, 3, [0.33, 0.33], 0.30, (i, j) => i !== 1 && j !== 1); pon(g, R.fox, -0.33, -0.37, 0.46); },
@@ -32,6 +32,7 @@
       g.setLineDash([0.07, 0.06]); g.beginPath(); g.moveTo(-0.16, -0.10); g.lineTo(0.16, -0.10); g.lineWidth = 0.05; g.lineCap = 'butt'; g.strokeStyle = ROJO; g.stroke(); g.setLineDash([]);
     },
   };
+  SQ.dibujo.piezas = { pon, celda, aspa, aSuAire, rejilla, LUZ, MENTA };
   function globo(g) {
     const caja = new Path2D();
     caja.roundRect(-0.82, -0.62, 1.64, 1.16, 0.40);

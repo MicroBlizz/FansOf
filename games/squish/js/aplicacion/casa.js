@@ -10,8 +10,10 @@
 
   SQ.abreCasa = () => {
     const { E } = SQ, { azar } = SQ.puertos;
-    visita = SQ.visita(SQ.INICIO, visita, azar);
+    const { huerto } = SQ.puertos, conHuerto = SQ.abierta(1) && huerto.listo;
+    visita = SQ.visita({ ...SQ.INICIO, maximo: SQ.INICIO.maximo + (conHuerto ? 1 : 0), sitios: SQ.INICIO.sitios.filter(q => !q.sala || conHuerto) }, visita, azar);
     Object.assign(E, { part: [], bums: [], tiros: [], humos: [], lio: null, tun: null, cola: [] });
+    Object.assign(E, { huerto: false, topo: null, z: 1, x0: 0, x1: SQ.W });
     E.tab.oculto = true; E.tiembla = 0;
     SQ.puertos.escena.tiembla(0);   // si se sale en pleno temblor, la cámara vuelve a su sitio
     for (const q of E.charcos) { q.t = 9; q.a = null; }
@@ -19,7 +21,7 @@
     E.A = visita.map(({ k, x, y, trastada }) => {
       const a = E.todos.find(b => b.k === k);
       a.gesto();
-      a.en = SQ.enLaCasa(x, y); a.reset();
+      a.en = SQ.enLaCasa(x, y); SQ.ponGiro(a, 0); a.reset();
       a.casa = { x: a.en[0], y: a.en[1], t: azar() * 1.2, antes: 0, trastada, despierto: 0, toque: 9 };
       return a;
     });

@@ -1,0 +1,209 @@
+/* Fans of Squish · las pantallas para que no empache (tarea 1066): cofre, mimos, siesta, puzle de hoy y trastada; y sus dos botones del inicio. */
+.sq-diario {
+  top: calc(var(--u) * 1.3);
+}
+.sq-diario[hidden] {
+  display: none;
+}
+#sq-hoy {
+  left: calc(var(--u) * 0.16);
+}
+#sq-trastada {
+  right: calc(var(--u) * 0.16);
+}
+.sq-diario span {
+  position: absolute;
+  top: 104%;
+  left: -30%;
+  right: -30%;
+  font-size: calc(var(--u) * 0.23);
+  line-height: 1;
+  text-align: center;
+}
+.sq-diario.sq-nuevo {
+  animation: sq-d-late 1.4s ease-in-out infinite;
+}
+#sq-descanso {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--u) * 0.4) calc(var(--u) * 0.2);
+  background: #b9714a url('../img/suelo.webp') center / cover;
+  text-align: center;
+  color: #35121a;
+  font: 700 calc(var(--u) * 0.32)/1.2 Fredoka, system-ui, sans-serif;
+  overflow: hidden;
+}
+#sq-descanso[hidden] {
+  display: none;
+}
+#sq-descanso.sq-d-cofre {
+  background: #8a4a24 url('../img/suelo-huerto.webp') center / cover;
+}
+.sq-d-titulo {
+  font-size: calc(var(--u) * 0.62);
+  color: #fff;
+  -webkit-text-stroke: calc(var(--u) * 0.14) #35121a;
+  paint-order: stroke fill;
+}
+.sq-d-medio {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+}
+#sq-descanso .sq-gel {
+  position: relative;
+  min-width: 60%;
+  min-height: calc(var(--u) * 0.95);
+}
+.sq-d-nota {
+  background: #fff3dc;
+  border: calc(var(--u) * 0.05) solid #35121a;
+  border-radius: 99px;
+  padding: calc(var(--u) * 0.08) calc(var(--u) * 0.24);
+  max-width: 96%;
+}
+.sq-d-oro {
+  background: #ffd23a;
+}
+.sq-d-doble {
+  font-size: calc(var(--u) * 1.8);
+  color: #ffd23a;
+  -webkit-text-stroke: calc(var(--u) * 0.2) #35121a;
+  paint-order: stroke fill;
+}
+.sq-d-barra {
+  width: 70%;
+  height: calc(var(--u) * 0.3);
+  border: calc(var(--u) * 0.05) solid #35121a;
+  border-radius: 99px;
+  background: #fff;
+  overflow: hidden;
+}
+.sq-d-barra i {
+  display: block;
+  height: 100%;
+  background: #52cc2e;
+  transform-origin: left;
+  animation: sq-d-llena linear both;
+}
+.sq-d-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+.sq-d-bicho {
+  position: relative;
+  width: 33%;
+}
+.sq-d-grandes .sq-d-bicho {
+  width: 46%;
+}
+.sq-d-bicho canvas {
+  display: block;
+  width: 100%;
+  max-height: calc(var(--u) * 2.6);
+  object-fit: contain;
+}
+.sq-d-dormidos canvas {
+  transform: rotate(-24deg);
+  animation: sq-d-late 2.4s ease-in-out infinite;
+}
+.sq-d-zz {
+  position: absolute;
+  top: 0;
+  right: 8%;
+  color: #fff;
+  font-size: calc(var(--u) * 0.5);
+  -webkit-text-stroke: calc(var(--u) * 0.1) #35121a;
+  paint-order: stroke fill;
+  animation: sq-d-sube 2.4s ease-in-out infinite;
+}
+.sq-d-bota canvas {
+  animation: sq-d-bota 0.5s;
+}
+.sq-d-corazon {
+  position: absolute;
+  top: 25%;
+  width: calc(var(--u) * 0.42);
+  height: calc(var(--u) * 0.42);
+  background: #ff5a7a;
+  clip-path: path('M12 21C4 15 2 11 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 3-2 7-10 13z');
+  pointer-events: none;
+  animation: sq-d-sube 0.9s ease-out both;
+}
+.sq-d-suelo {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  margin-top: calc(var(--u) * 0.2);
+}
+#sq-descanso .sq-d-cosa {
+  position: absolute;
+  width: 24%;
+  background: none;
+  padding: 0;
+  transform: rotate(var(--giro));
+  transition: transform 0.3s, opacity 0.3s;
+}
+.sq-d-cosa canvas {
+  display: block;
+  width: 100%;
+}
+#sq-descanso .sq-d-fuera {
+  opacity: 0;
+  transform: scale(0.2) rotate(180deg);
+  pointer-events: none;
+}
+.sq-d-culpable {
+  position: absolute;
+  bottom: 0;
+  left: 33%;
+  width: 34%;
+}
+.sq-d-culpable canvas {
+  display: block;
+  width: 100%;
+}
+@keyframes sq-d-late {
+  50% {
+    scale: 1.07;
+  }
+}
+@keyframes sq-d-llena {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sq-d-sube {
+  to {
+    translate: 0 calc(var(--u) * -0.7);
+    opacity: 0;
+  }
+}
+@keyframes sq-d-bota {
+  35% {
+    transform: scale(1.14, 0.84);
+  }
+  65% {
+    transform: scale(0.94, 1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sq-descanso *,
+  .sq-diario.sq-nuevo {
+    animation: none !important;
+  }
+  .sq-d-barra i {
+    animation: sq-d-llena 60s linear both !important;
+  }
+}

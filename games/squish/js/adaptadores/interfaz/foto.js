@@ -42,11 +42,13 @@ SQ.creaFoto = (escena, voz) => {
     g.restore();
   }
   function retrata(A) {
-    const antes = A.map(a => [a.x, a.y]), sitios = pose(A);
+    const antes = A.map(a => [a.x, a.y, a.giro]);
+    for (const a of A) SQ.ponGiro(a, 0);   // en la foto salen todos derechos
+    const sitios = pose(A);
     for (const a of A) posa(a, sitios[a.k], A.length === 1);
     const x0 = Math.min(...A.map(a => a.x - a.w / 2)), x1 = Math.max(...A.map(a => a.x + a.w / 2)), y0 = Math.min(...A.map(a => a.y - a.h / 2 - 0.35)), y1 = Math.max(...A.map(a => a.y + a.h / 2));
     const lado = Math.max(x1 - x0, y1 - y0) * 1.16, c = escena.retrato(A.map(a => a.b.g), [(x0 + x1) / 2 - lado / 2, (y0 + y1) / 2 - lado / 2, lado, lado], 720, rayos);
-    A.forEach((a, i) => { [a.x, a.y] = antes[i]; a.b.pon(a.x, a.y, 0); a.contento = 99; a.limpio(); a.sello = ''; });
+    A.forEach((a, i) => { [a.x, a.y] = antes[i]; SQ.ponGiro(a, antes[i][2]); a.b.pon(a.x, a.y, 0); a.contento = 99; a.limpio(); a.sello = ''; });
     return c;
   }
   return () => {

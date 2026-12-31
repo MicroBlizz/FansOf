@@ -1,6 +1,11 @@
 // Fans of Squish · Inglés de las notas de novedades (las carga la portada al abrir su ficha o Todas las novedades, ADR 261).
 'use strict';
 IDIOMA.add({
+  // 0.3.0
+  "<b>Abre el huerto</b>: 60 niveles nuevos con el topo minero. Se entra con 80 estrellas de la cocina.": "<b>The garden is open</b>: 60 new levels with the miner mole. You need 80 kitchen stars to get in.",
+  "<b>Cada día, algo nuevo</b>: el puzle de hoy, la trastada, mimos, siesta y cofre cada 10 niveles.": "<b>Something new every day</b>: today's puzzle, the mischief, cuddles, naps and a chest every 10 levels.",
+  "<b>Pica a tus amigos</b>: mándales tu tiempo con un enlace, o juega el Reto del huerto.": "<b>Challenge your friends</b>: send them your time with a link, or play the Garden Challenge.",
+  "Microblizz ha plantado un becario en el huerto. De momento no brota.": "Microblizz planted an intern in the garden. Nothing has sprouted yet.",
   // 0.2.1
   "<b>La Madriguera abre a los amigos</b>: con el enlace se juega directamente, sin cuenta ni registro.": "<b>The Burrow is open to friends</b>: with the link you play straight away, no account or sign-up.",
   "Microblizz ha puesto un felpudo en la entrada. CrazyBunny ya se ha comido la mitad.": "Microblizz put a doormat at the entrance. CrazyBunny has already eaten half of it.",

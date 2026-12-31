@@ -19,6 +19,7 @@
   }
   function entrada(E, dt) {
     if (E.entrada > 0) E.entrada -= dt;
+    E.iris = Math.min(1, E.iris + dt / 0.4);
     for (const a of E.A) if (a.cae !== undefined) cae(a, dt);
   }
   // cuánto lleva sin tocar nada: la mano de ayuda sale sola
@@ -28,12 +29,16 @@
   const fijos = E => E.lio || E.tun || E.vuelos.length;   // en un lío, en el túnel o volando, el cuerpo va clavado a su sitio
   SQ.mueveCuerpo = (a, dt) => {
     const { E } = SQ, N = Math.max(1, Math.round(dt * 200)), feliz = a.contento > 0, asusta = a.susto > 0 || a.nocabe, redondea = v => Math.round(v * 20) / 20;
-    if (fijos(E)) a.b.pon(a.x, a.y, 0); else for (let i = 0; i < N; i++) a.b.paso(dt / N, a.x, a.y, 0, a.tira);
+    if (fijos(E)) a.b.pon(a.x, a.y, a.ang); else for (let i = 0; i < N; i++) a.b.paso(dt / N, a.x, a.y, a.ang, a.tira);
     a.b.pinta({ rojo: redondea(a.rojo), hollin: redondea(Math.max(a.hollin, a.sucio * 0.45)), nitidez: redondea(a.nitidez) });
+    // en el suelo esperan a la talla que quepa; en la mano o puestos, a la suya
+    const haciaElTablero = E.vuelos.some(v => v.a === a && v.y < E.OY + E.puzle.R);
+    const suelto = E.escena === 'juego' && !a.puesto && !haciaElTablero && !(E.suj && E.suj.a === a && E.suj.modo === 'lleva');
+    a.talla += ((suelto ? E.talla : 1) - a.talla) * Math.min(1, dt * 14);
     const brinca = a.brinco > 0 ? Math.abs(Math.sin(a.brinco / 0.4 * Math.PI)) * 0.45 : 0, baila = feliz ? Math.abs(Math.sin(E.tau * 6.5 + a.fila * 0.7)) * 0.35 : 0;
     a.b.huesos({
       dt, tau: E.tau, alza: a.alza, mira: a.mira, mimo: a.mimo, lado: a.lado, baila: feliz, tiembla: asusta || a.tiembla, susto: asusta, tapa: a.nocabe,
-      vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s, sy: a.sy, gy: a.gy, bota: a.salto + brinca + baila,
+      vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s * a.talla, sy: a.sy, gy: a.gy + Math.sin(E.tau * 7 + a.fila) * 0.09 * Math.min(1.6, a.mareado || 0), bota: a.salto + brinca + baila,
     });
   };
   const viven = (lista, dt, dura) => lista.filter(q => (q.t += dt) < (dura || q.d));
@@ -47,14 +52,22 @@
     E.tiembla *= Math.pow(0.02, dt);
     if (E.tiembla < 0.004) E.tiembla = 0;
   }
+  // segundos de juego de verdad (no los de `dt`, que se recorta si el móvil va justo); medio segundo como mucho por cuadro, para no contar las pausas
+  function cronometra(E) {
+    const t = SQ.puertos.ahora();
+    if (E.escena === 'juego' && E.entrada <= 0 && E.marca) E.crono += Math.min(0.5, (t - E.marca) / 1000);
+    E.marca = t;
+  }
   SQ.mueve = dt => {
     const { E } = SQ, { voz, escena } = SQ.puertos;
     E.tau += dt;
+    cronometra(E);
     if (E.escena === 'inicio') { SQ.sigueCasa(dt); return; }
     if (E.escena === 'foto') return;
     SQ.sigueLio(dt); SQ.sigueVuelos(dt); SQ.sigueTunel(dt);
     tablero(E, dt); entrada(E, dt); SQ.sigueFiesta(dt); espera(E, dt);
-    for (const a of E.A) SQ.siente(a, dt);
+    SQ.sigueHuerto(dt);
+    for (const a of E.A) { SQ.siente(a, dt); SQ.sigueGiro(a, dt); }
     voz.ronronea(E.suj && E.suj.modo !== 'lleva' ? E.suj.a.mimo : 0, E.suj ? E.suj.a.d : '');
     for (const a of E.A) SQ.mueveCuerpo(a, dt);
     SQ.mueveEfectos(dt);

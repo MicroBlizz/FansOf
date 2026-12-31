@@ -77,8 +77,9 @@
   }
   // las patitas van con la cabeza, aunque cuelguen del pecho
   function tapaOjos(cu, e, tp) {
-    const k = 1 - tp, sube = Math.sin(tp * Math.PI) * 0.25, h0 = cu.hu[0], h1 = cu.hu[e.pi], gira = h0.rotation.y - h1.rotation.y;
-    const q = new THREE.Vector3(e.o[0] + e.pa[0] - cu.r0[0], 0, e.o[2] + e.pa[2] - cu.r0[2]).applyEuler(h0.rotation).add(h0.position).sub(h1.position).applyEuler(new THREE.Euler(0, -h1.rotation.y, 0));
+    const k = 1 - tp, sube = Math.sin(tp * Math.PI) * 0.25, h0 = cu.hu[0], h1 = cu.hu[e.pi], hija = h1.parent === h0;
+    const gira = (hija ? 0 : h0.rotation.y) - h1.rotation.y, q = new THREE.Vector3(e.o[0] + e.pa[0] - cu.r0[0], 0, e.o[2] + e.pa[2] - cu.r0[2]);
+    if (hija) q.sub(h1.position).setY(0).applyQuaternion(h1.quaternion.clone().invert()); else q.applyEuler(h0.rotation).add(h0.position).sub(h1.position).applyEuler(new THREE.Euler(0, -h1.rotation.y, 0));
     e.b.position.set(e.r[0] * k + q.x * tp, e.r[1] * k + e.o[1] * tp + sube, e.r[2] * k + q.z * tp);
     e.b.rotation.set(e.c * k, e.a * k + (e.gi + vuelta(gira)) * tp, 0);
   }

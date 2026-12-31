@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 40 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 41 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
 // Fans of Squish · adaptador · MODELOS: trae y abre las mallas de modelos/<nombre>.bin (comprimidas con gzip). Dentro: 4 bytes con lo que ocupa
 // la ficha, la ficha en JSON (j: articulaciones, x: piezas que cuelgan, cara, m: mallas con el [inicio, bytes] de cada lista) y las listas.
 'use strict';
@@ -1694,23 +1694,34 @@ SQ.creaAlmacenLocal = (clave, almacenamiento, alCambiar = () => {}) => ({
 });
 
 ;
-// Fans of Squish · adaptador · RANKING (puerto `ranking`): el nombre y el récord del Reto sin fin en el servidor (servidor/360-squish-ranking.sql),
-// con la cuenta de core (vale la de invitado, sin registro). Siempre se manda el récord guardado, no cada partida: si un envío falla, el siguiente lo arregla.
+// Fans of Squish · adaptador · RANKING (puerto `ranking`): el nombre, los récords de los dos Retos, el puzle de hoy y la liga de amigos en el servidor
+// (servidor/360 y 362), con la cuenta de core (vale la de invitado, sin registro). Siempre se manda lo guardado, no cada partida: si un envío falla, el siguiente lo arregla.
 'use strict';
 SQ.creaRanking = (cuenta, progreso) => {
   const activa = () => !!(cuenta && cuenta.activa);
-  async function manda() {
-    const { record } = progreso();
-    if (!activa() || !record) return;
-    try { await cuenta.rpc('squish_marca', { p_rondas: record }); } catch (e) { console.warn('Squish: no se sube el récord; se reintenta luego', e); }
+  async function intenta(funcion, datos) {
+    try { await cuenta.rpc(funcion, datos); } catch (e) { console.warn('Squish: no se sube (' + funcion + '); se reintenta luego', e); }
   }
+  async function manda() {
+    if (!activa()) return;
+    const { record, recordHuerto, marcaHoy } = progreso();
+    if (record) await intenta('squish_marca', { p_rondas: record });
+    if (recordHuerto) await intenta('squish_marca_huerto', { p_rondas: recordHuerto });
+    // el servidor solo admite las de ayer a mañana: una más vieja ya no entra
+    if (marcaHoy && marcaHoy.dia >= SQ.dia(SQ.puertos.hora() - 86400000)) await intenta('squish_hoy_marca', { p_dia: marcaHoy.dia, p_estrellas: marcaHoy.e, p_segundos: marcaHoy.s });
+  }
+  const PIDE = {
+    cocina: () => ['squish_ranking', {}], huerto: () => ['squish_ranking_huerto', {}],
+    hoy: dia => ['squish_hoy_ranking', { p_dia: dia }], liga: dia => ['squish_liga', { p_dia: dia }],
+  };
   return {
     get activa() { return activa(); },
     sube: manda,
     ponNombre: nombre => cuenta.rpc('squish_nombre', { p_nombre: nombre }, e => /nombre_/.test(String(e && e.message))),
-    async lista() {
+    // `cual`: cocina, huerto, hoy o liga; `dia`, el del móvil (para hoy y liga)
+    async lista(cual = 'cocina', dia) {
       await manda();
-      return (await cuenta.rpc('squish_ranking', {})) || { lista: [], yo: null, nombre: null };
+      return (await cuenta.rpc(...PIDE[cual](dia))) || { lista: [], yo: null, nombre: null };
     },
   };
 };
@@ -1852,8 +1863,7 @@ SQ.creaPantalla = () => {
     record: () => tr('¡Récord nuevo!'), igual: () => tr('¡Igualas tu récord!'),
     casi: q => tr('¡Te has quedado a {n}!', { n: q.falta }), nada: q => tr('Récord: {n}', { n: q.antes }),
   };
-  function final(hechas, que, ganado, huerto) {
-    $('podio2').hidden = !!huerto;   // el Reto del huerto aún no tiene ranking en el servidor
+  function final(hechas, que, ganado) {
     $('hasta').textContent = hechas; $('fines').textContent = FINALES[que.tipo](que);
     $('ganadas2').lastElementChild.textContent = '+' + ganado;
   }
@@ -2087,6 +2097,119 @@ SQ.creaDescansoUi = ({ voz, retratos, escena }) => {
 };
 
 ;
+// Fans Of · LISTA DE AMIGOS común a todos los juegos (tarea #145, ADR 189): código de amigo de 8 letras, enlace ?amigo=CODIGO, lista, sugeridos y avisos.
+// No se carga sola: cada juego que la usa la pide en su lista (NUCLEO.juego({ despues: ['../../core/js/sistema/amigos.js', ...] })), como salas.js.
+// El servidor son las funciones amigos_* (servidor/178-amigos.sql). Un solo global, AMIGOS, en tres capas:
+// · Reglas puras: ALFABETO, TOPE, limpiaCodigo(texto), enlace(base, codigo), codigoDe(search), motivoTexto(motivo), normalizaLista(r).
+// · Casos de uso por puertos: AMIGOS.crea({ cuenta, juego, activo?, enLinea }) → { miCodigo, quien, anadir, quitar, conocido(idSala), avisar, lista }.
+//   Todos devuelven Promise de { ok:true, … } o { ok:false, motivo } y NUNCA lanzan. cuenta es CUENTA (o null), activo() el flag del juego, o `grifo: 'nombre'` (cerrado sin fila); ambos opcionales: sin ellos, siempre abierto y enLinea() la red.
+//   Motivos propios: codigo (texto que no es un código, sin llamar al servidor), cerrado, sin_sesion, sin_red, servidor; los del servidor pasan tal cual
+//   (no_existe, propio, ya, lleno, no_amigo, tope…).
+// · Adaptador al final: quitaCodigoUrl() (lo único que toca location e history).
+'use strict';
+const AMIGOS = (() => {
+  const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', TOPE = 100, LARGO = 8, NOMBRE = 14;
+  const traduce = s => (typeof tr === 'function' ? tr(s) : s);
+  const texto = v => (typeof v === 'string' ? v : '');
+  // una frase por motivo; el inglés va en el diccionario de core (cada frase pasa por tr() al pedirla)
+  const FRASES = {
+    no_existe: 'Ese enlace de amigo no existe.', propio: 'Ese es tu propio enlace.', ya: 'Ya sois amigos.',
+    lleno: 'Tu lista de amigos está llena (100).', no_amigo: 'Esa persona ya no está en tu lista de amigos.',
+    tope: 'Has avisado a demasiados amigos. Prueba más tarde.', cerrado: 'Los amigos aún no están abiertos.',
+    sin_sesion: 'Entra con tu cuenta para usar los amigos.', sin_red: 'Sin conexión. Prueba otra vez en un momento.',
+    servidor: 'El servidor no ha contestado bien. Prueba otra vez.', codigo: 'Ese código de amigo no es válido.',
+  };
+  const motivoTexto = motivo => traduce(FRASES[motivo] || FRASES.servidor);
+
+  // el código de amigo: 8 letras o cifras del alfabeto, sin importar mayúsculas ni espacios
+  function limpiaCodigo(t) {
+    const c = texto(t).replace(/\s+/g, '').toUpperCase();
+    const bien = c.length === LARGO && [...c].every(x => ALFABETO.includes(x));
+    return bien ? { ok: true, codigo: c } : { ok: false, error: 'codigo' };
+  }
+  // la base es la dirección de la página sin query ni hash; el enlace lleva solo ?amigo=
+  const enlace = (base, codigo) => { const u = new URL(base); u.search = ''; u.hash = ''; u.searchParams.set('amigo', codigo); return u.toString(); };
+  const codigoDe = search => { const m = /[?&]amigo=([^&#]*)/.exec(texto(search)); const c = m ? limpiaCodigo(m[1]) : null; return c && c.ok ? c.codigo : null; };
+
+  // la lista que llega del servidor, siempre completa: nombres cortos y sin entradas sin código
+  const nombre = v => texto(v).trim().slice(0, NOMBRE);
+  const entradas = (v, extra) => (Array.isArray(v) ? v : []).flatMap(e => {
+    const c = limpiaCodigo(e && e.codigo);
+    return c.ok ? [Object.freeze({ ...extra(e), codigo: c.codigo, nombre: nombre(e.nombre) })] : [];
+  });
+  const objeto = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  function normalizaLista(r) {
+    const o = objeto(r);
+    const mio = limpiaCodigo(o.codigo);
+    return Object.freeze({
+      codigo: mio.ok ? mio.codigo : null,
+      amigos: Object.freeze(entradas(o.amigos, () => ({}))),
+      sugeridos: Object.freeze(entradas(o.sugeridos, e => ({ motivo: texto(e.motivo) }))),
+      avisos: Object.freeze(entradas(o.avisos, e => ({ tipo: texto(e.tipo), datos: objeto(e.datos) }))),
+    });
+  }
+
+  function crea({ cuenta, juego, activo = null, grifo = '', enLinea = () => true }) {
+    if (grifo && !activo) activo = () => NUCLEO.grifo(grifo, 'Amigos y salas con código', false);   // grifo permanente (ADR 359); cerrado sin fila
+    const ok = v => Object.freeze({ ok: true, ...v });
+    const no = motivo => Object.freeze({ ok: false, motivo });
+    // un fallo que no se arregla reintentando es del servidor; lo demás, sin red
+    const definitivo = e => { const n = e && e.estado; return n >= 400 && n < 500 && n !== 401 && n !== 408 && n !== 429; };
+    const sesion = () => {
+      if (activo && !activo()) return no('cerrado');
+      if (!cuenta || !cuenta.activa || !cuenta.usuario) return no('sin_sesion');
+      return enLinea() ? null : no('sin_red');
+    };
+    async function llama(nombreFn, cuerpo) {
+      const cerrada = sesion();
+      if (cerrada) return cerrada;
+      try {
+        const r = await cuenta.rpc('amigos_' + nombreFn, { p_juego: juego, ...cuerpo });
+        return r && typeof r === 'object' && typeof r.ok === 'boolean' ? r : no('servidor');
+      } catch (e) { return no(definitivo(e) ? 'servidor' : 'sin_red'); }
+    }
+    // los que piden un código: uno inválido ni sale; un código de amigo siempre va en mayúsculas
+    async function conCodigo(nombreFn, t, resto = {}) {
+      const c = limpiaCodigo(t);
+      return c.ok ? llama(nombreFn, { p_codigo: c.codigo, ...resto }) : no('codigo');
+    }
+    let mio = null;   // { usuario, codigo }: el código no cambia, se pide una vez por cuenta
+    async function miCodigo() {
+      if (!mio || (cuenta && mio.usuario !== cuenta.usuario)) {
+        const r = await llama('mi_codigo', {});
+        if (!r.ok) return r;
+        const c = limpiaCodigo(r.codigo);
+        if (!c.ok) return no('servidor');
+        mio = { usuario: cuenta.usuario, codigo: c.codigo };
+      }
+      return ok({ codigo: mio.codigo });
+    }
+    const quien = t => conCodigo('quien', t);
+    const anadir = t => conCodigo('anadir', t);
+    const quitar = t => conCodigo('quitar', t);
+    const avisar = (t, tipo, datos) => conCodigo('avisar', t, { p_tipo: tipo, p_datos: datos || {} });
+    // la sala es su id numérico (salas.sala, no el código de 4 letras): un entero positivo
+    async function conocido(sala) {
+      return Number.isSafeInteger(sala) && sala > 0 ? llama('conocido', { p_sala: sala }) : no('codigo');
+    }
+    async function lista() {
+      const r = await llama('lista', {});
+      return r.ok ? ok(normalizaLista(r)) : r;
+    }
+    return Object.freeze({ miCodigo, quien, anadir, quitar, conocido, avisar, lista });
+  }
+
+  // Adaptador: quita ?amigo= de la dirección para que recargar no vuelva a añadir al mismo amigo
+  const quitaCodigoUrl = () => {
+    try { const u = new URL(location.href); u.searchParams.delete('amigo'); history.replaceState(null, '', u.toString()); }
+    catch (e) { /* da igual: sin location o sin history (tests, webview) la dirección se queda como estaba */ }
+  };
+
+  return Object.freeze({ ALFABETO, TOPE, limpiaCodigo, enlace, codigoDe, motivoTexto, normalizaLista, crea, quitaCodigoUrl });
+})();
+if (typeof module !== 'undefined') module.exports = AMIGOS;
+
+;
 // Fans of Squish · adaptador · COMPARTIR: la ventana de compartir del móvil o, donde no la hay, copiar el texto con su enlace.
 'use strict';
 // la dirección de esta página, sin lo que lleve detrás: en la alfa apunta a la alfa y en la web de verdad, a la web
@@ -2102,9 +2225,10 @@ SQ.comparte = async (texto, url) => {
 };
 
 ;
-// Fans of Squish · adaptador · RETAR A UN AMIGO (tarea 1068): mandar el enlace al ganar y, a quien lo abre, preguntarle si acepta.
+// Fans of Squish · adaptador · AMIGOS (tarea 1068): mandar un reto al ganar o una invitación a la liga y, a quien abre el enlace, preguntarle si acepta.
+// `lista` es la de core (AMIGOS.crea).
 'use strict';
-SQ.creaRetoAmigoUi = pantalla => {
+SQ.creaRetoAmigoUi = ({ pantalla, rankingUi, lista, ranking }) => {
   const { $, E } = SQ;
   let pendiente = null;
   const cierra = () => { pendiente = null; $('desafio').hidden = true; };
@@ -2113,48 +2237,92 @@ SQ.creaRetoAmigoUi = pantalla => {
     if (n === -2) return dia === SQ.dia(SQ.puertos.hora()) ? null : tr('Ese puzle de hoy ya pasó. ¡Prueba el de hoy!');
     return SQ.existe(SQ.habitacionDe(n)) ? null : tr('Ese nivel aún no está abierto');
   }
+  function pregunta(quien, marca, boton, haz) {
+    pendiente = haz;
+    $('desafio-quien').textContent = quien; $('desafio-marca').textContent = marca; $('acepta').textContent = boton;
+    $('desafio').hidden = false;
+  }
+  async function apunta(codigo) {
+    try { await ranking.lista('cocina'); } catch (e) { console.warn('Squish: sin cuenta todavía', e); }   // la primera vez crea la de invitado
+    const r = await lista.anadir(codigo);
+    if (!r.ok && r.motivo !== 'ya') { pantalla.aviso(AMIGOS.motivoTexto(r.motivo), 3500); return; }
+    rankingUi.abre('liga');
+  }
+  function invitado(codigo) {
+    const de = new URLSearchParams(location.search).get('de');
+    AMIGOS.quitaCodigoUrl();
+    history.replaceState(null, '', SQ.direccion() + location.hash);
+    pregunta(tr('{de} te invita a su liga', { de: (de || '').slice(0, 16) || tr('Un amigo') }), tr('Cada puzle de hoy suma estrellas. El lunes, corona para quien gane.'), tr('¡Me apunto!'), () => apunta(codigo));
+  }
   return {
     cierra,
+    async invita() {
+      const r = await lista.miCodigo();
+      if (!r.ok) { pantalla.aviso(AMIGOS.motivoTexto(r.motivo), 3500); return; }
+      const enlace = AMIGOS.enlace(SQ.direccion(), r.codigo) + (E.guarda.nombre ? '&de=' + encodeURIComponent(E.guarda.nombre) : '');
+      SQ.comparte(tr('Únete a mi liga de Fans of Squish y a ver quién gana la corona.'), enlace);
+    },
     manda(mia) {
       const texto = tr('Lo he hecho en {s} segundos en Fans of Squish. ¿Me ganas?', { s: mia.s });
       SQ.comparte(texto, SQ.enlaceReto(SQ.direccion(), { ...mia, de: E.guarda.nombre }));
     },
     // al abrir el juego: si la dirección trae un reto, se pregunta y se quita de la barra para que no salga otra vez al recargar
     recibe() {
+      const codigo = AMIGOS.codigoDe(location.search);
+      if (codigo) { invitado(codigo); return; }
       const q = SQ.leeReto(location.search, SQ.PUZLES.length);
       if (!q) return;
       history.replaceState(null, '', SQ.direccion() + location.hash);
       const no = pega(q);
       if (no) { pantalla.aviso(no, 3500); return; }
-      pendiente = q;
       const puzle = q.n === -2 ? tr('Puzle de hoy') : tr(SQ.habitacionDe(q.n) ? 'Huerto {n}' : 'Cocina {n}', { n: q.n + 1 });
-      $('desafio-quien').textContent = tr('{de} te reta: {puzle}', { de: q.de || tr('Un amigo'), puzle });
-      $('desafio-marca').textContent = tr('Lo hizo en {s} segundos con {e} estrellas. ¿Le ganas?', { s: q.s, e: q.e });
-      $('desafio').hidden = false;
+      pregunta(tr('{de} te reta: {puzle}', { de: q.de || tr('Un amigo'), puzle }), tr('Lo hizo en {s} segundos con {e} estrellas. ¿Le ganas?', { s: q.s, e: q.e }), tr('¡A por ello!'), () => SQ.abreDuelo(q));
     },
     acepta() {
-      const q = pendiente;
+      const haz = pendiente;
       cierra();
-      if (q) SQ.abreDuelo(q);
+      if (haz) haz();
     },
   };
 };
 
 ;
-// Fans of Squish · adaptador · RANKING en pantalla: los que más rondas aguantan en el Reto sin fin, y ponerse nombre la primera vez.
+// Fans of Squish · adaptador · RANKING en pantalla: las pestañas (puzle de hoy, liga de amigos y los dos Retos) y ponerse nombre la primera vez.
+// Sin SQ.puertos.amigos (la web de verdad) solo sale el Reto de la cocina, sin pestañas.
 'use strict';
 SQ.creaRankingUi = (ranking, guarda, salva) => {
   const { $ } = SQ, crea = (etiqueta, clase, texto = '') => Object.assign(document.createElement(etiqueta), { className: clase, textContent: texto });
-  let turno = 0;   // si se cierra mientras llega la respuesta, no se pinta nada
+  let turno = 0, cual = 'cocina';   // si se cierra o se cambia de pestaña mientras llega la respuesta, no se pinta
   const dice = texto => $('filas').replaceChildren(crea('p', 'sq-vacio', texto));
+  const VALOR = {
+    cocina: f => f.rondas, huerto: f => f.rondas,
+    hoy: f => `${f.estrellas}★ ${f.segundos} s`, liga: f => (f.dias ? `${f.estrellas}★` : '—'),
+  };
+  const VACIO = { hoy: 'Aún nadie ha hecho el puzle de hoy. ¡Estrénalo!', cocina: 'Aún no hay nadie. ¡Estrénalo!', huerto: 'Aún no hay nadie. ¡Estrénalo!' };
   function fila(f) {
     const q = crea('div', 'sq-fila' + (f.yo ? ' sq-yo' : '') + (f.puesto <= 3 ? ' sq-podio-' + f.puesto : ''));
-    q.append(crea('b', 'sq-puesto', f.puesto), crea('span', '', f.nombre), crea('b', '', f.rondas));
+    q.append(crea('b', 'sq-puesto', f.puesto), crea('span', '', f.nombre || tr('Sin nombre')), crea('b', '', VALOR[cual](f)));
     return q;
   }
-  function pinta({ lista, yo }) {
-    const mia = yo && !lista.some(f => f.yo) ? [fila(yo)] : [];
-    if (lista.length) $('filas').replaceChildren(...lista.map(fila), ...mia); else dice(tr('Aún no hay nadie. ¡Estrénalo!'));
+  // la liga: quién se llevó la corona la semana pasada, quién quedó el último, y el botón para meter a más gente
+  function liga({ lista, pasada }) {
+    const nombre = q => (q.yo ? tr('Tú') : q.nombre || tr('Sin nombre')), trozos = [];
+    if (pasada) {
+      const corona = crea('p', 'sq-pasada');
+      corona.innerHTML = SQ.iconos.corona;
+      corona.append(crea('span', '', tr('Corona de la semana pasada: {n}', { n: nombre(pasada.primero) })));
+      trozos.push(corona, crea('p', 'sq-ultimo', tr('{n} quedó el último. Las ardillas aún se ríen.', { n: nombre(pasada.ultimo) })));
+    }
+    trozos.push(...lista.map(fila));
+    if (lista.length < 2) trozos.push(crea('p', 'sq-vacio', tr('Invita a un amigo: cada puzle de hoy suma sus estrellas y el lunes hay corona.')));
+    const invita = Object.assign(crea('button', 'sq-gel sq-verde sq-invita', tr('Invitar a un amigo')), { type: 'button' });
+    invita.addEventListener('click', () => SQ.puertos.retoAmigo.invita());
+    $('filas').replaceChildren(...trozos, invita);
+  }
+  function pinta(datos) {
+    if (cual === 'liga') { liga(datos); return; }
+    const { lista, yo } = datos, mia = yo && !lista.some(f => f.yo) ? [fila(yo)] : [];
+    if (lista.length) $('filas').replaceChildren(...lista.map(fila), ...mia); else dice(tr(VACIO[cual]));
   }
   function pideNombre(si) {
     $('mote').hidden = !si; $('cambia').hidden = si || !guarda().nombre;
@@ -2164,7 +2332,7 @@ SQ.creaRankingUi = (ranking, guarda, salva) => {
   async function pide() {
     const mio = ++turno;
     try {
-      const datos = await ranking.lista();
+      const datos = await ranking.lista(cual, SQ.dia(SQ.puertos.hora()));
       if (mio !== turno) return;
       if ((datos.nombre || '') !== guarda().nombre) { guarda().nombre = datos.nombre || ''; salva(); }   // manda el del servidor: puede que se cambiara en otro aparato
       pinta(datos); pideNombre(!guarda().nombre);
@@ -2173,11 +2341,18 @@ SQ.creaRankingUi = (ranking, guarda, salva) => {
       if (mio === turno) dice(tr('Ahora no hay conexión. Prueba luego.'));
     }
   }
-  function abre() {
-    $('ranking').hidden = false; $('mote').hidden = $('cambia').hidden = true; $('mote-aviso').textContent = '';
-    if (!ranking.activa) { dice(tr('Ahora no hay conexión. Prueba luego.')); return; }
+  function ve(pestana) {
+    cual = pestana;
+    for (const b of $('pestanas').children) b.classList.toggle('sq-puesta', b.dataset.cual === cual);
+    $('mote').hidden = $('cambia').hidden = true; $('mote-aviso').textContent = '';
+    if (!ranking.activa) { turno++; dice(tr('Ahora no hay conexión. Prueba luego.')); return; }
     dice(tr('Un momento...'));
     pide();
+  }
+  function abre(pestana) {
+    const todas = !!SQ.puertos.amigos;
+    $('ranking').hidden = false; $('pestanas').hidden = !todas;
+    ve(todas ? pestana : 'cocina');
   }
   async function apunta(e) {
     e.preventDefault();
@@ -2196,6 +2371,7 @@ SQ.creaRankingUi = (ranking, guarda, salva) => {
   }
   $('mote').addEventListener('submit', apunta);
   $('cambia').addEventListener('click', () => pideNombre(true));
+  $('pestanas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { SQ.puertos.voz.pop(); ve(b.dataset.cual); } });
   return { abre, cierra() { turno++; $('ranking').hidden = true; } };
 };
 
@@ -2218,7 +2394,7 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     huerto: () => (SQ.abierta(1) ? pantalla.lista(E.guarda, 1) : pantalla.puerta(1, E.guarda.estrellas)),
     'cierra-puerta': () => { $('puerta').hidden = true; }, 'por-estrellas': () => SQ.abre(SQ.tocaEn(0, E.guarda.estrellas)),
     tienda: () => pantalla.aviso(tr('La tienda de JunkCoon llega más adelante')), pase: () => pantalla.aviso(tr('El pase llega más adelante')),
-    podio: rankingUi.abre, podio2: rankingUi.abre, 'cierra-ranking': rankingUi.cierra,
+    podio: () => rankingUi.abre('hoy'), podio2: () => rankingUi.abre(E.reto && E.reto.huerto ? 'huerto' : 'cocina'), 'cierra-ranking': rankingUi.cierra,
     // un Reto por habitación: con el huerto abierto se elige
     retar: () => (SQ.abierta(1) ? pantalla.retos(E.guarda) : SQ.abreReto()), denuevo: () => SQ.abreReto(E.reto.huerto), salir: SQ.alInicio,
     'reto-cocina': () => SQ.abreReto(), 'reto-huerto': () => SQ.abreReto(true), 'cierra-retos': () => { $('retos').hidden = true; },
@@ -2596,10 +2772,12 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     if (enPruebas) SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
     const lienzo = SQ.creaLienzo({ escena, fondos, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
     SQ.puertos.descansoUi = SQ.creaDescansoUi({ voz, retratos, escena });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && E.escena === 'inicio') SQ.despierta(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) SQ.guardaReloj(); else if (E.escena === 'inicio') SQ.despierta(); });
+    addEventListener('pagehide', SQ.guardaReloj);
     SQ.ponDedo($('caja'), $('aire'), suena);
-    const amigos = SQ.puertos.retoAmigo = SQ.creaRetoAmigoUi(pantalla);
-    SQ.ponBotones({ voz, musica, pantalla, suena, amigos, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
+    const rankingUi = SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva);
+    const amigos = SQ.puertos.retoAmigo = SQ.creaRetoAmigoUi({ pantalla, rankingUi, lista: AMIGOS.crea({ cuenta: CUENTA, juego: AJUSTES.id }), ranking });
+    SQ.ponBotones({ voz, musica, pantalla, suena, amigos, rankingUi });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
     window.enPartida = () => E.escena !== 'inicio';   // core pregunta con este nombre si se está jugando
     $('carga').remove();

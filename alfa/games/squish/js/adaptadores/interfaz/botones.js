@@ -16,7 +16,7 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     huerto: () => (SQ.abierta(1) ? pantalla.lista(E.guarda, 1) : pantalla.puerta(1, E.guarda.estrellas)),
     'cierra-puerta': () => { $('puerta').hidden = true; }, 'por-estrellas': () => SQ.abre(SQ.tocaEn(0, E.guarda.estrellas)),
     tienda: () => pantalla.aviso(tr('La tienda de JunkCoon llega más adelante')), pase: () => pantalla.aviso(tr('El pase llega más adelante')),
-    podio: rankingUi.abre, podio2: rankingUi.abre, 'cierra-ranking': rankingUi.cierra,
+    podio: () => rankingUi.abre('hoy'), podio2: () => rankingUi.abre(E.reto && E.reto.huerto ? 'huerto' : 'cocina'), 'cierra-ranking': rankingUi.cierra,
     // un Reto por habitación: con el huerto abierto se elige
     retar: () => (SQ.abierta(1) ? pantalla.retos(E.guarda) : SQ.abreReto()), denuevo: () => SQ.abreReto(E.reto.huerto), salir: SQ.alInicio,
     'reto-cocina': () => SQ.abreReto(), 'reto-huerto': () => SQ.abreReto(true), 'cierra-retos': () => { $('retos').hidden = true; },

@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 48 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 49 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
 // Fans of Squish · DATOS · ANIMALES: cada pieza con sus casillas [fila, columna], lo que ocupa, su dibujo y su voz. Dos piezas de la misma
 // `especie` comparten manía; `cara` es de quién toma la cara y `modelo`, su cuerpo si no se llama como ella. `gestos`, otras posturas con la misma forma.
 'use strict';
@@ -1124,6 +1124,10 @@ SQ.progreso = (leido, total, reglas) => {
     seguidos: numero(g.seguidos, 0), ultimo: numero(g.ultimo, 0), dormidos: numero(g.dormidos, 0), dobles: numero(g.dobles, 0),
     hoy: typeof g.hoy === 'string' ? g.hoy : '', dias: numero(g.dias, 0), trastada: typeof g.trastada === 'string' ? g.trastada : '',
     musica: g.musica !== false, tunel: numero(g.tunel, 0),   // cuántos túneles del huerto lleva: van cambiando
+    // para el ranking del puzle de hoy (dominio/marca-hoy.js): el reloj a medias, el día que ya no cuenta y la marca por subir
+    reloj: g.reloj && typeof g.reloj.dia === 'string' ? { dia: g.reloj.dia, s: numero(g.reloj.s, 0) } : null,
+    hoyFuera: typeof g.hoyFuera === 'string' ? g.hoyFuera : '',
+    marcaHoy: g.marcaHoy && typeof g.marcaHoy.dia === 'string' && g.marcaHoy.s >= 1 && g.marcaHoy.e >= 1 ? { dia: g.marcaHoy.dia, s: numero(g.marcaHoy.s, 1), e: Math.min(3, numero(g.marcaHoy.e, 1)) } : null,
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
   };
 };
@@ -1280,6 +1284,17 @@ SQ.rondaHuerto = (i, jugados, azar) => {
   };
   SQ.segundos = crono => Math.min(TOPE, Math.max(1, Math.round(crono)));
 })();
+
+;
+// Fans of Squish · dominio · MARCA DE HOY (tarea 1068): qué puzle de hoy cuenta para el ranking y la liga. Solo el primero que se acaba, sin pista;
+// el reloj se guarda para que salir y volver a entrar no lo ponga a cero.
+'use strict';
+// lo ya gastado en el puzle de ese día
+SQ.relojDeHoy = (g, dia) => (g.reloj && g.reloj.dia === dia ? g.reloj.s : 0);
+// ese día ya no cuenta: se pidió pista o ya se acabó una vez
+SQ.sinMarca = (g, dia) => g.hoyFuera === dia;
+// la marca que se apunta al acabarlo; null si ya no cuenta
+SQ.marcaDeHoy = (g, { dia, s, e }) => (SQ.sinMarca(g, dia) ? null : { dia, s, e });
 
 ;
 // Fans of Squish · aplicación · ESTADO: lo que está pasando ahora (SQ.E) y las preguntas que se le hacen. Los animales son objetos de
@@ -1790,6 +1805,7 @@ SQ.existe = cual => !cual || !!SQ.puertos.huerto;
 SQ.abierta = cual => SQ.existe(cual) && (!!SQ.puertos.todoAbierto || !SQ.faltanEstrellas(cual, SQ.E.guarda.estrellas));
 SQ.seAbre = n => SQ.abierta(SQ.habitacionDe(n));
 SQ.alInicio = () => {
+  SQ.guardaReloj();
   if (SQ.E.reto) SQ.puertos.ranking.sube();   // si se sale a medias, el récord también cuenta
   Object.assign(SQ.E, { reto: null, duelo: null, suj: null, vuelos: [], pendiente: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
   SQ.puertos.musica.entra('cocina');
@@ -1800,7 +1816,7 @@ SQ.alInicio = () => {
 SQ.acabaReto = () => {
   const { E } = SQ, { voz, musica, pantalla, ranking } = SQ.puertos, hechas = E.reto.r - 1, final = SQ.finalReto(hechas, E.reto.antes);
   SQ.muestra('fin');
-  pantalla.final(hechas, final, E.reto.ganado, E.reto.huerto);
+  pantalla.final(hechas, final, E.reto.ganado);
   musica.llena(0);
   if (final.tipo === 'record') voz.campana(3);
   ranking.sube();
@@ -1860,6 +1876,7 @@ SQ.sigueLio = dt => {
     const premio = E.reto ? ganaRonda(E) : E.n === -2 ? SQ.ganaHoy(E) : ganaPuzle(E);
     E.guarda.monedas += premio.pago;
     SQ.salva();
+    if (E.n === -2 && !E.reto) SQ.puertos.ranking.sube();
     E.fin = { pago: premio.pago, t: 0, sale: 0, ...marca(E) };
     SQ.muestra('fiesta');
     for (const a of E.A) { a.contento = a.mal ? 0 : 99; a.sueno = 0; }
@@ -1950,11 +1967,26 @@ SQ.sigueLio = dt => {
     E.reto = null;
     E.diaHoy = SQ.dia(SQ.puertos.hora());   // el del puzle que se juega, aunque se acabe pasada la medianoche
     SQ.abrePuzle(SQ.ronda(AJUSTES.reglas.hoy.ronda, null, SQ.azarDe(E.diaHoy)), -2);
+    E.crono = SQ.relojDeHoy(E.guarda, E.diaHoy);
   };
+  // se guarda al salir o al esconder el juego con el puzle de hoy a medias
+  SQ.guardaReloj = () => {
+    const { E } = SQ;
+    if (E.n !== -2 || E.escena !== 'juego') return;
+    E.guarda.reloj = { dia: E.diaHoy, s: Math.round(E.crono) };
+    SQ.salva();
+  };
+  // la primera vez que se acaba cuenta para el ranking y la liga (si no se pidió pista)
+  function apuntaMarca(E) {
+    const g = E.guarda, marca = SQ.marcaDeHoy(g, { dia: E.diaHoy, s: SQ.segundos(E.crono), e: E.hechas });
+    g.hoyFuera = E.diaHoy;
+    if (marca) g.marcaHoy = marca;
+  }
   // la primera vez de cada día da monedas; cada siete días hechos, además un cofre
   SQ.ganaHoy = E => {
     const g = E.guarda, dia = SQ.dia(SQ.puertos.hora()), { monedas, semana } = AJUSTES.reglas.hoy, premio = { pago: 0, extraRacha: 0, corona: false, mejor: E.hechas };
     E.pendiente = [];
+    apuntaMarca(E);
     if (g.hoy === dia) return premio;
     g.hoy = dia; g.dias++; premio.pago = monedas;
     if (g.dias % semana === 0) { const c = { ...AJUSTES.reglas.tramo, semana }; regala(E, c); E.pendiente.push({ que: 'cofre', ...c }); }
@@ -2040,6 +2072,7 @@ SQ.compraPista = como => {
   const { E } = SQ, oferta = SQ.ofrecePista();
   if (!oferta || !(como === 'anuncio' ? oferta.anuncio : oferta.paga) || !SQ.ponPista()) return false;
   E.ayuda = true;
+  if (E.n === -2 && !E.reto) E.guarda.hoyFuera = E.diaHoy;
   if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
   else { E.pistas++; if (como === 'monedas') E.guarda.monedas -= oferta.cuesta; }
   SQ.salva();

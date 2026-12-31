@@ -30,6 +30,7 @@
     const premio = E.reto ? ganaRonda(E) : E.n === -2 ? SQ.ganaHoy(E) : ganaPuzle(E);
     E.guarda.monedas += premio.pago;
     SQ.salva();
+    if (E.n === -2 && !E.reto) SQ.puertos.ranking.sube();
     E.fin = { pago: premio.pago, t: 0, sale: 0, ...marca(E) };
     SQ.muestra('fiesta');
     for (const a of E.A) { a.contento = a.mal ? 0 : 99; a.sueno = 0; }

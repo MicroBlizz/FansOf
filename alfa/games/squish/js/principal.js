@@ -84,10 +84,12 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     if (enPruebas) SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
     const lienzo = SQ.creaLienzo({ escena, fondos, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
     SQ.puertos.descansoUi = SQ.creaDescansoUi({ voz, retratos, escena });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && E.escena === 'inicio') SQ.despierta(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) SQ.guardaReloj(); else if (E.escena === 'inicio') SQ.despierta(); });
+    addEventListener('pagehide', SQ.guardaReloj);
     SQ.ponDedo($('caja'), $('aire'), suena);
-    const amigos = SQ.puertos.retoAmigo = SQ.creaRetoAmigoUi(pantalla);
-    SQ.ponBotones({ voz, musica, pantalla, suena, amigos, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
+    const rankingUi = SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva);
+    const amigos = SQ.puertos.retoAmigo = SQ.creaRetoAmigoUi({ pantalla, rankingUi, lista: AMIGOS.crea({ cuenta: CUENTA, juego: AJUSTES.id }), ranking });
+    SQ.ponBotones({ voz, musica, pantalla, suena, amigos, rankingUi });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
     window.enPartida = () => E.escena !== 'inicio';   // core pregunta con este nombre si se está jugando
     $('carga').remove();

@@ -63,8 +63,44 @@
 #sq-record-cocina:empty, #sq-record-huerto:empty {
   display: none;
 }
-/* en el Reto del huerto no hay botón de ranking: Salir, al centro */
-#sq-fin:has(#sq-podio2[hidden]) #sq-salir {
-  left: 50%;
-  translate: -50% 0;
+/* las pestañas del ranking y la liga */
+#sq-pestanas {
+  display: flex;
+  gap: calc(var(--u) * 0.08);
+  margin-bottom: calc(var(--u) * 0.16);
+}
+#sq-pestanas[hidden] {
+  display: none;
+}
+#sq-pestanas button {
+  flex: 1;
+  padding: calc(var(--u) * 0.12) 0;
+  border: calc(var(--u) * 0.045) solid #35121a;
+  border-radius: calc(var(--u) * 0.24);
+  background: #ffd9a0;
+  color: #6b2e10;
+  font: 700 calc(var(--u) * 0.3) Fredoka, sans-serif;
+}
+#sq-pestanas button.sq-puesta {
+  background: #ff8a2a;
+  color: #fff;
+  text-shadow: 0 1px 2px #35121a;
+}
+.sq-pasada, .sq-ultimo {
+  margin: 0 0 calc(var(--u) * 0.12);
+  text-align: center;
+  font-weight: 600;
+  font-size: calc(var(--u) * 0.32);
+  color: #8a3f14;
+}
+.sq-pasada svg {
+  width: 1.4em;
+  vertical-align: middle;
+  margin-right: 0.3em;
+}
+.sq-invita {
+  position: relative;
+  width: 100%;
+  min-height: calc(var(--u) * 0.95);
+  margin-top: calc(var(--u) * 0.16);
 }

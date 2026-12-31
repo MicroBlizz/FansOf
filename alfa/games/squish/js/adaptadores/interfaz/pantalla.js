@@ -86,8 +86,7 @@ SQ.creaPantalla = () => {
     record: () => tr('¡Récord nuevo!'), igual: () => tr('¡Igualas tu récord!'),
     casi: q => tr('¡Te has quedado a {n}!', { n: q.falta }), nada: q => tr('Récord: {n}', { n: q.antes }),
   };
-  function final(hechas, que, ganado, huerto) {
-    $('podio2').hidden = !!huerto;   // el Reto del huerto aún no tiene ranking en el servidor
+  function final(hechas, que, ganado) {
     $('hasta').textContent = hechas; $('fines').textContent = FINALES[que.tipo](que);
     $('ganadas2').lastElementChild.textContent = '+' + ganado;
   }

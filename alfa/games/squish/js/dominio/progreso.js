@@ -14,6 +14,10 @@ SQ.progreso = (leido, total, reglas) => {
     seguidos: numero(g.seguidos, 0), ultimo: numero(g.ultimo, 0), dormidos: numero(g.dormidos, 0), dobles: numero(g.dobles, 0),
     hoy: typeof g.hoy === 'string' ? g.hoy : '', dias: numero(g.dias, 0), trastada: typeof g.trastada === 'string' ? g.trastada : '',
     musica: g.musica !== false, tunel: numero(g.tunel, 0),   // cuántos túneles del huerto lleva: van cambiando
+    // para el ranking del puzle de hoy (dominio/marca-hoy.js): el reloj a medias, el día que ya no cuenta y la marca por subir
+    reloj: g.reloj && typeof g.reloj.dia === 'string' ? { dia: g.reloj.dia, s: numero(g.reloj.s, 0) } : null,
+    hoyFuera: typeof g.hoyFuera === 'string' ? g.hoyFuera : '',
+    marcaHoy: g.marcaHoy && typeof g.marcaHoy.dia === 'string' && g.marcaHoy.s >= 1 && g.marcaHoy.e >= 1 ? { dia: g.marcaHoy.dia, s: numero(g.marcaHoy.s, 1), e: Math.min(3, numero(g.marcaHoy.e, 1)) } : null,
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
   };
 };

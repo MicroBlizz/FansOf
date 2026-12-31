@@ -52,11 +52,26 @@
     E.reto = null;
     E.diaHoy = SQ.dia(SQ.puertos.hora());   // el del puzle que se juega, aunque se acabe pasada la medianoche
     SQ.abrePuzle(SQ.ronda(AJUSTES.reglas.hoy.ronda, null, SQ.azarDe(E.diaHoy)), -2);
+    E.crono = SQ.relojDeHoy(E.guarda, E.diaHoy);
   };
+  // se guarda al salir o al esconder el juego con el puzle de hoy a medias
+  SQ.guardaReloj = () => {
+    const { E } = SQ;
+    if (E.n !== -2 || E.escena !== 'juego') return;
+    E.guarda.reloj = { dia: E.diaHoy, s: Math.round(E.crono) };
+    SQ.salva();
+  };
+  // la primera vez que se acaba cuenta para el ranking y la liga (si no se pidió pista)
+  function apuntaMarca(E) {
+    const g = E.guarda, marca = SQ.marcaDeHoy(g, { dia: E.diaHoy, s: SQ.segundos(E.crono), e: E.hechas });
+    g.hoyFuera = E.diaHoy;
+    if (marca) g.marcaHoy = marca;
+  }
   // la primera vez de cada día da monedas; cada siete días hechos, además un cofre
   SQ.ganaHoy = E => {
     const g = E.guarda, dia = SQ.dia(SQ.puertos.hora()), { monedas, semana } = AJUSTES.reglas.hoy, premio = { pago: 0, extraRacha: 0, corona: false, mejor: E.hechas };
     E.pendiente = [];
+    apuntaMarca(E);
     if (g.hoy === dia) return premio;
     g.hoy = dia; g.dias++; premio.pago = monedas;
     if (g.dias % semana === 0) { const c = { ...AJUSTES.reglas.tramo, semana }; regala(E, c); E.pendiente.push({ que: 'cofre', ...c }); }

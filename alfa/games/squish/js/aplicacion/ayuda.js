@@ -63,6 +63,7 @@ SQ.compraPista = como => {
   const { E } = SQ, oferta = SQ.ofrecePista();
   if (!oferta || !(como === 'anuncio' ? oferta.anuncio : oferta.paga) || !SQ.ponPista()) return false;
   E.ayuda = true;
+  if (E.n === -2 && !E.reto) E.guarda.hoyFuera = E.diaHoy;
   if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
   else { E.pistas++; if (como === 'monedas') E.guarda.monedas -= oferta.cuesta; }
   SQ.salva();

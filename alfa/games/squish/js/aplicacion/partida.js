@@ -71,6 +71,7 @@ SQ.existe = cual => !cual || !!SQ.puertos.huerto;
 SQ.abierta = cual => SQ.existe(cual) && (!!SQ.puertos.todoAbierto || !SQ.faltanEstrellas(cual, SQ.E.guarda.estrellas));
 SQ.seAbre = n => SQ.abierta(SQ.habitacionDe(n));
 SQ.alInicio = () => {
+  SQ.guardaReloj();
   if (SQ.E.reto) SQ.puertos.ranking.sube();   // si se sale a medias, el récord también cuenta
   Object.assign(SQ.E, { reto: null, duelo: null, suj: null, vuelos: [], pendiente: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
   SQ.puertos.musica.entra('cocina');
@@ -81,7 +82,7 @@ SQ.alInicio = () => {
 SQ.acabaReto = () => {
   const { E } = SQ, { voz, musica, pantalla, ranking } = SQ.puertos, hechas = E.reto.r - 1, final = SQ.finalReto(hechas, E.reto.antes);
   SQ.muestra('fin');
-  pantalla.final(hechas, final, E.reto.ganado, E.reto.huerto);
+  pantalla.final(hechas, final, E.reto.ganado);
   musica.llena(0);
   if (final.tipo === 'record') voz.campana(3);
   ranking.sube();

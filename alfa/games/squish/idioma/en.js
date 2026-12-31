@@ -29,8 +29,13 @@ IDIOMA.add({
   "He hecho el puzle de hoy de Fans of Squish con {n} estrellas": "I solved today's Fans of Squish puzzle with {n} stars", "No se puede compartir desde aquí": "Can't share from here",
   "¡La que han liado!": "What a mess!", "Toca cada cosa para recogerla": "Tap everything to tidy up", "Recogido {a} de {b}": "Tidied {a} of {b}", "Yo no he sido": "It wasn't me",
   // competir con amigos (tarea 1068)
-  "¡Te retan!": "Challenge!", "Retar a un amigo": "Challenge a friend", "Lo he hecho en {s} segundos en Fans of Squish. ¿Me ganas?": "I did it in {s} seconds in Fans of Squish. Can you beat me?",
+  "Retar a un amigo": "Challenge a friend", "Lo he hecho en {s} segundos en Fans of Squish. ¿Me ganas?": "I did it in {s} seconds in Fans of Squish. Can you beat me?",
   "Ese puzle de hoy ya pasó. ¡Prueba el de hoy!": "That daily puzzle is gone. Try today's!", "Ese nivel aún no está abierto": "That level isn't open yet", "{de} te reta: {puzle}": "{de} challenges you: {puzle}", "Un amigo": "A friend",
   "Lo hizo en {s} segundos con {e} estrellas. ¿Le ganas?": "Done in {s} seconds with {e} stars. Can you beat that?", "¡A por ello!": "Bring it on!",
   "¡Has ganado a {de}!": "You beat {de}!", "{de} te gana": "{de} beats you", "¡Empate con {de}!": "A tie with {de}!", "tu amigo": "your friend",
+  "¡Ven!": "Join in!", "Hoy": "Today", "Liga": "League", "Sin nombre": "No name", "Tú": "You",
+  "Aún nadie ha hecho el puzle de hoy. ¡Estrénalo!": "Nobody has solved today's puzzle yet. Be the first!", "Corona de la semana pasada: {n}": "Last week's crown: {n}",
+  "{n} quedó el último. Las ardillas aún se ríen.": "{n} came last. The squirrels are still laughing.", "Invita a un amigo: cada puzle de hoy suma sus estrellas y el lunes hay corona.": "Invite a friend: every daily puzzle adds its stars, and Monday brings a crown.",
+  "Invitar a un amigo": "Invite a friend", "{de} te invita a su liga": "{de} invites you to their league", "Cada puzle de hoy suma estrellas. El lunes, corona para quien gane.": "Every daily puzzle adds stars. On Monday, a crown for the winner.",
+  "¡Me apunto!": "I'm in!", "Únete a mi liga de Fans of Squish y a ver quién gana la corona.": "Join my Fans of Squish league and let's see who takes the crown.",
 });

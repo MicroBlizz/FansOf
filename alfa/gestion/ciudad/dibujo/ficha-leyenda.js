@@ -59,7 +59,7 @@
       const { who } = this.state;
       if (c.people.length < 2) return [];
       return c.people.map((p) => ({
-        name: `${casas.filter((q) => q.who === p).length} de ${p}`,
+        name: `${casas.filter((q) => q.who === p && !q.port).length} de ${p}`,
         mark: p[0],
         face: cara(p, c, who),
         look: tecla(who === p, full) + '; display: inline-flex; align-items: center; gap: 8px',

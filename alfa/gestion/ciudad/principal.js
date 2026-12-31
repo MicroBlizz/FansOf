@@ -4,7 +4,7 @@
 // demás, GESTION_NAV, GESTION_ENLACE y TABLERO.enlaceTarea.
 'use strict';
 (() => {
-  const PAN = 'pan-ciudad', TOPE_MS = 20000;
+  const PAN = 'pan-ciudad', TOPE_MS = 20000, TOPE_GITHUB_MS = 8000;
   const reloj = { ahora: () => Date.now(), espera: (ms, fn) => setTimeout(fn, ms), cancela: id => clearTimeout(id) };
   const pan = $(PAN);
   let vista = null;   // el <iframe>, desde que se abre la pestaña hasta que se sale
@@ -15,12 +15,28 @@
   const enlaceRecursos = p => GESTION_ENLACE.arma(location, { seccion: 'recursos' }, [['rrama', p.rama]]);
   // Con la sesión caducada hay que volver a entrar; lo demás se vuelve a intentar solo (aplicacion/refresco.js)
   const porQue = e => (/sin_acceso/.test(e.message) ? textoError(e) : 'No se han podido leer las tareas. Se vuelve a intentar solo.');
-  const muestra = (respuesta, ahora) => marco.datos(CIUDAD.lee(respuesta, { ahora, enlaceTarea: id => TABLERO.enlaceTarea(location, id), enlaceRecursos, nombreJuego }));
+  let leido = null, semaforo = null;   // la última respuesta buena del servidor, con su hora, y la última lectura buena de GitHub
+  const pinta = () => {
+    if (!leido) return;
+    marco.datos(CIUDAD.lee(leido.respuesta, { ahora: leido.ahora, enlaceTarea: id => TABLERO.enlaceTarea(location, id), enlaceRecursos, nombreJuego, semaforo }));
+  };
+  const muestra = (respuesta, ahora) => { leido = { respuesta, ahora }; pinta(); };
+  // El semáforo va por su lado: la ciudad sale en cuanto contesta el servidor y se vuelve a pintar cuando contesta GitHub
+  const github = CIUDAD.github({ fetch: (...a) => fetch(...a), token: () => (LOCAL && LOCAL.getItem('fansof.gestion.githubToken')) || '' });
+  async function leeSemaforo() {
+    try {
+      semaforo = await CIUDAD.conTope(github.semaforo(new Date().toISOString()), TOPE_GITHUB_MS, reloj);
+      if (semaforo) pinta();
+    } catch (e) { console.warn('La ciudad no ha podido leer el semáforo:', e); }
+  }
+  const pide = huella => {
+    leeSemaforo();
+    return CIUDAD.conTope(rpc('gestion_ciudad', { p_token: leerToken(), p_huella: huella }), TOPE_MS, reloj);
+  };
   const refresco = CIUDAD.refresco({
-    pide: huella => CIUDAD.conTope(rpc('gestion_ciudad', { p_token: leerToken(), p_huella: huella }), TOPE_MS, reloj),
-    reloj, muestra,
+    pide, reloj, muestra,
     aLaVista: () => !document.hidden && !pan.hidden && !!vista,
-    falla: e => { console.warn('La ciudad no ha podido leer sus datos:', e); marco.fallo(porQue(e)); },
+    falla: e => { console.warn('La ciudad no ha podido leer sus datos:', e); leido = null; marco.fallo(porQue(e)); },
   });
 
   function monta() {
@@ -43,6 +59,7 @@
   function sal() {
     refresco.para();
     marco.olvida();
+    leido = semaforo = null;
     pan.replaceChildren();
     vista = null;
   }

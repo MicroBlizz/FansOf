@@ -1,8 +1,8 @@
 {
- "build": 2200,
- "hash": "1f71205",
- "fecha": "2026-12-31T18:27:14Z",
- "mensaje": "La página de la ciudad, en la lista de páginas de la web",
+ "build": 2201,
+ "hash": "ae2c266",
+ "fecha": "2026-12-31T19:54:24Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

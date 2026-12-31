@@ -53,8 +53,7 @@
       w = row * step + 1.6,
       tall = Math.max(9, Math.ceil(total / row) * step + 6.4),
       x0 = -w - 3.4,
-      ultimo = (c.yards[c.yards.length - 1] || {}).id,
-      nuevos = c.news.filter((q) => q.parada === 'hecha' || q.parada === ultimo),
+      nuevos = c.news.filter((q) => q.parada === 'hecha'),
       park = { r: [x0, TOP, x0 + w, TOP + tall], trees: arboles(c, total, x0, nuevos), late: Math.min(total, nuevos.length) };
     c.things.push({ kind: 'pond', id: 'park', x: x0 + 1.4, y: TOP + 2.5, w: 4.4, d: 2.2, h: 0.2, name: 'El parque', text: c.park.texto || '', total, late: park.late });
     return park;

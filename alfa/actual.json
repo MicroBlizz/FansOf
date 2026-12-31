@@ -1,8 +1,8 @@
 {
- "build": 2182,
- "hash": "ce90f77",
- "fecha": "2026-12-31T01:41:24Z",
- "mensaje": "Squish: vuelve la etiqueta Prototipo para que core quede como en la web (tarea 1065 del tablero)",
+ "build": 2183,
+ "hash": "c7cb6cb",
+ "fecha": "2026-12-31T02:03:13Z",
+ "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-w2iux1",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -25,7 +25,7 @@
   "paperwork": "0.11.14",
   "pets": "0.2.27",
   "pinball": "0.2.17",
-  "pop": "0.6.23",
+  "pop": "0.6.24",
   "puertas": "0.1.0",
   "rally": "0.1.12",
   "ratkov": "0.2.57",

@@ -2553,6 +2553,9 @@ IDIOMA.add({
 // Fans Of · Inglés de las notas de novedades de pop (las carga la portada al abrir su ficha o Todas las novedades, ADR de la tarea 490).
 'use strict';
 IDIOMA.add({
+  // 0.6.24
+  "<b>DUELOS MÁS ÁGILES</b>: si ya no te queda otra burbuja que tocar, el turno pasa solo, sin pulsar ¡LISTO!": "<b>SNAPPIER DUELS</b>: when you have no other bubble left to tap, your turn ends by itself, no need to press DONE!",
+  "Microblizz ha quitado un botón que sobraba y Phony ha escondido el suyo por si acaso.": "Microblizz removed a button nobody needed, and Phony hid his just in case.",
   // 0.6.23
   "<b>MÁS MUNDO DE NIEVE</b>: hasta el 17 de enero, ahora con Difícil y Pesadilla, el CEO Papá Noel y regalos nuevos.": "<b>MORE SNOW WORLD</b>: until 17 January, now with Hard and Nightmare, CEO Santa and new gifts.",
   "<b>BOLA DE NIEVE</b>: el Muñeco de Nieve canta, lanza su bola y hace pop en 4 burbujas juntas.": "<b>SNOWBALL</b>: the Snowman sings, throws his snowball and pops 4 bubbles together.",

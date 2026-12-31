@@ -52,6 +52,7 @@ function ppDueloToque(i) {
   if (D.fila !== null && fila !== D.fila) { ppFlota(tr('¡Solo en la misma fila!'), 270, 240, '#ff6ec7'); play('ppDano'); return; }
   D.fila = fila; D.esta.push(i); ppLolaToque();
   if (ppDueloRevienta(i, 'yo')) { if (D.pvp) ppPvpManda(D.esta.slice()); ppDueloFin('pierde'); return; }   // contra gente, el rival tiene que verla
+  if (!ppFilasDuelo(D.T)[fila]) { ppDueloListo(); return; }   // ya no queda otra que pulsar en la fila: el turno pasa solo, sin ¡LISTO! (tarea 1063)
   ppDueloBoton();
 }
 function ppDueloListo() {

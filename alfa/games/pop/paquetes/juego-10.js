@@ -502,6 +502,7 @@ function ppAdnPinta(c) {
 // y en la ventana NOVEDADES. Al publicar un cambio que se note, añade arriba una entrada con su versión (y su inglés en idioma/en-novedades.js).
 'use strict';
 const NEWS = [
+  { v: '0.6.24', real: ["<b>DUELOS MÁS ÁGILES</b>: si ya no te queda otra burbuja que tocar, el turno pasa solo, sin pulsar ¡LISTO!"], joke: ["Microblizz ha quitado un botón que sobraba y Phony ha escondido el suyo por si acaso."] },
   { v: '0.6.23', real: ["<b>MÁS MUNDO DE NIEVE</b>: hasta el 17 de enero, ahora con Difícil y Pesadilla, el CEO Papá Noel y regalos nuevos.", "<b>BOLA DE NIEVE</b>: el Muñeco de Nieve canta, lanza su bola y hace pop en 4 burbujas juntas."], joke: ["Microblizz ha disfrazado al jefe de Papá Noel y Phony le ha pedido un aumento de regalo."] },
   { v: '0.6.22', real: ["<b>UN COMIENZO MÁS TRANQUILO</b>: en Fácil solo hay duelos con los jefes, y Lola te guía en el primero.", "<b>TU EQUIPO</b>: gana al jefe del Jardín y llegan El Becario, CrazyBunny y el Cofre."], joke: ["Microblizz ha dejado un solo jefe por mundo y Phony ha preguntado si se puede hacer lo mismo en la oficina."] },
   { v: '0.6.21', real: ["<b>LA PORTADA, TAMBIÉN A LO ANCHO</b>: en el ordenador y en la tableta tumbada, la portada ya llena la pantalla, con el menú a un lado y el pop-it grande para trastear."], joke: ["Microblizz ha estirado la portada y Phony ha pedido que le estiren también el fin de semana."] },

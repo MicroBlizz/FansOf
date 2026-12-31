@@ -1,8 +1,8 @@
 {
- "build": 2193,
- "hash": "3355fb1",
- "fecha": "2026-12-31T12:37:15Z",
- "mensaje": "Squish: la lista por tramos y los dos puzles fáciles nuevos, solo en la alfa (tarea 1078 del tablero)",
+ "build": 2194,
+ "hash": "ad03895",
+ "fecha": "2026-12-31T13:49:07Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

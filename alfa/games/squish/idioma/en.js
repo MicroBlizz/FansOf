@@ -19,4 +19,13 @@ IDIOMA.add({
   "No se ha podido abrir. Recarga la página.": "It couldn't open. Reload the page.",
   // el huerto
   "Huerto": "Garden", "Nivel {n}": "Level {n}", "El huerto": "The garden", "Así ya no se puede. ¡Dale a Repetir!": "No way out from here. Hit Restart!", "Huerto {n}": "Garden {n}", "Te faltan": "You still need", "¡A por ellas!": "Let's get them!", "Elegir nivel": "Choose a level", "Volver al inicio": "Back to start", "Ver un anuncio": "Watch an ad", "¡Ya no quedan pistas aquí!": "No hints left here!",
+  // para que no empache
+  "Puzle de hoy": "Today's puzzle", "Trastada": "Mischief", "Gratis": "Free", "Hoy ya está recogido. ¡Mañana habrá otra!": "Already tidied up today. More tomorrow!",
+  "¡Tramo completado!": "Stretch cleared!", "Niveles {a} a {b}": "Levels {a} to {b}", "¡Semana completa!": "Full week!", "{n} días jugando el puzle de hoy": "{n} days playing today's puzzle",
+  "+{n} monedas": "+{n} coins", "+{n} pista gratis": "+{n} free hint", "Rato de mimos": "Cuddle time", "Toca para dar de merendar": "Tap to give them a snack", "Saltar": "Skip",
+  "¡Qué sueño!": "So sleepy!", "Si descansan {m} minutos, al volver": "If they rest for {m} minutes, when you're back", "monedas dobles en {n} niveles": "double coins for {n} levels",
+  "A dormir": "Nap time", "Seguir sin regalo": "Play on, no gift", "¡Han descansado!": "All rested!", "Monedas dobles en {n} niveles": "Double coins for {n} levels", "A jugar": "Let's play",
+  "El mismo para todo el mundo": "The same for everyone", "Cofre de la semana: {a} de {b} días": "Weekly chest: {a} of {b} days", "Compartir": "Share", "Copiado. ¡Pégalo donde quieras!": "Copied. Paste it anywhere!",
+  "He hecho el puzle de hoy de Fans of Squish con {n} estrellas": "I solved today's Fans of Squish puzzle with {n} stars", "No se puede compartir desde aquí": "Can't share from here",
+  "¡La que han liado!": "What a mess!", "Toca cada cosa para recogerla": "Tap everything to tidy up", "Recogido {a} de {b}": "Tidied {a} of {b}", "Yo no he sido": "It wasn't me",
 });

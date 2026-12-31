@@ -13,4 +13,10 @@ AJUSTES.reglas = SQ.congela({
   racha: { paso: 2, tope: 10 },   // cada puzle seguido con 3 estrellas suma 2 monedas más, hasta 20
   reto: { vidas: 3, base: 4, cada: 5 },   // corazones, monedas de la primera ronda y cada cuántas se gana un corazón
   huerto: { abre: 80 },       // estrellas de la cocina que hacen falta para entrar
+  // para que no empache (tarea 1066): tramos con cofre, siesta, puzle de hoy y trastada
+  tramo: { largo: 10, monedas: 100, pistas: 1 },
+  siesta: { niveles: 15, minutos: 30, dobles: 5 },
+  hoy: { monedas: 50, semana: 7, ronda: 6 },   // `ronda`: lo difícil que es, como esa ronda del reto
+  trastada: { cosas: 8, monedas: 20 },
+  mimos: { segundos: 60 },
 });

@@ -23,7 +23,7 @@ SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
     dibujo.bocadillo(ca, SQ.entre(cx + (izq ? -lejos : lejos), E.x0 + 0.95, E.x1 - 0.95), fiesta ? Math.max(2.45, cy - 0.2) : Math.max(1, cy - 1.15), a.boca * 1.05, a.dice, retratos, izq);
   }
   // la mano enseña un movimiento bueno, sin texto: al empezar el primer puzle y, en los cuatro primeros, si te quedas parado
-  const tocaGuia = () => E.escena === 'juego' && !E.suj && !E.reto && SQ.libre() && ((E.n === 0 && !E.mano.visto && E.mano.t > 0.7) || (E.n < 4 && E.mano.quieto > 8));
+  const tocaGuia = () => E.escena === 'juego' && !E.suj && !E.reto && SQ.libre() && ((E.n === 0 && !E.mano.visto && E.mano.t > 0.7) || (E.n >= 0 && E.n < 4 && E.mano.quieto > 8));
   function guia() {
     const { mano } = E, puestos = SQ.puestos(), sello = JSON.stringify(puestos);
     if (mano.sello !== sello) { mano.sello = sello; mano.q = SQ.pista(E.puzle, puestos); }

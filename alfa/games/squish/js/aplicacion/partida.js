@@ -21,6 +21,7 @@ SQ.coloca = (l, n) => {
   E.tab.oculto = false; E.tab.hueco = 0;
   for (const q of E.charcos) { q.t = 9; q.a = null; }
   SQ.montaHuerto();
+  SQ.seAcabaLaSiesta();
   pantalla.cartel(E);
   musica.entra(E.huerto ? 'huerto' : 'cocina'); musica.llena(0);
 };
@@ -52,10 +53,11 @@ SQ.abierta = cual => SQ.existe(cual) && (!!SQ.puertos.todoAbierto || !SQ.faltanE
 SQ.seAbre = n => SQ.abierta(SQ.habitacionDe(n));
 SQ.alInicio = () => {
   if (SQ.E.reto) SQ.puertos.ranking.sube();   // si se sale a medias, el récord también cuenta
-  Object.assign(SQ.E, { reto: null, suj: null, vuelos: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
+  Object.assign(SQ.E, { reto: null, suj: null, vuelos: [], pendiente: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
   SQ.puertos.musica.entra('cocina');
   SQ.abreCasa();
   SQ.muestra('inicio');
+  SQ.despierta();
 };
 SQ.acabaReto = () => {
   const { E } = SQ, { voz, musica, pantalla, ranking } = SQ.puertos, hechas = E.reto.r - 1, final = SQ.finalReto(hechas, E.reto.antes);

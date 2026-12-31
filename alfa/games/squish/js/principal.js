@@ -7,6 +7,8 @@ SQ.puertos.almacen = SQ.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (
   if (nuevo) CUENTA.cambio();
 });
 SQ.E.guarda = SQ.puertos.almacen.lee();
+// para que no empache (tarea 1066): solo en la alfa hasta el sí para la web; cambia algunos puzles por otros fáciles tras los rojos
+if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i) => SQ.FACILES[i] || l));
 
 (() => {
   const imagen = nombre => new Promise((bien, mal) => {
@@ -76,11 +78,13 @@ SQ.E.guarda = SQ.puertos.almacen.lee();
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
     const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica((sala, i) => NUCLEO.ruta(`./audio/${sala === 'huerto' ? 'huerto' : 'pista'}${i}.mp3`));
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
-    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null });
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: enPruebas, hora: () => Date.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
     const { fondo, caras, letras } = await trae(escena, pantalla), retratos = retrata(escena), fondos = { cocina: fondo };
     if (enPruebas) SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
     const lienzo = SQ.creaLienzo({ escena, fondos, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
+    SQ.puertos.descansoUi = SQ.creaDescansoUi({ voz, retratos, escena });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && E.escena === 'inicio') SQ.despierta(); });
     SQ.ponDedo($('caja'), $('aire'), suena);
     SQ.ponBotones({ voz, musica, pantalla, suena, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });

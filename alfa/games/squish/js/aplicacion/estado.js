@@ -13,6 +13,7 @@ SQ.E = {
   tau: 0, tiembla: 0, tab: { s: 1, oculto: false }, mano: { quieto: 0, t: 0 },
   part: [], tiros: [], humos: [], bums: [], papel: [], charcos: [{ t: 9, a: null }, { t: 9, a: null }],   // corazones, basura, humo, explosiones, confeti y charcos
   guarda: null,                           // el progreso (dominio/progreso.js)
+  pendiente: [],                          // cofre, mimos y siesta que se enseñan al salir de la fiesta (aplicacion/descanso.js)
 };
 SQ.libre = () => SQ.E.escena === 'juego' && !SQ.E.lio && !SQ.E.vuelos.length && SQ.E.entrada <= 0;
 SQ.puestos = () => Object.fromEntries(SQ.E.A.filter(a => a.puesto).map(a => [a.k, a.puesto]));

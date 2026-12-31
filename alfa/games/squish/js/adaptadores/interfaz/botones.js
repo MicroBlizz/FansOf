@@ -29,8 +29,11 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
     },
     'con-monedas': () => pista('monedas'), 'con-anuncio': () => pista('anuncio'), 'cierra-elige': pantalla.cierraPista,
     // al ganar
-    sigue: SQ.sigue, sigue2: () => SQ.alTunel(E.n + 1), otra: () => SQ.abre(E.n), 'a-casa': SQ.alInicio,
-    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.alInicio(); pantalla.lista(E.guarda, cual); },
+    sigue: SQ.sigue, sigue2: () => SQ.siguiente(E.n), otra: () => (E.n === -2 ? SQ.abreHoy() : SQ.abre(E.n)), 'a-casa': () => SQ.trasDescansar(SQ.alInicio),
+    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.trasDescansar(() => { SQ.alInicio(); pantalla.lista(E.guarda, cual); }); },
+    // el puzle de hoy y la trastada
+    hoy: SQ.abreHoy,
+    trastada() { if (!SQ.abreTrastada()) pantalla.aviso(tr('Hoy ya está recogido. ¡Mañana habrá otra!')); },
     doble() {
       if (!SQ.dobla()) return;
       pantalla.doblado(E.fin.pago * 2, E.guarda.monedas); voz.campana(3); pantalla.aviso(tr('Aquí saldría un anuncio'));

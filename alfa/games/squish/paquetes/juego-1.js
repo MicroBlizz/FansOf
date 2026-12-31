@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 39 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 42 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
 // Fans of Squish · DATOS · ANIMALES: cada pieza con sus casillas [fila, columna], lo que ocupa, su dibujo y su voz. Dos piezas de la misma
 // `especie` comparten manía; `cara` es de quién toma la cara y `modelo`, su cuerpo si no se llama como ella. `gestos`, otras posturas con la misma forma.
 'use strict';
@@ -346,6 +346,20 @@ SQ.INICIO = SQ.congela({
   ],
   lema: { img: 'fans-of', x: 7.45, y: 6.3, w: 43.26 },
   cabeza: { img: 'conejo', cierra: 'conejo-cierra', x: 51.42, y: 0, w: 21.39, sobre: 3 },   // va subida a la letra número `sobre`
+});
+
+;
+// Fans of Squish · DATOS · FÁCILES: el puzle facilito que va después de uno rojo, en los sitios donde no lo había (tarea 1066 del tablero).
+// Salen de los de puzles*.js dejando dos o tres animales por colocar; el resto de sus sitios pasa a tener trastos. La clave es el índice (0 = puzle 1).
+'use strict';
+SQ.FACILES = SQ.congela({
+  30: { R: 5, C: 5, tapa: [[4, 4], [3, 3], [0, 2], [3, 1], [4, 1], [0, 1], [1, 1], [1, 2], [1, 3], [1, 0], [2, 0], [2, 1]], zana: [4, 0], ks: { castorT: [2.82, 9.29], meer: [5.34, 8.8] } },
+  35: { R: 5, C: 5, tapa: [[4, 2], [3, 2], [3, 3], [2, 4], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [1, 0]], zana: null, ks: { huron: [3.62, 8.27], perro1: [4.76, 10.34], perro2: [3.15, 10.44] } },
+  75: { R: 6, C: 6, tapa: [[2, 5], [3, 2], [5, 0], [3, 1], [1, 5], [0, 5], [1, 1], [1, 2], [2, 1], [2, 2], [2, 3], [3, 3], [3, 4], [4, 1], [5, 1]], zana: [3, 5], agujeros: [[5, 4], [0, 1], [2, 4]], ks: { cow: [3.54, 10.04], fox: [1.03, 9.98], conejoN: [5.75, 10.42] }, tema: 'huerto', gira: true, sol: [{ cow: [4, 2], fox: [0, 0, 1], conejoN: [0, 4] }, { cow: [4, 3], fox: [0, 0, 1], conejoN: [0, 4] }] },
+  80: { R: 6, C: 6, tapa: [[1, 1], [5, 1], [1, 4], [4, 5], [0, 4], [3, 5], [5, 0], [2, 2], [2, 4], [2, 5], [1, 5], [0, 5], [0, 0], [0, 1], [0, 2], [0, 3], [2, 3], [3, 3], [3, 4], [3, 0], [4, 0], [4, 1]], zana: null, calabaza: [3, 1], setas: [[3, 2, 0, -1]], cerca: [[3, 1], [3, 0]], ks: { cow: [5, 10.2], sq1: [3.32, 12.75], sq2: [1.26, 9.74] }, tema: 'huerto', gira: true, sol: [{ cow: [4, 2], sq1: [1, 0], sq2: [2, 0] }, { cow: [4, 2], sq1: [1, 2], sq2: [1, 3] }, { cow: [4, 2], sq1: [1, 3], sq2: [1, 2] }, { cow: [4, 2], sq1: [2, 0], sq2: [1, 0] }, { cow: [4, 2], sq1: [2, 0], sq2: [2, 1] }, { cow: [4, 2], sq1: [2, 1], sq2: [2, 0] }] },
+  85: { R: 6, C: 6, tapa: [[1, 2], [2, 2], [2, 5], [4, 0], [4, 5], [1, 1], [4, 4], [0, 3], [0, 4], [0, 5], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [3, 3], [3, 4], [4, 3], [5, 3], [5, 4], [5, 5], [0, 0], [0, 1]], zana: null, sombra: { c: 2, n: 3, mueve: 1 }, setas: [[2, 0, -1, 0]], cerca: [[1, 0], [0, 0]], ks: { bunny: [0.65, 9.9], meer: [3.9, 12.29], sqA: [2.8, 12.4] }, tema: 'huerto', gira: true, sol: [{ bunny: [4, 1], meer: [3, 2], sqA: [2, 1] }, { bunny: [4, 0, 3], meer: [3, 2], sqA: [2, 1] }, { bunny: [2, 0, 3], meer: [3, 2], sqA: [4, 1] }, { bunny: [4, 1], meer: [3, 2], sqA: [3, 0, 1] }, { bunny: [4, 0, 3], meer: [3, 2], sqA: [3, 0, 1] }, { bunny: [2, 0, 3], meer: [3, 2], sqA: [5, 0, 1] }] },
+  90: { R: 5, C: 5, tapa: [[4, 3], [0, 4], [0, 3], [0, 1], [3, 0], [4, 0], [4, 1], [4, 2]], zana: null, setas: [[1, 1, 1, 0]], cerca: [[2, 1], [3, 1], [4, 1]], ks: { cow: [1.83, 8.72], bunny: [4.81, 8.6], sqA: [3.66, 10.44] }, tema: 'huerto', gira: true, sol: [{ cow: [1, 2], bunny: [2, 1], sqA: [0, 0] }, { cow: [1, 2], bunny: [3, 3, 2], sqA: [0, 0] }, { cow: [1, 2], bunny: [3, 3, 2], sqA: [1, 0] }, { cow: [2, 1], bunny: [0, 2], sqA: [0, 0] }, { cow: [2, 1], bunny: [1, 3, 2], sqA: [0, 0] }, { cow: [2, 2], bunny: [0, 2], sqA: [0, 0] }] },
+  95: { R: 5, C: 5, tapa: [[4, 4], [2, 4], [2, 0], [3, 2], [3, 3], [3, 1], [3, 0], [4, 0], [4, 1], [4, 2]], zana: null, sombra: { c: 2, n: 3, mueve: 1 }, ks: { cow: [2.15, 10.48], meer: [0.58, 8.6], vaca: [5.23, 8.71] }, tema: 'huerto', gira: true, sol: [{ cow: [0, 0], meer: [0, 3], vaca: [0, 4] }, { cow: [0, 0], meer: [0, 3], vaca: [2, 1, 1] }, { cow: [0, 0], meer: [0, 3], vaca: [2, 2, 1] }, { cow: [0, 0], meer: [0, 4], vaca: [0, 3] }, { cow: [0, 0], meer: [0, 4], vaca: [1, 3] }, { cow: [0, 0], meer: [0, 4], vaca: [2, 1, 1] }] },
 });
 
 ;
@@ -916,6 +930,10 @@ SQ.progreso = (leido, total, reglas) => {
     monedas: numero(g.monedas, reglas.monedas), racha: numero(g.racha, 0), record: numero(g.record, 0),
     estrellas: lista(g.estrellas, 3), corona: lista(g.corona, 1),
     sabe: g.sabe && typeof g.sabe === 'object' ? { ...g.sabe } : {},   // las manías ya descubiertas, por especie
+    // lo de la tarea 1066: cofres de tramo ya abiertos, pistas de regalo, la siesta, el puzle de hoy y la trastada
+    cofres: lista(g.cofres, 1), pistasGratis: numero(g.pistasGratis, 0),
+    seguidos: numero(g.seguidos, 0), ultimo: numero(g.ultimo, 0), dormidos: numero(g.dormidos, 0), dobles: numero(g.dobles, 0),
+    hoy: typeof g.hoy === 'string' ? g.hoy : '', dias: numero(g.dias, 0), trastada: typeof g.trastada === 'string' ? g.trastada : '',
     musica: g.musica !== false, tunel: numero(g.tunel, 0),   // cuántos túneles del huerto lleva: van cambiando
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
   };
@@ -954,6 +972,34 @@ SQ.progreso = (leido, total, reglas) => {
     }
     return sale;
   };
+})();
+
+;
+// Fans of Squish · dominio · DESCANSO: lo que se hace para que no empache (tarea 1066): el cofre de cada tramo, el cansancio y la siesta, y el
+// puzle de hoy. Recibe lo guardado, la hora y las reglas; devuelve lo que cambia y no guarda nada.
+'use strict';
+(() => {
+  const dos = v => String(v).padStart(2, '0');
+  // el día de quien juega, a partir de la hora en milisegundos
+  SQ.dia = ahora => { const f = new Date(ahora); return `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`; };
+  // un azar que sale igual para todo el mundo con el mismo texto: así el puzle de hoy es el mismo
+  SQ.azarDe = texto => {
+    let q = [...texto].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619), -2128831035);
+    return () => { q = (q + 0x6D2B79F5) | 0; let t = Math.imul(q ^ (q >>> 15), 1 | q); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  };
+  // el cofre que toca al pasar el puzle `n`, si es el último de su tramo, están los diez hechos y no se había abierto
+  SQ.cofreDeTramo = ({ estrellas, cofres }, n, { largo, monedas, pistas }) => {
+    const t = Math.floor(n / largo), desde = t * largo, suyos = estrellas.slice(desde, desde + largo);
+    if (n < 0 || (n + 1) % largo || cofres[t] || suyos.length < largo || !suyos.every(q => q)) return null;
+    return { tramo: t, desde: desde + 1, hasta: desde + largo, monedas, pistas };
+  };
+  // los puzles seguidos tras ganar uno: una pausa larga los pone a cero. `sueno`: ya toca siesta
+  SQ.cansancio = ({ seguidos, ultimo }, ahora, { niveles, minutos }) => {
+    const van = (ahora - ultimo >= minutos * 60000 ? 0 : seguidos) + 1;
+    return { seguidos: van, ultimo: ahora, sueno: van >= niveles };
+  };
+  // true si se les dejó dormir y ya ha pasado la siesta entera
+  SQ.haDormido = ({ dormidos }, ahora, { minutos }) => !!dormidos && ahora - dormidos >= minutos * 60000;
 })();
 
 ;
@@ -1022,6 +1068,7 @@ SQ.E = {
   tau: 0, tiembla: 0, tab: { s: 1, oculto: false }, mano: { quieto: 0, t: 0 },
   part: [], tiros: [], humos: [], bums: [], papel: [], charcos: [{ t: 9, a: null }, { t: 9, a: null }],   // corazones, basura, humo, explosiones, confeti y charcos
   guarda: null,                           // el progreso (dominio/progreso.js)
+  pendiente: [],                          // cofre, mimos y siesta que se enseñan al salir de la fiesta (aplicacion/descanso.js)
 };
 SQ.libre = () => SQ.E.escena === 'juego' && !SQ.E.lio && !SQ.E.vuelos.length && SQ.E.entrada <= 0;
 SQ.puestos = () => Object.fromEntries(SQ.E.A.filter(a => a.puesto).map(a => [a.k, a.puesto]));
@@ -1463,6 +1510,7 @@ SQ.coloca = (l, n) => {
   E.tab.oculto = false; E.tab.hueco = 0;
   for (const q of E.charcos) { q.t = 9; q.a = null; }
   SQ.montaHuerto();
+  SQ.seAcabaLaSiesta();
   pantalla.cartel(E);
   musica.entra(E.huerto ? 'huerto' : 'cocina'); musica.llena(0);
 };
@@ -1494,10 +1542,11 @@ SQ.abierta = cual => SQ.existe(cual) && (!!SQ.puertos.todoAbierto || !SQ.faltanE
 SQ.seAbre = n => SQ.abierta(SQ.habitacionDe(n));
 SQ.alInicio = () => {
   if (SQ.E.reto) SQ.puertos.ranking.sube();   // si se sale a medias, el récord también cuenta
-  Object.assign(SQ.E, { reto: null, suj: null, vuelos: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
+  Object.assign(SQ.E, { reto: null, suj: null, vuelos: [], pendiente: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
   SQ.puertos.musica.entra('cocina');
   SQ.abreCasa();
   SQ.muestra('inicio');
+  SQ.despierta();
 };
 SQ.acabaReto = () => {
   const { E } = SQ, { voz, musica, pantalla, ranking } = SQ.puertos, hechas = E.reto.r - 1, final = SQ.finalReto(hechas, E.reto.antes);
@@ -1545,12 +1594,13 @@ SQ.sigueLio = dt => {
     const { guarda, n, hechas, ayuda } = E, premio = SQ.premioPuzle(guarda, { n, hechas, ayuda, limpio: !E.lios && !ayuda }, AJUSTES.reglas);
     guarda.racha = premio.racha; guarda.estrellas[n] = premio.mejor;
     if (premio.corona) guarda.corona[n] = 1;
+    SQ.descansoGana(E, premio);
     return premio;
   }
   SQ.gana = () => {
     const { E } = SQ, { voz, musica, pantalla, azar } = SQ.puertos;
     E.hechas = SQ.estrellas(E.puzle, SQ.puestos());
-    const premio = E.reto ? ganaRonda(E) : ganaPuzle(E);
+    const premio = E.reto ? ganaRonda(E) : E.n === -2 ? SQ.ganaHoy(E) : ganaPuzle(E);
     E.guarda.monedas += premio.pago;
     SQ.salva();
     E.fin = { pago: premio.pago, t: 0, sale: 0 };
@@ -1580,10 +1630,90 @@ SQ.sigueLio = dt => {
   // de la fiesta se pasa por la foto si están todos contentos, y luego al túnel
   SQ.sigue = () => {
     const { reto, hechas, n } = SQ.E;
-    if (!reto && hechas === 3) SQ.puertos.pantalla.foto(); else SQ.alTunel(reto ? 'ronda' : n + 1);
+    if (!reto && hechas === 3) SQ.puertos.pantalla.foto(); else if (reto) SQ.alTunel('ronda'); else SQ.siguiente(n);
   };
+  // tras la fiesta (y la foto): primero el descanso que toque; del puzle de hoy se vuelve al inicio
+  SQ.siguiente = n => SQ.trasDescansar(() => (n === -2 ? SQ.puertos.descansoUi.hoy(SQ.E, SQ.alInicio) : SQ.alTunel(n + 1)));
   const COLORES = ['#ff5a4d', '#ffb41f', '#3ecf5a', '#2fb7d8', '#ff7fb0', '#fff3a8'];
   SQ.papelitos = (cuantos, azar) => Array.from({ length: cuantos }, (_, i) => ({ x: azar() * SQ.W, y: -azar() * 5, v: 2.2 + azar() * 2, f: azar() * 9, c: COLORES[i % 6], a: 0.09 + azar() * 0.08 }));
+})();
+
+;
+// Fans of Squish · aplicación · DESCANSO: aplica a la partida lo de dominio/descanso.js. Los premios se guardan al ganar; lo que hay que enseñar
+// (cofre, mimos, siesta) espera en SQ.E.pendiente hasta que se sale de la fiesta. Solo si SQ.puertos.descanso (tarea 1066, de momento en la alfa).
+'use strict';
+(() => {
+  function cofre(E, premio) {
+    E.guarda.cofres[premio.tramo] = 1;
+    regala(E, premio);
+    E.pendiente.push({ que: 'cofre', ...premio }, { que: 'mimos' });
+  }
+  function regala(E, { monedas, pistas }) { E.guarda.monedas += monedas; E.guarda.pistasGratis += pistas; }
+  // al ganar un puzle (no en el reto): monedas dobles de la siesta, cofre del tramo y cansancio
+  SQ.descansoGana = (E, premio) => {
+    const g = E.guarda, reglas = AJUSTES.reglas;
+    E.pendiente = [];
+    if (!SQ.puertos.descanso) return;
+    if (g.dobles > 0 && premio.pago > 0) { premio.pago *= 2; g.dobles--; }
+    const toca = SQ.cofreDeTramo(g, E.n, reglas.tramo);
+    if (toca) cofre(E, toca);
+    const { seguidos, ultimo, sueno } = SQ.cansancio(g, SQ.puertos.hora(), reglas.siesta);
+    Object.assign(g, { seguidos, ultimo });
+    if (sueno) E.pendiente.push({ que: 'siesta' });
+  };
+  // al poner cualquier puzle: quien juega sin haber dormido lo suyo se queda sin el regalo de la siesta
+  SQ.seAcabaLaSiesta = () => {
+    SQ.despierta();
+    const g = SQ.E.guarda;
+    if (g.dormidos) { g.dormidos = 0; SQ.salva(); }
+  };
+  // enseña lo pendiente, una cosa tras otra, y luego sigue con `despues`
+  SQ.trasDescansar = despues => {
+    const { E } = SQ, q = E.pendiente.shift();
+    if (!q) { despues(); return; }
+    if (q.que !== 'siesta') { SQ.puertos.descansoUi[q.que](q, () => SQ.trasDescansar(despues)); return; }
+    const g = E.guarda;
+    g.dormidos = SQ.puertos.hora(); g.seguidos = 0; SQ.salva();   // si se cierra aquí mismo, también cuenta
+    SQ.puertos.descansoUi.siesta(q, duerme => {
+      if (duerme) { E.pendiente = []; SQ.alInicio(); return; }
+      g.dormidos = 0; SQ.salva(); SQ.trasDescansar(despues);
+    });
+  };
+  // al volver al inicio: si han dormido lo suyo, el regalo
+  SQ.despierta = () => {
+    const { E } = SQ, g = E.guarda, reglas = AJUSTES.reglas.siesta;
+    if (!SQ.puertos.descanso || !SQ.haDormido(g, SQ.puertos.hora(), reglas)) return;
+    Object.assign(g, { dormidos: 0, seguidos: 0, dobles: reglas.dobles });
+    SQ.salva();
+    SQ.puertos.descansoUi.despierto(reglas);
+  };
+  // ---- el puzle de hoy (n = -2): el mismo para todo el mundo
+  SQ.abreHoy = () => {
+    const { E } = SQ;
+    E.reto = null;
+    SQ.abrePuzle(SQ.ronda(AJUSTES.reglas.hoy.ronda, null, SQ.azarDe(SQ.dia(SQ.puertos.hora()))), -2);
+  };
+  // la primera vez de cada día da monedas; cada siete días hechos, además un cofre
+  SQ.ganaHoy = E => {
+    const g = E.guarda, dia = SQ.dia(SQ.puertos.hora()), { monedas, semana } = AJUSTES.reglas.hoy, premio = { pago: 0, extraRacha: 0, corona: false, mejor: E.hechas };
+    E.pendiente = [];
+    if (g.hoy === dia) return premio;
+    g.hoy = dia; g.dias++; premio.pago = monedas;
+    if (g.dias % semana === 0) { const c = { ...AJUSTES.reglas.tramo, semana }; regala(E, c); E.pendiente.push({ que: 'cofre', ...c }); }
+    return premio;
+  };
+  // ---- la trastada: una al día
+  SQ.hayTrastada = () => SQ.E.guarda.trastada !== SQ.dia(SQ.puertos.hora());
+  SQ.abreTrastada = () => {
+    if (!SQ.hayTrastada()) return false;
+    const reglas = AJUSTES.reglas.trastada;
+    SQ.puertos.descansoUi.trastada(reglas, () => {
+      const g = SQ.E.guarda;
+      g.trastada = SQ.dia(SQ.puertos.hora()); g.monedas += reglas.monedas;
+      SQ.salva(); SQ.alInicio();
+    });
+    return true;
+  };
 })();
 
 ;
@@ -1643,14 +1773,17 @@ SQ.repite = () => {
 // Lo que se ofrece ahora (dominio/pistas.js); null si no se puede pedir o, en el reto, si ya no quedan
 SQ.ofrecePista = () => {
   const { E } = SQ;
-  return !SQ.libre() || E.suj ? null : SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);
+  if (!SQ.libre() || E.suj) return null;
+  if (E.guarda.pistasGratis > 0 && !E.reto) return { cuesta: 0, paga: true, anuncio: false, gratis: true };
+  return SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);
 };
 // la compra con 'monedas' o con 'anuncio' (de momento sale gratis); true si la ha puesto
 SQ.compraPista = como => {
   const { E } = SQ, oferta = SQ.ofrecePista();
   if (!oferta || !(como === 'anuncio' ? oferta.anuncio : oferta.paga) || !SQ.ponPista()) return false;
-  E.ayuda = true; E.pistas++;
-  if (como === 'monedas') E.guarda.monedas -= oferta.cuesta;
+  E.ayuda = true;
+  if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
+  else { E.pistas++; if (como === 'monedas') E.guarda.monedas -= oferta.cuesta; }
   SQ.salva();
   return true;
 };

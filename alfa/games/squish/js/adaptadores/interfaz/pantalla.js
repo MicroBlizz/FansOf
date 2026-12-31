@@ -17,6 +17,8 @@ SQ.creaPantalla = () => {
     $('marca').textContent = E.guarda.record || '';
     $('nivel').textContent = E.guarda.estrellas.every(e => e) ? '' : tr('Nivel {n}', { n: SQ.tocaAhora(E.guarda.estrellas, SQ.abierta) + 1 });
     $('casa').classList.toggle('sq-con-huerto', SQ.abierta(1));
+    for (const q of ['hoy', 'trastada']) $(q).hidden = !SQ.puertos.descanso;
+    if (SQ.puertos.descanso) { $('hoy').classList.toggle('sq-nuevo', E.guarda.hoy !== SQ.dia(SQ.puertos.hora())); $('trastada').classList.toggle('sq-nuevo', SQ.hayTrastada()); }
     $('huerto').hidden = $('letrero-huerto').hidden = !SQ.existe(1);
     const faltan = SQ.faltanEstrellas(1, E.guarda.estrellas), pide = SQ.HABITACIONES[1].pide;
     $('letrero-huerto').innerHTML = tr('Huerto') + (faltan && !SQ.abierta(1) ? ` <b>${pide - faltan}/${pide}${iconos.estrella}</b>` : '');
@@ -30,6 +32,7 @@ SQ.creaPantalla = () => {
     $('precio').hidden = !q;
     video.toggleAttribute('hidden', !soloAnuncio); moneda.hidden = cifra.hidden = soloAnuncio;
     if (q) cifra.textContent = q.cuesta;
+    if (q && !reto && guarda.pistasGratis > 0) { video.toggleAttribute('hidden', true); moneda.hidden = true; cifra.hidden = false; cifra.textContent = tr('Gratis'); }
     $('pis').classList.toggle('sq-largo', !!q && !soloAnuncio && q.cuesta >= 1000);   // con cuatro cifras o más, letra más chica
   }
   // desde la segunda se elige: monedas o anuncio
@@ -41,8 +44,8 @@ SQ.creaPantalla = () => {
   function cartel({ n, reto, guarda, pistas }) {
     precio({ guarda, reto, pistas }); $('elige').hidden = true;
     const duro = !reto && SQ.esDuro(n);
-    $('nombre').textContent = reto ? tr('Reto {n}', { n: reto.r }) : tr(titulo(n), { n: n + 1 });
-    if (reto) vidas(reto.vidas); else $('mejor').innerHTML = iconos.estrellas(guarda.estrellas[n]);
+    $('nombre').textContent = reto ? tr('Reto {n}', { n: reto.r }) : n === -2 ? tr('Puzle de hoy') : tr(titulo(n), { n: n + 1 });
+    if (reto) vidas(reto.vidas); else $('mejor').innerHTML = iconos.estrellas(guarda.estrellas[n] || 0);
     $('cartel').classList.toggle('sq-duro', !!reto || duro);
   }
   function extra({ vida, corona, extraRacha }, racha) {
@@ -50,7 +53,7 @@ SQ.creaPantalla = () => {
     const texto = extraRacha ? tr('Racha de {n}', { n: racha }) + '  +' + extraRacha : corona ? tr('¡Sin líos!') : '';
     return (corona ? iconos.corona : '') + texto;
   }
-  function fiesta({ hechas, reto, guarda, fin: { pago } }, premio) {
+  function fiesta({ n, hechas, reto, guarda, fin: { pago } }, premio) {
     const mas = extra(premio, guarda.racha);
     $('extra').innerHTML = mas; $('extra').hidden = !mas;
     $('frase').textContent = tr(hechas === 3 ? '¡Todos contentos!' : '¡Caben todos!');
@@ -59,7 +62,7 @@ SQ.creaPantalla = () => {
     $('gano').style.visibility = pago ? 'visible' : 'hidden'; $('doble').style.visibility = pago && !reto ? 'visible' : 'hidden';
     [...$('ganadas').children].forEach((s, i) => s.classList.toggle('sq-ganada', i < hechas));   // esas las pone el 3D, de gelatina
     bolsa.vuelan(guarda.monedas, $('gano'));
-    $('otra').hidden = hechas === 3 || !!reto; $('a-casa').hidden = $('a-lista').hidden = !!reto;
+    $('otra').hidden = hechas === 3 || !!reto; $('a-casa').hidden = !!reto; $('a-lista').hidden = !!reto || n === -2;
     $('fiesta').classList.toggle('sq-solo', !!reto || !pago);
   }
   const FINALES = {

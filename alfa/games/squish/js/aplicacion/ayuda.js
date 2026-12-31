@@ -54,14 +54,17 @@ SQ.repite = () => {
 // Lo que se ofrece ahora (dominio/pistas.js); null si no se puede pedir o, en el reto, si ya no quedan
 SQ.ofrecePista = () => {
   const { E } = SQ;
-  return !SQ.libre() || E.suj ? null : SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);
+  if (!SQ.libre() || E.suj) return null;
+  if (E.guarda.pistasGratis > 0 && !E.reto) return { cuesta: 0, paga: true, anuncio: false, gratis: true };
+  return SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);
 };
 // la compra con 'monedas' o con 'anuncio' (de momento sale gratis); true si la ha puesto
 SQ.compraPista = como => {
   const { E } = SQ, oferta = SQ.ofrecePista();
   if (!oferta || !(como === 'anuncio' ? oferta.anuncio : oferta.paga) || !SQ.ponPista()) return false;
-  E.ayuda = true; E.pistas++;
-  if (como === 'monedas') E.guarda.monedas -= oferta.cuesta;
+  E.ayuda = true;
+  if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
+  else { E.pistas++; if (como === 'monedas') E.guarda.monedas -= oferta.cuesta; }
   SQ.salva();
   return true;
 };

@@ -13,12 +13,13 @@
     const { guarda, n, hechas, ayuda } = E, premio = SQ.premioPuzle(guarda, { n, hechas, ayuda, limpio: !E.lios && !ayuda }, AJUSTES.reglas);
     guarda.racha = premio.racha; guarda.estrellas[n] = premio.mejor;
     if (premio.corona) guarda.corona[n] = 1;
+    SQ.descansoGana(E, premio);
     return premio;
   }
   SQ.gana = () => {
     const { E } = SQ, { voz, musica, pantalla, azar } = SQ.puertos;
     E.hechas = SQ.estrellas(E.puzle, SQ.puestos());
-    const premio = E.reto ? ganaRonda(E) : ganaPuzle(E);
+    const premio = E.reto ? ganaRonda(E) : E.n === -2 ? SQ.ganaHoy(E) : ganaPuzle(E);
     E.guarda.monedas += premio.pago;
     SQ.salva();
     E.fin = { pago: premio.pago, t: 0, sale: 0 };
@@ -48,8 +49,10 @@
   // de la fiesta se pasa por la foto si están todos contentos, y luego al túnel
   SQ.sigue = () => {
     const { reto, hechas, n } = SQ.E;
-    if (!reto && hechas === 3) SQ.puertos.pantalla.foto(); else SQ.alTunel(reto ? 'ronda' : n + 1);
+    if (!reto && hechas === 3) SQ.puertos.pantalla.foto(); else if (reto) SQ.alTunel('ronda'); else SQ.siguiente(n);
   };
+  // tras la fiesta (y la foto): primero el descanso que toque; del puzle de hoy se vuelve al inicio
+  SQ.siguiente = n => SQ.trasDescansar(() => (n === -2 ? SQ.puertos.descansoUi.hoy(SQ.E, SQ.alInicio) : SQ.alTunel(n + 1)));
   const COLORES = ['#ff5a4d', '#ffb41f', '#3ecf5a', '#2fb7d8', '#ff7fb0', '#fff3a8'];
   SQ.papelitos = (cuantos, azar) => Array.from({ length: cuantos }, (_, i) => ({ x: azar() * SQ.W, y: -azar() * 5, v: 2.2 + azar() * 2, f: azar() * 9, c: COLORES[i % 6], a: 0.09 + azar() * 0.08 }));
 })();

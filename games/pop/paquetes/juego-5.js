@@ -3124,7 +3124,7 @@ const PP_HAB_D3 = (() => {
 ;
 // Fans of Pop · NIVELES DUELO (Daniel, 30-10-2026: el pop-it en solitario le parecía demasiado fácil y eligió la mezcla): los
 // jefes del camino (y, en difícil y pesadilla, los niveles difíciles) son un duelo Nim contra el rival del mundo (PP_RIVALES y ppNivelNim en niveles.js),
-// sobre la forma de tablero del nivel. Por turnos, cada uno revienta las que quiera de UNA fila y pulsa ¡LISTO!; pierde quien
+// sobre la forma de tablero del nivel. Por turnos, cada uno revienta las que quiera de UNA fila y pulsa ¡LISTO! (si no queda otra que pulsar, pasa solo); pierde quien
 // revienta la última. Empieza quien tiene la posición ganadora (siempre tú, o el rival primero si la de salida es perdedora),
 // así que con juego perfecto siempre se puede ganar. El rival juega perfecto (ppNimJugada, aquí; también la usa el duelo contra el CEO, js/modos/duelo/duelo.js) salvo cuando se
 // despista (`fallo`). Estrellas: 3 sin errores, 2 con uno, 1 con más (un error = dejarle al rival una posición ganadora).
@@ -3162,6 +3162,14 @@ function ppNimEmpieza(T) {
   else ppNimFoto(T);   // la foto de cada turno tuyo, para DESHACER (js/comun/tienda/potenciadores.js)
   ppNimBoton();
 }
+// ¿deja la regla sumar la burbuja i a lo que llevas reventado este turno? Con la Doble fila armada valen dos filas (null: sin ella, la regla de siempre)
+function ppNimPuede(T, i) {
+  const N = T.nim, fila = PP_HAB_D2.grupoDe(T, i), doble = PP_HAB_D3.filaVale(N, fila);
+  if (doble !== null) return doble;
+  return N.motor ? ppDcPuede(T, i) : N.fila === null || fila === N.fila;
+}
+// ¿queda alguna burbuja arriba que puedas sumar a tu jugada? Si no, el turno pasa solo, sin ¡LISTO! (tarea 1063)
+const ppNimQueda = T => Array.from(T.up).some((v, i) => v && T.mask[i] && ppNimPuede(T, i));
 function ppNimToque(i) {
   const T = PP_P.T, N = T.nim;
   if (ppHabDQuitaToque(N, i)) return;   // el Pellizco antes del primer turno (js/comun/nim/habilidades-duelo.js)
@@ -3170,13 +3178,13 @@ function ppNimToque(i) {
   if (N.fin || N.turno !== 'yo' || i < 0 || !T.mask[i] || !T.up[i]) return;
   if (N.regla === 'tramo') { ppDcArrastraEmpieza(T, i); return; }   // el jefe del mundo: se desliza (js/comun/nim/duelo-cruz.js)
   const fila = PP_HAB_D2.grupoDe(T, i);   // la fila, o el trozo de fila si el Cañonazo la ha partido
-  const doble = PP_HAB_D3.filaVale(N, fila);   // con la Doble fila armada valen dos filas (null: sin ella, la regla de siempre)
-  if (doble !== null ? !doble : N.motor ? !ppDcPuede(T, i) : N.fila !== null && fila !== N.fila) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), null, 'medio', '#ff6ec7'); play('ppDano'); return; }
+  if (!ppNimPuede(T, i)) { ppFlota(N.motor ? ppDcAvisoRegla(N) : tr('¡Solo en la misma fila!'), null, 'medio', '#ff6ec7'); play('ppDano'); return; }
   if (!N.esta.length) { if (N.antes === null || N.antes === undefined) N.antes = ppNimGanaT(T); N.inicio = Array.from(T.up); }   // ¿empezabas tu turno ganando? (la de la PRIMERA jugada del turno: con Turbo no se recalcula) y el tablero de entonces
   N.fila = fila; N.esta.push(i); ppMarcaDentro(!T.d.practica); ppLolaToque(); PP_HAB_D3.anota(N, fila);
   T.up[i] = 0; T.pops++;
   ppFxToque(T, i, { pops: [i], grietas: [], subes: [], hecho: false });
   if (ppFilasDuelo(T).every(v => v === 0)) { if (PP_DM.activo(N)) PP_DM.juegaYo(T, N.esta); else ppNimFin(T, false); return; }   // has reventado la última (con manía, lo decide el motor: js/comun/nim/duelo-manias-juego.js)
+  if (!T.d.practica && !ppNimQueda(T)) { ppNimListo(); return; }   // en las prácticas no: enseñan el botón
   ppNimBoton();
 }
 function ppNimListo() {

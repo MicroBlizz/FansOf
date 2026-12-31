@@ -1,5 +1,5 @@
 // Fans of Squish · PRINCIPAL: la composición. Trae los modelos y los dibujos, une las piezas y enseña el inicio. Es el único archivo que las
-// conoce todas. Prototipo sin tarjeta en la librería de la web (data-alfa) ni en buscadores (noindex): fuera de la alfa entra quien tiene el enlace.
+// conoce todas. Prototipo abierto a todos (tarea 1071).
 'use strict';
 // lo guardado se lee nada más cargar, antes de cualquier espera: core lee SAVE para subirlo a la cuenta (core/js/sistema/ligero.js)
 SQ.puertos.almacen = SQ.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (progreso, nuevo) => {
@@ -7,8 +7,8 @@ SQ.puertos.almacen = SQ.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (
   if (nuevo) CUENTA.cambio();
 });
 SQ.E.guarda = SQ.puertos.almacen.lee();
-// para que no empache (tarea 1066): solo en la alfa hasta el sí para la web; cambia algunos puzles por otros fáciles tras los rojos
-if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i) => SQ.FACILES[i] || l));
+// para que no empache (tarea 1066): cambia algunos puzles por otros fáciles tras los rojos
+SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i) => SQ.FACILES[i] || l));
 
 (() => {
   const imagen = nombre => new Promise((bien, mal) => {
@@ -70,7 +70,7 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     q.pide = sigue => { q.espera = sigue; pantalla.aviso(tr('Un momento...')); q.trae(); };
     return q;
   }
-  // el huerto (tarea 1064) se prueba solo en la alfa hasta el sí para la web
+  // en la alfa se entra al huerto sin juntar las estrellas y salen los rankings nuevos y la liga (tarea 1068)
   const enPruebas = NUCLEO.alfa || NUCLEO.desarrollo;
   const AVISOS = { sin_gzip: () => tr('Tu navegador es antiguo. Prueba con otro.'), sin_3d: () => tr('Tu navegador no puede enseñar gráficos 3D. Prueba con otro.') };
 
@@ -78,10 +78,10 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
     const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica((sala, i) => NUCLEO.ruta(`./audio/${sala === 'huerto' ? 'huerto' : 'pista'}${i}.mp3`));
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
-    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: enPruebas, amigos: enPruebas, hora: () => Date.now() });
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: true, amigos: true, liga: enPruebas, hora: () => Date.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
     const { fondo, caras, letras } = await trae(escena, pantalla), retratos = retrata(escena), fondos = { cocina: fondo };
-    if (enPruebas) SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
+    SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
     const lienzo = SQ.creaLienzo({ escena, fondos, retratos, madriguera: SQ.creaMadriguera({ escena, voz, suena, letras }) });
     SQ.puertos.descansoUi = SQ.creaDescansoUi({ voz, retratos, escena });
     document.addEventListener('visibilitychange', () => { if (document.hidden) SQ.guardaReloj(); else if (E.escena === 'inicio') SQ.despierta(); });
@@ -94,7 +94,7 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     window.enPartida = () => E.escena !== 'inicio';   // core pregunta con este nombre si se está jugando
     $('carga').remove();
     SQ.alInicio();
-    if (enPruebas) amigos.recibe();
+    amigos.recibe();
     lienzo.arranca();
     const posturas = traePosturas(escena).then(() => SQ.puertos.huerto && SQ.puertos.huerto.trae()).then(lienzo.cargado);
     if (NUCLEO.desarrollo) SQ.dev = { posturas, avanza(dt, veces = 1) { for (let i = 0; i < veces; i++) SQ.mueve(dt); lienzo.pinta(dt); } };   // solo en local: para las pruebas

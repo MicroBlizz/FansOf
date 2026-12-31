@@ -1,8 +1,8 @@
 {
- "build": 2188,
- "hash": "8a6d8ce",
- "fecha": "2026-12-31T10:00:11Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-ayp0yr",
+ "build": 2189,
+ "hash": "74f1475",
+ "fecha": "2026-12-31T10:10:28Z",
+ "mensaje": "Squish: rankings y liga se quedan en la alfa al abrir el resto (tarea 1071 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",
@@ -38,7 +38,7 @@
   "snakes": "0.2.13",
   "soccer": "0.1.13",
   "spy": "0.3.13",
-  "squish": "0.2.1",
+  "squish": "0.3.0",
   "survivors": "0.1.99",
   "swipe": "0.2.12",
   "tacticas": "0.1.83",

@@ -65,9 +65,9 @@ SQ.abreDuelo = duelo => {
   if (duelo.n === -2) SQ.abreHoy(); else SQ.abre(duelo.n);
 };
 SQ.muestra = escena => { SQ.E.escena = escena; if (escena !== 'fiesta') SQ.puertos.escena.estrellas.quita(); SQ.puertos.pantalla.muestra(escena, SQ.E); };
-// el huerto (tarea 1064) solo existe de momento en la alfa: fuera no hay puerto `huerto` y el juego acaba en la cocina
+// sin puerto `huerto` (no llega a montarse) el juego acaba en la cocina
 SQ.existe = cual => !cual || !!SQ.puertos.huerto;
-// quien prueba la alfa entra en todas (SQ.puertos.todoAbierto); los demás, con sus estrellas
+// quien prueba la alfa entra en todas las habitaciones (SQ.puertos.todoAbierto); los demás, con sus estrellas
 SQ.abierta = cual => SQ.existe(cual) && (!!SQ.puertos.todoAbierto || !SQ.faltanEstrellas(cual, SQ.E.guarda.estrellas));
 SQ.seAbre = n => SQ.abierta(SQ.habitacionDe(n));
 SQ.alInicio = () => {

@@ -89,6 +89,7 @@ SQ.creaPantalla = () => {
   function final(hechas, que, ganado) {
     $('hasta').textContent = hechas; $('fines').textContent = FINALES[que.tipo](que);
     $('ganadas2').lastElementChild.textContent = '+' + ganado;
+    $('podio2').hidden = !SQ.puertos.liga && !!(SQ.E.reto && SQ.E.reto.huerto);   // su ranking aún no está abierto
   }
   const colorDe = (q, i) => (q === 3 ? 'verde' : q ? 'oro' : SQ.esDuro(i) ? 'rojo' : 'naranja');
   function lista({ estrellas, corona }, cual = 0) {

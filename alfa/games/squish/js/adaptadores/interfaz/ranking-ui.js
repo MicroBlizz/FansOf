@@ -1,5 +1,5 @@
 // Fans of Squish · adaptador · RANKING en pantalla: las pestañas (puzle de hoy, liga de amigos y los dos Retos) y ponerse nombre la primera vez.
-// Sin SQ.puertos.amigos (la web de verdad) solo sale el Reto de la cocina, sin pestañas.
+// Sin SQ.puertos.liga (la web de verdad, hasta el sí) solo sale el Reto de la cocina, sin pestañas.
 'use strict';
 SQ.creaRankingUi = (ranking, guarda, salva) => {
   const { $ } = SQ, crea = (etiqueta, clase, texto = '') => Object.assign(document.createElement(etiqueta), { className: clase, textContent: texto });
@@ -61,7 +61,7 @@ SQ.creaRankingUi = (ranking, guarda, salva) => {
     pide();
   }
   function abre(pestana) {
-    const todas = !!SQ.puertos.amigos;
+    const todas = !!SQ.puertos.liga;
     $('ranking').hidden = false; $('pestanas').hidden = !todas;
     ve(todas ? pestana : 'cocina');
   }

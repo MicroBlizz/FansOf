@@ -1,5 +1,5 @@
 // Fans of Squish · aplicación · DESCANSO: aplica a la partida lo de dominio/descanso.js. Los premios se guardan al ganar; lo que hay que enseñar
-// (cofre, mimos, siesta) espera en SQ.E.pendiente hasta que se sale de la fiesta. Solo si SQ.puertos.descanso (tarea 1066, de momento en la alfa).
+// (cofre, mimos, siesta) espera en SQ.E.pendiente hasta que se sale de la fiesta. Solo si SQ.puertos.descanso (tarea 1066).
 'use strict';
 (() => {
   function cofre(E, premio) {

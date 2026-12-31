@@ -28,7 +28,8 @@ SQ.Animal = class {
     Object.assign(this, { cara: '', salto: 0, gy: 0, s: 1, sy: 1, rojo: 0, hollin: 0, sucio: 0, nitidez: 1, chorros: false, estrellas: false, tiembla: false });
   }
   prepara(modelo) { return this.cuerpos[modelo] || (this.cuerpos[modelo] = this.cosas.escena.cuerpo(modelo, SQ.ANIMALES[this.k].w, SQ.ANIMALES[this.k].h)); }
-  viste(modelo) { this.mod = modelo; this.b = this.prepara(modelo); this.g = this.b.cv.getContext('2d'); }
+  viste(modelo) { this.mod = modelo; this.b = this.prepara(modelo); this.g = this.b.cv.getContext('2d'); this.ponTraje(); }
+  ponTraje() { this.b.prenda(SQ.trajeDe(this.d)); }   // el que lleve puesto (tienda)
   // la mitad de las veces, el de siempre; la otra mitad, otra postura de las que ya han cargado
   gesto() {
     const otras = (SQ.ANIMALES[this.k].gestos || []).filter(m => this.cosas.escena.modelos.de(m));

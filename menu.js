@@ -13,6 +13,9 @@
 'use strict';
 (() => {
   const s = document.currentScript, b = s.dataset.base || '', pagina = s.dataset.pagina || '', conCore = s.dataset.core === '1';
+  // LA WEB NUEVA (tarea 1076, ADR 496): menú corto y barra de abajo también en tablet. De momento solo en la alfa (en local, abriéndola por /alfa/); la clase la leen el estilo, el pie y la portada
+  const nueva = /\/alfa\//.test(location.pathname);
+  if (nueva) document.documentElement.classList.add('web-nueva');
   const EN = { Inicio: 'Home', Novedades: 'News', Biblioteca: 'Library', Lore: 'Lore', Privacidad: 'Privacy', Condiciones: 'Terms', Entrar: 'Log in', 'Mi cuenta': 'My account',
     Juegos: 'Games', Votar: 'Vote', Accesos: 'Shortcuts', 'Apóyanos': 'Support us', Tablero: 'Board', 'Probar en Android': 'Test on Android', 'Más': 'More' };
   const en = IDIOMA_WEB.elegido() === 'en';
@@ -36,19 +39,21 @@
   const on = p => (pagina === p ? ' class="on" aria-current="page"' : '');   // la portada es la página '' y marca «Inicio»
   const deBarra = (href, n, txt, extra = '') => `<a href="${href}"${extra} data-pn="${n}">${icono(n)}<span>${t(txt)}</span></a>`;
 
+  const IDIOMAS = '<span class="idiomas"><a href="#" data-idioma="es" translate="no">ES</a> · <a href="#" data-idioma="en" translate="no">EN</a> · <a href="#" data-idioma="">Auto</a></span>';
   const arriba = '<nav class="menu" aria-label="Menú">\n  '
     + `<a class="pn pn-logo ol" href="${b}#inicio" translate="no">FANS OF</a>`
-    + a(b + '#inicio', 'Inicio', on('')) + a(b + '#novedades', 'Novedades', '', 'abrir-novedades') + a(b + '#biblioteca', 'Biblioteca')
-    + a(b + 'lore/', 'Lore', on('lore')) + a(b + 'privacidad/', 'Privacidad', on('privacidad')) + a(b + 'condiciones/', 'Condiciones', on('condiciones')) + a(b + 'beta/', 'Probar en Android', on('beta'))
+    + (nueva ? a(b + '#biblioteca', 'Juegos') : a(b + '#inicio', 'Inicio', on(''))) + a(b + '#novedades', 'Novedades', '', 'abrir-novedades') + (nueva ? '' : a(b + '#biblioteca', 'Biblioteca'))
+    + a(b + 'lore/', 'Lore', on('lore'))
+    + (nueva ? '' : a(b + 'privacidad/', 'Privacidad', on('privacidad')) + a(b + 'condiciones/', 'Condiciones', on('condiciones')) + a(b + 'beta/', 'Probar en Android', on('beta')))
     + `<a class="pn pn-apoya${pagina === 'apoyanos' ? ' on" aria-current="page' : ''}" href="${b}apoyanos/">${t('Apóyanos')}</a>`
     + '\n  <a href="' + b + '#cuenta" id="m-cuenta" class="m-cuenta">' + t('Entrar') + '</a>'
-    + '\n  <span class="idiomas"><a href="#" data-idioma="es" translate="no">ES</a> · <a href="#" data-idioma="en" translate="no">EN</a> · <a href="#" data-idioma="">Auto</a></span>\n</nav>';
+    + '\n  ' + IDIOMAS + '\n</nav>';
   // la barra de abajo del móvil: cuatro accesos y «Más», que abre una hoja con los secundarios (y «Tablero» para admins). En la portada,
   // «Votar» y «Novedades» las afina biblioteca/portada-nueva.js (el bloque de votar, la ventana)
   const deHoja = (href, n, txt) => `<a href="${href}"${on(n)} data-hoja>${icono(n)}<span>${t(txt)}</span></a>`;
   // la primera fila es la cuenta («Entrar» / «Mi cuenta», el mismo texto que el botón de arriba: lo pone pintaMenuCuenta)
   const hoja = `<div class="pn-mas" id="pn-mas" hidden><a href="${b}#cuenta" data-hoja data-hoja-cuenta>${icono('cuenta')}<span>${t('Entrar')}</span></a>${deHoja(b + 'apoyanos/', 'apoyanos', 'Apóyanos')}${deHoja(b + 'lore/', 'lore', 'Lore')}`
-    + `${deHoja(b + 'beta/', 'beta', 'Probar en Android')}${deHoja(b + 'privacidad/', 'privacidad', 'Privacidad')}${deHoja(b + 'condiciones/', 'condiciones', 'Condiciones')}</div>`;
+    + `${deHoja(b + 'beta/', 'beta', 'Probar en Android')}${deHoja(b + 'privacidad/', 'privacidad', 'Privacidad')}${deHoja(b + 'condiciones/', 'condiciones', 'Condiciones')}${nueva ? IDIOMAS : ''}</div>`;   // en el móvil el idioma se elige en la hoja: arriba no cabe
   const abajo = `<nav class="pn pn-barra" aria-label="${t('Accesos')}">`
     + deBarra(b + '#inicio', 'inicio', 'Inicio', on('')) + deBarra(b + '#biblioteca', 'juegos', 'Juegos') + deBarra(b + '#catalogo', 'votar', 'Votar')
     + deBarra(b + '#novedades', 'novedades', 'Novedades')
@@ -101,7 +106,7 @@
     ponHoja(hojaToque(hojaAbierta(), enBoton, enHoja, enHoja && !!x.closest('a')));
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && hojaAbierta()) { ponHoja(false); masBoton.focus(); } });
-  for (const x of document.querySelectorAll('nav.menu [data-idioma]')) x.addEventListener('click', e => {
+  for (const x of document.querySelectorAll('nav [data-idioma]')) x.addEventListener('click', e => {
     e.preventDefault(); if (conCore) return;   // la portada y lore lo hacen con core (NUCLEO.elegirIdioma)
     const idioma = IDIOMA_WEB.elegir(x.dataset.idioma);
     if (window.pagIdioma) window.pagIdioma(idioma); else location.reload();

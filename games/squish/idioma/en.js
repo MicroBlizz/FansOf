@@ -25,7 +25,7 @@ IDIOMA.add({
   "+{n} monedas": "+{n} coins", "+{n} pista gratis": "+{n} free hint", "Rato de mimos": "Cuddle time", "Toca para dar de merendar": "Tap to give them a snack", "Saltar": "Skip",
   "¡Qué sueño!": "So sleepy!", "Si descansan {m} minutos, al volver": "If they rest for {m} minutes, when you're back", "monedas dobles en {n} niveles": "double coins for {n} levels",
   "A dormir": "Nap time", "Seguir sin regalo": "Play on, no gift", "¡Han descansado!": "All rested!", "Monedas dobles en {n} niveles": "Double coins for {n} levels", "A jugar": "Let's play",
-  "El mismo para todo el mundo": "The same for everyone", "Cofre de la semana: {a} de {b} días": "Weekly chest: {a} of {b} days", "Compartir": "Share", "Copiado. ¡Pégalo donde quieras!": "Copied. Paste it anywhere!",
+  "El mismo para todo el mundo": "The same for everyone", "{a} a {b}": "{a} to {b}", "Rojo: difícil": "Red: hard", "Azul: facilito": "Blue: easy", "Cofre al acabar el tramo": "Chest at the end of each stretch", "Cofre de la semana: {a} de {b} días": "Weekly chest: {a} of {b} days", "Compartir": "Share", "Copiado. ¡Pégalo donde quieras!": "Copied. Paste it anywhere!",
   "He hecho el puzle de hoy de Fans of Squish con {n} estrellas": "I solved today's Fans of Squish puzzle with {n} stars", "No se puede compartir desde aquí": "Can't share from here",
   "¡La que han liado!": "What a mess!", "Toca cada cosa para recogerla": "Tap everything to tidy up", "Recogido {a} de {b}": "Tidied {a} of {b}", "Yo no he sido": "It wasn't me",
   // competir con amigos (tarea 1068)

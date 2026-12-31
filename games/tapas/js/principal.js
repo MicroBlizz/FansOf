@@ -9,9 +9,10 @@ FT.almacen = FT.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (datos, n
 FT.creaTodo = raiz => {
   const LARGO = 6.6, R = AJUSTES.reglas, reloj = { t: 0 };   // LARGO del pez; reloj: los segundos que lleva la página en marcha
   const taller = FT.creaTaller(raiz.querySelector('#ft-lienzo')), { sc } = taller;
-  const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa') });
+  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo y los dibujos nuevos, a prueba: solo la alfa y el modo desarrollo (tareas 1047, 1051 y 1061)
+  raiz.classList.toggle('ft-horizontal', espejo);   // css/horizontal.css
+  const camara = FT.creaCamara(taller, { raiz, capa: raiz.querySelector('#ft-capa'), grande: espejo });
   FT.creaMesa(taller);
-  const espejo = !!(NUCLEO.alfa || NUCLEO.desarrollo);   // la barra en espejo y los dibujos nuevos, a prueba: solo la alfa y el modo desarrollo (tareas 1047 y 1051)
   const obrador = espejo ? FT.creaObrador(taller) : null;
   const deco = obrador ? FT.creaDecoradoNuevo(taller, obrador) : FT.creaDecorado(taller), espina = FT.creaEspina(LARGO), malla = FT.creaBoqueron(taller, espina, LARGO, obrador ? FT.creaCastanuelaNueva(obrador) : undefined);
   const cuchillo = FT.creaCuchillo(FT.creaFormaCuchillo(taller), reloj), particulas = FT.creaParticulas(taller, reloj, obrador && FT.creaPompas(taller)), ingredientes = FT.creaIngredientes(taller, obrador);

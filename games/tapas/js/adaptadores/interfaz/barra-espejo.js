@@ -94,17 +94,18 @@
 
   // dónde va: su centro, el medio largo (m) y hacia dónde queda la escena (salta). Arriba deja libre la cuenta
   FT.sitioEspejo = (barra, tam, finCuenta) => {
+    const k = tam.escala || 1;   // en una pantalla grande la barra también crece
     if (barra === 'izquierda' || barra === 'derecha') {
       const derecha = barra === 'derecha';
-      return { centro: [derecha ? tam.ancho - 36 : 36, tam.alto / 2], m: Math.min(260, tam.alto * 0.43), giro: -PI / 2, salta: derecha ? -1 : 1, vista: 3 };
+      return { k, centro: [derecha ? tam.ancho - 36 * k : 36 * k, tam.alto / 2], m: Math.min(260, (tam.alto * 0.43) / k), giro: -PI / 2, salta: derecha ? -1 : 1, vista: 3 };
     }
-    const arriba = barra === 'arriba', x0 = arriba ? finCuenta + 16 : 0, m = Math.min(360, tam.ancho * 0.38, (tam.ancho - x0 - 14) / 2);
-    return { centro: [arriba ? Math.max(tam.ancho / 2, x0 + m) : tam.ancho / 2, arriba ? 29 : tam.alto - 29], m, giro: 0, salta: arriba ? 1 : -1, vista: 4 };
+    const arriba = barra === 'arriba', x0 = arriba ? finCuenta + 16 : 0, m = Math.min(360 * k, tam.ancho * 0.38, (tam.ancho - x0 - 14) / 2);
+    return { k, centro: [arriba ? Math.max(tam.ancho / 2, x0 + m) : tam.ancho / 2, arriba ? 29 * k : tam.alto - 29 * k], m: m / k, giro: 0, salta: arriba ? 1 : -1, vista: 4 };
   };
   // calor: de 0 a 1, según el combo: la barra se va encendiendo
-  FT.pintaEspejo = (hc, estilo, { centro, m, giro, salta, vista }, { carril, pulso, estallido, redoble, calor = 0 }) => {
+  FT.pintaEspejo = (hc, estilo, { k: escala, centro, m, giro, salta, vista }, { carril, pulso, estallido, redoble, calor = 0 }) => {
     const est = ESTILOS[estilo] || ESTILOS.aceitunas, late = 1 - cl((((pulso % 1) + 1) % 1) * 2.2), k = estallido.k;
-    hc.save(); hc.translate(centro[0], centro[1]); hc.rotate(giro); hc.lineCap = 'round';
+    hc.save(); hc.translate(centro[0], centro[1]); hc.rotate(giro); hc.scale(escala, escala); hc.lineCap = 'round';
     if (calor > 0) { for (const [f, ancho] of [[0.35, 20], [0.8, 9]]) { hc.globalAlpha = calor * f * (0.65 + 0.35 * late); caja(hc, -m - 4, -27, 2 * m + 8, 54, 27, null, f < 0.5 ? '#ff8a12' : ORO, ancho); } hc.globalAlpha = 1; }
     est.fondo(hc, m);
     if (redoble) zapateado(hc, { m, salta, giro, ...redoble });

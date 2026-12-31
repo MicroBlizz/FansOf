@@ -46,31 +46,52 @@ nav.menu a.pn-logo { font-family: var(--font-display); font-size: 24px; color: v
   nav.menu a.m-cuenta { min-width: 44px; padding: 0 12px; }
 }
 
-/* ---------- la barra de abajo (solo en el móvil) ---------- */
-.pn-barra { display: none; }
+/* ---------- la barra de abajo: en el móvil y, con la web nueva (html.web-nueva, menu.js; ADR 496), también en tablet ---------- */
+.pn-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;   /* cinco botones: cuatro accesos y «Más» (la hoja con los secundarios y «Tablero» para admins) */
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  background: var(--tray); border-top: 3px solid var(--outline); padding-bottom: env(safe-area-inset-bottom); }
+.pn-barra > a, .pn-barra > button { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--ink); text-decoration: none; font-weight: 800; font-size: 12px; }
+.pn-barra > button { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+.pn-barra a[data-pn="votar"] { color: var(--gold); }   /* la acción de la barra */
+.pn-barra svg { width: 24px; height: 24px; padding: 3px 16px; border-radius: 999px; }
+/* dónde estás / la hoja abierta: pastilla detrás del icono, sin cambiar el color */
+.pn-barra > .on svg, .pn-barra > button[aria-expanded="true"] svg { background: var(--tray-hi); }
+.pn-barra:has(> button[aria-expanded="true"]) > a.on svg { background: none; }   /* con la hoja abierta solo se marca «Más» */
+.pn-barra > a:focus-visible, .pn-barra > button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+/* la hoja de «Más»: sale encima de la barra */
+.pn-mas { position: absolute; left: 0; right: 0; bottom: 100%; box-sizing: border-box; max-height: calc(100vh - 140px); overflow-y: auto;
+  background: var(--tray); border: 3px solid var(--outline); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 8px 8px 4px; }
+.pn-mas[hidden] { display: none; }
+.pn-mas a { min-height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-radius: 12px;
+  color: var(--ink); text-decoration: none; font-weight: 800; font-size: 16px; }
+.pn-mas a.on { background: var(--tray-hi); box-shadow: inset 4px 0 0 var(--player); }
+.pn-mas svg { width: 24px; height: 24px; padding: 0; flex: none; }
+.pn-mas a[href$="apoyanos/"] { color: var(--gold); }   /* la acción de la hoja, dorada como arriba */
+.pn-mas a:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+@media (min-width: 701px) { html:not(.web-nueva) .pn-barra { display: none; } }
+@media (min-width: 1001px) { html.web-nueva .pn-barra { display: none; } }
 @media (max-width: 700px) {
   body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .pn-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;   /* cinco botones: cuatro accesos y «Más» (la hoja con los secundarios y «Tablero» para admins) */
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
-    background: var(--tray); border-top: 3px solid var(--outline); padding-bottom: env(safe-area-inset-bottom); }
-  .pn-barra > a, .pn-barra > button { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    color: var(--ink); text-decoration: none; font-weight: 800; font-size: 12px; }
-  .pn-barra > button { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
-  .pn-barra a[data-pn="votar"] { color: var(--gold); }   /* la acción de la barra */
-  .pn-barra svg { width: 24px; height: 24px; padding: 3px 16px; border-radius: 999px; }
-  /* dónde estás / la hoja abierta: pastilla detrás del icono, sin cambiar el color */
-  .pn-barra > .on svg, .pn-barra > button[aria-expanded="true"] svg { background: var(--tray-hi); }
-  .pn-barra:has(> button[aria-expanded="true"]) > a.on svg { background: none; }   /* con la hoja abierta solo se marca «Más» */
-  .pn-barra > a:focus-visible, .pn-barra > button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
-  /* la hoja de «Más»: sale encima de la barra */
-  .pn-mas { position: absolute; left: 0; right: 0; bottom: 100%; box-sizing: border-box; max-height: calc(100vh - 140px); overflow-y: auto;
-    background: var(--tray); border: 3px solid var(--outline); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 8px 8px 4px; }
-  .pn-mas[hidden] { display: none; }
-  .pn-mas a { min-height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-radius: 12px;
-    color: var(--ink); text-decoration: none; font-weight: 800; font-size: 16px; }
-  .pn-mas a.on { background: var(--tray-hi); box-shadow: inset 4px 0 0 var(--player); }
-  .pn-mas svg { width: 24px; height: 24px; padding: 0; flex: none; }
-  .pn-mas a[href$="apoyanos/"] { color: var(--gold); }   /* la acción de la hoja, dorada como arriba */
-  .pn-mas a:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   html #dev-boton { bottom: calc(76px + env(safe-area-inset-bottom)); }   /* el botón DEV (alfa y desarrollo) no tapa la barra; «html» para ganar a la regla que inyecta desarrollo.js */
+}
+
+/* ---------- LA WEB NUEVA (tarea 1076, ADR 496): menú corto; en tablet y móvil solo logo, asistente y cuenta, y el resto en la barra de abajo ---------- */
+html.web-nueva nav.menu a.pn-logo { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+html.web-nueva nav.menu a.pn-logo::before { content: ''; width: 36px; height: 36px; background: url(../core/img/logo-fog.webp) center / contain no-repeat; }
+.pn-mas .idiomas { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 14px 8px; color: var(--ink-dim); border-top: 2px solid var(--outline); margin-top: 6px; }
+.pn-mas .idiomas a { min-width: 52px; justify-content: center; }
+@media (min-width: 1001px) { html.web-nueva nav.menu { gap: 4px 26px; padding-left: max(20px, calc(50vw - 600px)); padding-right: max(20px, calc(50vw - 600px)); } }
+@media (max-width: 1000px) {
+  html.web-nueva body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  html.web-nueva #dev-boton { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html.web-nueva .pn-barra:has(> button[aria-expanded="true"]) { z-index: 10000; }   /* la hoja de «Más», por encima del aviso de cookies (9999): ahí se elige el idioma */
+  html.web-nueva nav.menu { flex-wrap: nowrap; justify-content: flex-end; gap: 14px; padding: 6px 20px; }
+  html.web-nueva nav.menu > a:not(.pn-logo):not(.m-cuenta), html.web-nueva nav.menu > .idiomas { display: none; }
+  html.web-nueva nav.menu a.m-cuenta { min-height: 44px; box-sizing: border-box; padding: 0 16px; white-space: nowrap; }
+  /* el aviso de cookies (core/js/sistema/analitica.js trae su estilo escrito en la etiqueta, de ahí los !important): más bajo y encima de la barra */
+  html.web-nueva .aviso-cookies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; bottom: calc(76px + env(safe-area-inset-bottom)) !important; padding: 8px 12px !important; font-size: 13px !important; }
+  .web-nueva .aviso-cookies > div:first-child, .web-nueva .aviso-cookies > details[open] { flex-basis: 100%; }
+  .web-nueva .aviso-cookies > details { margin: 0 !important; }
+  .web-nueva .aviso-cookies > div:last-child { flex: 1; margin: 0 !important; }
 }

@@ -1,0 +1,70 @@
+/* Fans Of · LA PORTADA NUEVA (tarea 1076, ADR 496): Pop a lo grande, los demás juegos con su ilustración y su color, la votación a la vista y, al final, Novedades y Quiénes somos.
+   Solo sale con html.web-nueva (menu.js); las piezas llevan «pg-». */
+html.web-nueva body main { max-width: 1240px; }
+html.web-nueva #principales, html.web-nueva #votacion { align-items: stretch; text-align: left; }
+html.web-nueva #principales > h2, html.web-nueva #votacion > h2 { text-align: left; }
+#votacion[hidden] { display: none; }
+
+section.hero.pg-hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; width: 100%; padding: 96px 0 40px; text-align: left; }
+main > section.hero.pg-hero { --banda: #0f1f40; background: radial-gradient(ellipse 30% 65% at 70% 48%, #5a329c 0, #2a2a70 60%, var(--banda) 100%); }
+.pg-grito { font-family: var(--font-display); font-size: 54px; line-height: 1; margin: 0; color: var(--ink); text-wrap: balance; }
+.pg-grito span { color: var(--player); }
+.pg-intro { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.45; color: var(--ink-dim); }
+.pg-textos .pg-intro { margin: 16px 0 22px; font-size: 19px; }
+.pg-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 0; }
+.pg-jugar { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; padding: 5px 20px 0; border: 3px solid var(--outline); border-radius: 14px;
+  background: var(--player); color: var(--outline); font-family: var(--font-display); font-size: 18px; text-decoration: none; box-shadow: 0 4px 0 var(--outline); }
+.pg-gordo { min-height: 64px; padding: 6px 28px 0; font-size: 24px; border-radius: 16px; }
+.pg-guia { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 700; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
+.pg-dibujo img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 4px solid var(--outline); border-radius: 22px; }
+
+/* los demás juegos: toda la tarjeta juega (el enlace JUGAR se estira hasta los bordes) y «Cómo se juega» queda por encima */
+.pg-juegos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.pg-juego { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--pg-c); border: 3px solid var(--outline); border-radius: 18px; }
+.pg-rumble { --pg-c: #8a3a12; } .pg-rouflage { --pg-c: #55620f; } .pg-karts { --pg-c: #a3231c; } .pg-tapas { --pg-c: #1c647f; }
+.pg-juego > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.pg-juego > div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 14px 16px 18px; }
+.pg-juego h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 23px; line-height: 1.1; }
+.pg-juego p { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.pg-juego p.pg-tipo { font-size: 14px; }
+.pg-juego h3 + p { margin: 6px 0 14px; }
+.pg-juego .pg-botones { margin-top: auto; }
+.pg-juego .pg-jugar::after { content: ''; position: absolute; inset: 0; }
+.pg-juego .pg-guia { position: relative; z-index: 1; }
+.pg-juego:hover { filter: brightness(1.08); }
+.pg-jugar:focus-visible, .pg-guia:focus-visible, .pg-votados a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+.pg-votados { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.pg-votados a { color: var(--ink); text-decoration: none; }
+.pg-votados img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; box-sizing: border-box; border: 3px solid var(--outline); border-radius: 14px; margin-bottom: 6px; }
+
+#quienes.pg-dos { flex-direction: row; align-items: flex-start; gap: 40px; text-align: left; }
+#quienes.pg-dos > div { flex: 1; min-width: 0; display: block; }
+#quienes.pg-dos > div[hidden] { display: none; }
+#quienes.pg-dos h2.sec { font-size: 26px; margin: 0 0 8px; }
+.pg-dos p { margin: 0 0 8px; font-size: 16px; line-height: 1.45; }
+.pg-dos a { color: var(--gold); }
+.pg-caras { display: flex; gap: 8px; }
+
+@media (max-width: 1000px) {
+  section.hero.pg-hero { gap: 28px; padding-top: 88px; }
+  .pg-grito { font-size: 42px; }
+  .pg-juegos { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  section.hero.pg-hero { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 72px 0 22px; }
+  main > section.hero.pg-hero { background: radial-gradient(ellipse 50% 45% at 50% 40%, #5a329c 0, #2a2a70 60%, var(--banda) 100%); }
+  .pg-dibujo { order: -1; }
+  .pg-grito { font-size: 33px; }
+  .pg-textos .pg-intro { margin: 10px 0 14px; font-size: 16px; }
+  .pg-textos .pg-botones { flex-direction: column; align-items: stretch; gap: 4px; }
+  .pg-textos .pg-guia { justify-content: center; }
+  .pg-juegos { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .pg-juego { flex-direction: row; }
+  .pg-juego > img { width: 40%; flex: none; aspect-ratio: auto; }
+  .pg-juego > div { min-width: 0; padding: 12px 14px 14px; }
+  .pg-juego h3 { font-size: 20px; }
+  .pg-juego h3 + p { margin: 4px 0 10px; font-size: 15px; }
+  .pg-votados { grid-template-columns: 1fr 1fr; }
+  #quienes.pg-dos { flex-direction: column; align-items: stretch; gap: 24px; }
+}

@@ -78,6 +78,7 @@ SQ.alInicio = () => {
   SQ.abreCasa();
   SQ.muestra('inicio');
   SQ.despierta();
+  SQ.dineroEnCasa();
 };
 SQ.acabaReto = () => {
   const { E } = SQ, { voz, musica, pantalla, ranking } = SQ.puertos, hechas = E.reto.r - 1, final = SQ.finalReto(hechas, E.reto.antes);

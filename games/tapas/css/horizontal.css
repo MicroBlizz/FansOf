@@ -1,0 +1,55 @@
+/* Fans Of Tapas · tarea 1061: la pantalla derecha del móvil de pie, su cortina y los menús repasados para jugar siempre tumbado.
+   Los menús solo cambian con la clase ft-horizontal (js/principal.js); --ft-escala la pone camara.js en pantallas grandes. */
+
+/* ---- con el móvil de pie: todo se mide en --u, la centésima parte del ancho (o menos si la pantalla es baja) */
+#ft-entrada { --u: min(1vw, .5vh); --u: min(1vw, .5dvh); position: fixed; inset: 0; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: center; font-family: var(--ft-letra); color: #fff; background: radial-gradient(circle at 50% 38%, #c4671f, #7a3b14 75%); user-select: none; -webkit-user-select: none; }
+#ft-entrada[hidden], #ft-entrada button[hidden], #ft-cortina[hidden] { display: none; }
+#ft-entrada h1 { margin: 0; font-size: calc(var(--u) * 22); line-height: .84; transform: rotate(-5deg); color: var(--ft-rojo); -webkit-text-stroke: calc(var(--u) * 3.6) #fff; paint-order: stroke fill; filter: drop-shadow(0 calc(var(--u) * 1.4) 0 #7c120b); }
+#ft-entrada h1 small { display: block; font-size: calc(var(--u) * 10.6); color: #1f6fb0; -webkit-text-stroke-width: calc(var(--u) * 2.6); }
+.ft-giro { position: relative; width: calc(var(--u) * 97); height: calc(var(--u) * 66); margin: calc(var(--u) * 5) 0 calc(var(--u) * 4); }
+.ft-giro i { position: absolute; left: 35.5%; top: 2%; width: 29%; height: 92%; box-sizing: border-box; border: calc(var(--u) * 1.2) dashed #ffffff70; border-radius: calc(var(--u) * 4.4); }
+.ft-giro svg { position: absolute; left: 1%; top: -3%; width: 62%; fill: var(--ft-amarillo); stroke: var(--ft-amarillo); }
+.ft-giro img { position: absolute; left: 14.5%; top: 26%; width: 71%; height: 51%; box-sizing: border-box; object-fit: cover; background: #1d1d1d; border: calc(var(--u) * 1.7) solid #1d1d1d; border-radius: calc(var(--u) * 4.4); box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 6) #0008; }
+#ft-entrada h2 { margin: 0; padding: 0 5%; font-size: calc(var(--u) * 8); line-height: 1.08; text-shadow: 0 3px 0 #7c120b; }
+#ft-entrada p { margin: calc(var(--u) * 2.4) 8% 0; font-size: calc(var(--u) * 4.9); line-height: 1.2; }
+#ft-entrada button { margin-top: calc(var(--u) * 5); min-width: calc(var(--u) * 52); min-height: 50px; padding: calc(var(--u) * 2.4) calc(var(--u) * 6); font: 700 calc(var(--u) * 5.4) var(--ft-letra); color: #fff; background: var(--ft-naranja); border: 0; border-bottom: 5px solid var(--ft-naranja-o); border-radius: 18px; }
+#ft-entrada button.ft-verde { min-width: calc(var(--u) * 73); font-size: calc(var(--u) * 7.3); background: #2f7d32; border-color: #1b521f; }
+#ft-entrada button:active { transform: translateY(3px); border-bottom-width: 2px; }
+/* de un solo color: así el giro no se nota */
+#ft-cortina { position: fixed; inset: -50vmax; z-index: 30; background: #7a3b14; }
+#ft-cortina.ft-abre { opacity: 0; transition: opacity .4s; pointer-events: none; }
+
+/* ---- la portada: nada pisa a la sevillana ni al cuchillo */
+.ft-horizontal #ft-atajos { top: calc(39.5cqh / var(--ft-escala, 1)); }
+#ft-escenario.ft-horizontal #ft-jugar { padding-left: 26%; }
+
+/* ---- la cuenta, más estrecha */
+.ft-horizontal #ft-marca { left: max(12px, env(safe-area-inset-left)); }
+.ft-horizontal .ft-caja { min-width: 92px; padding: 16px 12px 14px; }
+.ft-horizontal .ft-caja b { font-size: 23px; }
+
+/* con la barra a la izquierda, la pausa va a su lado y no encima */
+#ft-escenario.ft-horizontal.ft-barra-izquierda #ft-pausar { left: max(76px, env(safe-area-inset-left)); }
+
+/* ---- Opciones: dos columnas y botones que se aciertan con el dedo */
+#ft-escenario.ft-horizontal #ft-opciones .ft-pizarra { display: grid; grid-template-columns: .85fr 1.15fr; gap: min(9px, 1.8cqh) 20px; align-content: center; align-items: center; width: min(820px, 95%); max-width: none; height: auto; max-height: 97%; padding: min(12px, 2cqh) 20px; }
+.ft-horizontal #ft-opciones h2, .ft-horizontal #ft-opciones .ft-pie { grid-column: 1 / -1; }
+.ft-horizontal #ft-mandos, .ft-horizontal #ft-retraso-sitio { display: contents; }
+.ft-horizontal #ft-opciones .ft-ajuste { grid-column: 1; justify-content: space-between; font-size: 18px; }
+.ft-horizontal #ft-opciones .ft-ajuste > span:first-child { flex: 1; text-align: left; line-height: 1.05; }
+.ft-horizontal #ft-opciones #ft-mandos > .ft-ajuste:nth-child(n+4) { grid-column: 2; grid-row: 2 / 4; flex-wrap: wrap; justify-content: flex-start; }
+.ft-horizontal #ft-opciones #ft-mandos > .ft-ajuste:nth-child(5) { grid-row: 4 / 6; }
+.ft-horizontal #ft-opciones #ft-mandos > .ft-ajuste:nth-child(n+4) > span:first-child { flex: 0 0 100%; }
+#ft-escenario.ft-horizontal #ft-opciones #ft-mandos > .ft-ajuste:nth-child(n+4) button { flex: 1 1 auto; padding-inline: 7px; white-space: nowrap; }
+#ft-escenario.ft-horizontal #ft-opciones .ft-ajuste button { min-height: 44px; min-width: 48px; font-size: 16px; }
+#ft-escenario.ft-horizontal #ft-opciones .ft-pie button { min-height: 46px; padding-block: 4px; font-size: 18px; }
+
+/* ---- el Ranking */
+.ft-horizontal #ft-dificultades { gap: 6px; }
+#ft-escenario.ft-horizontal #ft-dificultades button { min-height: 44px; padding: 0 13px; font-size: 17px; }
+#ft-escenario.ft-horizontal #ft-cerrar { min-height: 46px; }
+
+/* ---- tableta y ordenador: menús, cuenta y botones crecen con la pantalla; en el móvil, --ft-escala es 1 */
+.ft-horizontal :is(.ft-pizarra, #ft-niveles > div, #ft-atajos, #ft-pausar, #ft-saltar, #ft-cuenta, #ft-cerrar) { zoom: var(--ft-escala, 1); }
+.ft-horizontal .ft-caja { zoom: calc(.6 + .4 * var(--ft-escala, 1)); }   /* menos: tiene el cuenco al lado */
+@container (min-height: 431px) { .ft-horizontal #ft-cuenta { width: min(560px, 94%); } }

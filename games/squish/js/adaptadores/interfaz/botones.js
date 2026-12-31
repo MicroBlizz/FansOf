@@ -15,7 +15,9 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     cocina: () => pantalla.lista(E.guarda), cierra: () => { $('lista').hidden = true; },
     huerto: () => (SQ.abierta(1) ? pantalla.lista(E.guarda, 1) : pantalla.puerta(1, E.guarda.estrellas)),
     'cierra-puerta': () => { $('puerta').hidden = true; }, 'por-estrellas': () => SQ.abre(SQ.tocaEn(0, E.guarda.estrellas)),
-    tienda: () => pantalla.aviso(tr('La tienda de JunkCoon llega más adelante')), pase: () => pantalla.aviso(tr('El pase llega más adelante')),
+    // la tienda y el pase, de momento solo en la alfa
+    tienda: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.abre() : pantalla.aviso(tr('La tienda de JunkCoon llega más adelante'))),
+    pase: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.pase() : pantalla.aviso(tr('El pase llega más adelante'))),
     podio: () => rankingUi.abre('hoy'), podio2: () => rankingUi.abre(E.reto && E.reto.huerto ? 'huerto' : 'cocina'), 'cierra-ranking': rankingUi.cierra,
     // un Reto por habitación: con el huerto abierto se elige
     retar: () => (SQ.abierta(1) ? pantalla.retos(E.guarda) : SQ.abreReto()), denuevo: () => SQ.abreReto(E.reto.huerto), salir: SQ.alInicio,
@@ -33,8 +35,8 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     },
     'con-monedas': () => pista('monedas'), 'con-anuncio': () => pista('anuncio'), 'cierra-elige': pantalla.cierraPista,
     // al ganar
-    sigue: SQ.sigue, sigue2: () => SQ.siguiente(E.n), otra: () => (E.n === -2 ? SQ.abreHoy() : SQ.abre(E.n)), 'a-casa': () => SQ.trasDescansar(SQ.alInicio),
-    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.trasDescansar(() => { SQ.alInicio(); pantalla.lista(E.guarda, cual); }); },
+    sigue: SQ.sigue, sigue2: () => SQ.siguiente(E.n), otra: () => (E.n === -2 ? SQ.abreHoy() : SQ.abre(E.n)), 'a-casa': () => SQ.trasDescansar(() => SQ.trasVender(SQ.alInicio)),
+    'a-lista'() { const cual = SQ.habitacionDe(E.n); SQ.trasDescansar(() => SQ.trasVender(() => { SQ.alInicio(); pantalla.lista(E.guarda, cual); })); },
     // el puzle de hoy y la trastada
     hoy: SQ.abreHoy,
     trastada() { if (!SQ.abreTrastada()) pantalla.aviso(tr('Hoy ya está recogido. ¡Mañana habrá otra!')); },

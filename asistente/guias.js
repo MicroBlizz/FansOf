@@ -30,7 +30,7 @@ const ASISTENTE_GUIAS = [
     { donde: ['nav.pn-barra [data-pn="mas"]', 'nav.menu a[href$="lore/"]'], texto: 'Aquí te cuento quién es quién y por qué Microblizz nos quiere cerrar.' },
   ] },
   { id: 'idioma', titulo: 'Cambiar el idioma', pasos: [
-    { donde: ['nav.menu .idiomas'], texto: 'Aquí cambias el idioma. Auto usa el de tu dispositivo.' },
+    { donde: ['nav.menu .idiomas', 'nav.pn-barra [data-pn="mas"]'], texto: 'Aquí cambias el idioma. Auto usa el de tu dispositivo.' },
   ] },
 ];
 if (typeof module !== 'undefined') module.exports = ASISTENTE_GUIAS;

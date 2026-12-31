@@ -146,7 +146,7 @@ function drawFog() {
   }
 }
 function drawZones() {
-  const ganadas = ZonaDespliegue.ganadas(ZONE, 'p', zonaTorres('p'), W);   // los terrenos de las torres que has derribado
+  const ganadas = ZonaDespliegue.ganadas(ZONE, 'p', towers.e, W);   // los terrenos de las torres que has derribado
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 60, W, ZONE.p.y0 - 60); for (const r of ganadas) ctx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); ctx.clip('evenodd');
   ctx.fillStyle = 'rgba(255,60,80,0.14)'; ctx.fillRect(0, 60, W, ZONE.p.y0 - 60);

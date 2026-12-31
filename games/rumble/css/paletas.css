@@ -26,6 +26,23 @@ html[data-paleta="pergamino"]:root {
   --olt: #fffbf2;   /* contorno de las letras: crema sobre el papel; oscuro dentro de los botones de color (más abajo) */
 }
 
+/* Azul marino: la clásica cuando el arte pintado está encendido (no se elige en Opciones; la pone js/12c-paletas.js) */
+html[data-paleta="marino"]:root {
+  --bg: #0e1a36; --bg-2: #1a2c55; --tray: #132650; --tray-hi: #2a4a86; --off: #24375f;
+  --ink: #fff6ea; --ink-dim: #b9d2f5; --outline: #081020; --gold: #ffcb3d; --danger: #ff4b5c;
+  --panel: rgba(19, 38, 80, 0.94); --panel-2: rgba(11, 22, 48, 0.88); --scrim: rgba(7, 14, 32, 0.9); --modal: rgba(5, 10, 24, 0.82);
+  --velo: rgba(19, 38, 80, 0.62); --p1: #ffa64d; --p2: #ff7a1a; --m1: #4da3ff; --m2: #1f5fd1; --r1: #ffd75e; --r2: #e8920c; --mazo: #1d3a72;
+  --chaos: #2fd4e8; --chaos-lite: #9ff0fa; --chaos-deep: #0f7fa3;
+  --barra: #081020; --horas: #12234a;
+}
+
+/* Con el arte pintado: sin la etiqueta PROTOTIPO y con el dado dibujado en vez del emoji */
+html.pintado #fo-prototipo { display: none; }
+.dado-pintado { display: none; }
+html.pintado .dado-pintado { display: inline; }
+html.pintado .dado-clasico { display: none; }
+.dado-pintado svg { width: 1em; height: 1em; vertical-align: -0.1em; margin-right: 4px; }
+
 /* Lo que estaba escrito a mano en morado o dorado pasa a los colores de la paleta */
 html[data-paleta] .screen:not(.modal) { background: radial-gradient(ellipse at 50% 32%, var(--velo), var(--scrim) 72%); }
 html[data-paleta] .btn-big { background: linear-gradient(to bottom, var(--p1), var(--p2)); }

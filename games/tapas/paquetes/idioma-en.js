@@ -39,6 +39,8 @@ IDIOMA.add({
   "¡Se rinde!": "He gives up!", "¡Libre!": "Free!",
   // la pausa
   "Pausa": "Pause", "En pausa": "Paused", "Seguir": "Resume", "Salir al título": "Back to title", "Inicio": "Home",
+  // la entrada con el móvil de pie
+  "Se juega en horizontal": "Played in landscape", "Toca y el juego se tumba solo.": "Tap and the game turns by itself.", "Jugar": "Play", "Gira el móvil": "Turn your phone", "Si no cambia, quita el bloqueo de giro.": "If nothing changes, turn off rotation lock.", "Jugar así": "Play like this", "En pausa: gira el móvil": "Paused: turn your phone", "La canción te espera donde la dejaste.": "The song is waiting right where you left it.", "Tumbar el juego": "Turn the game",
 });
 
 ;

@@ -56,6 +56,7 @@ SQ.ofrecePista = () => {
   const { E } = SQ;
   if (!SQ.libre() || E.suj) return null;
   if (E.guarda.pistasGratis > 0 && !E.reto) return { cuesta: 0, paga: true, anuncio: false, gratis: true };
+  if (SQ.hayPistaDelDia(E)) return { cuesta: 0, paga: true, anuncio: false, gratis: true, delDia: true };
   return SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);
 };
 // la compra con 'monedas' o con 'anuncio' (de momento sale gratis); true si la ha puesto
@@ -64,7 +65,8 @@ SQ.compraPista = como => {
   if (!oferta || !(como === 'anuncio' ? oferta.anuncio : oferta.paga) || !SQ.ponPista()) return false;
   E.ayuda = true;
   if (E.n === -2 && !E.reto) E.guarda.hoyFuera = E.diaHoy;
-  if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
+  if (oferta.delDia) E.guarda.tienda.dia.pistas++;
+  else if (oferta.gratis) E.guarda.pistasGratis--;   // la de regalo no encarece la siguiente
   else { E.pistas++; if (como === 'monedas') E.guarda.monedas -= oferta.cuesta; }
   SQ.salva();
   return true;

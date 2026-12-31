@@ -15,6 +15,7 @@ SQ.creaPantalla = () => {
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
     $('marca').textContent = E.guarda.record || '';
+    $('nivel').textContent = E.guarda.estrellas.every(e => e) ? '' : tr('Nivel {n}', { n: SQ.tocaAhora(E.guarda.estrellas, SQ.abierta) + 1 });
     $('casa').classList.toggle('sq-con-huerto', SQ.abierta(1));
     $('huerto').hidden = $('letrero-huerto').hidden = !SQ.existe(1);
     const faltan = SQ.faltanEstrellas(1, E.guarda.estrellas), pide = SQ.HABITACIONES[1].pide;

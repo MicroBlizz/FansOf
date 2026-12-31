@@ -18,5 +18,5 @@ IDIOMA.add({
   "Tu navegador es antiguo. Prueba con otro.": "Your browser is too old. Try another one.", "Tu navegador no puede enseñar gráficos 3D. Prueba con otro.": "Your browser can't show 3D graphics. Try another one.",
   "No se ha podido abrir. Recarga la página.": "It couldn't open. Reload the page.",
   // el huerto
-  "Huerto": "Garden", "El huerto": "The garden", "Así ya no se puede. ¡Dale a Repetir!": "No way out from here. Hit Restart!", "Huerto {n}": "Garden {n}", "Te faltan": "You still need", "¡A por ellas!": "Let's get them!", "Elegir nivel": "Choose a level", "Volver al inicio": "Back to start", "Ver un anuncio": "Watch an ad", "¡Ya no quedan pistas aquí!": "No hints left here!",
+  "Huerto": "Garden", "Nivel {n}": "Level {n}", "El huerto": "The garden", "Así ya no se puede. ¡Dale a Repetir!": "No way out from here. Hit Restart!", "Huerto {n}": "Garden {n}", "Te faltan": "You still need", "¡A por ellas!": "Let's get them!", "Elegir nivel": "Choose a level", "Volver al inicio": "Back to start", "Ver un anuncio": "Watch an ad", "¡Ya no quedan pistas aquí!": "No hints left here!",
 });

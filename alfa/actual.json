@@ -1,8 +1,8 @@
 {
- "build": 2180,
- "hash": "3a6027c",
- "fecha": "2026-12-31T00:31:08Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2181,
+ "hash": "1031823",
+ "fecha": "2026-12-31T01:07:25Z",
+ "mensaje": "Squish: inicio nuevo a lo ancho, botones con nombre, menos animales y huerto con cosas (tarea 1065 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

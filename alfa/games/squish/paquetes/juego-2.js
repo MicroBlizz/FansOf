@@ -1781,6 +1781,7 @@ SQ.creaPantalla = () => {
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
     $('marca').textContent = E.guarda.record || '';
+    $('nivel').textContent = E.guarda.estrellas.every(e => e) ? '' : tr('Nivel {n}', { n: SQ.tocaAhora(E.guarda.estrellas, SQ.abierta) + 1 });
     $('casa').classList.toggle('sq-con-huerto', SQ.abierta(1));
     $('huerto').hidden = $('letrero-huerto').hidden = !SQ.existe(1);
     const faltan = SQ.faltanEstrellas(1, E.guarda.estrellas), pide = SQ.HABITACIONES[1].pide;
@@ -2075,8 +2076,9 @@ SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
     if (enCasa) madriguera.mide(casilla, Math.min(dpr, nitidez.casa)); else escena.mide(Math.round(W * casilla), Math.round(H * casilla), Math.min(dpr, nitidez.tablero));
   }
   function mide() {
-    casilla = Math.min(innerWidth / W, innerHeight / H); dpr = Math.min(devicePixelRatio || 1, 2.6);
-    const ancho = W * casilla, alto = H * casilla, caja = $('caja');
+    // el inicio se recorre con el dedo: en un móvil ocupa todo el ancho, sin franjas a los lados; en una pantalla ancha, como el tablero
+    casilla = enCasa && innerWidth < innerHeight * 0.75 ? innerWidth / W : Math.min(innerWidth / W, innerHeight / H); dpr = Math.min(devicePixelRatio || 1, 2.6);
+    const ancho = W * casilla, alto = Math.min(H * casilla, innerHeight), caja = $('caja');
     caja.style.width = ancho + 'px'; caja.style.height = alto + 'px'; caja.style.setProperty('--u', casilla + 'px');
     enfoca();
     for (const c of [$('suelo'), $('aire')]) { c.width = Math.round(ancho * dpr); c.height = Math.round(alto * dpr); }
@@ -2125,7 +2127,7 @@ SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
   }
   function pinta(dt) {
     if (E.escena === 'foto') return;
-    if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; enfoca(); if (enCasa) { madriguera.entra(); escena.pintaHuerto(E, dt); } }   // el topo no sale en el inicio
+    if (enCasa !== (E.escena === 'inicio')) { enCasa = !enCasa; cuadros = suma = 0; mide(); if (enCasa) { madriguera.entra(); escena.pintaHuerto(E, dt); } }   // el topo no sale en el inicio
     if (enCasa) { escena.aleja(1); madriguera.pinta(E, dt); return; }
     const e = casilla * dpr;
     cs.setTransform(e, 0, 0, e, 0, 0);

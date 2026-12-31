@@ -1869,10 +1869,20 @@ SQ.creaPantalla = () => {
     $('podio2').hidden = !SQ.puertos.liga && !!(SQ.E.reto && SQ.E.reto.huerto);   // su ranking aún no está abierto
   }
   const colorDe = (q, i) => (q === 3 ? 'verde' : q ? 'oro' : SQ.esDuro(i) ? 'rojo' : 'naranja');
-  function lista({ estrellas, corona }, cual = 0) {
-    const { desde, hasta } = SQ.HABITACIONES[cual], toca = SQ.tocaEn(cual, estrellas);
+  const COFRE = '<svg class="sq-cofre" viewBox="0 0 24 20" aria-hidden="true" stroke="#35121a" stroke-width="1.6" stroke-linejoin="round"><path d="M2 9Q2 2 12 2T22 9Z" fill="#c9702c"/><path d="M2 9h20v9H2z" fill="#e08a36"/><path d="M9.500 8h5v5h-5z" fill="#ffd23a"/></svg>';
+  function lista({ estrellas, corona, cofres }, cual = 0) {
+    const { desde, hasta } = SQ.HABITACIONES[cual], toca = SQ.tocaEn(cual, estrellas), tramos = !!SQ.puertos.porTramos, { largo } = AJUSTES.reglas.tramo;   // por tramos (tarea 1078): solo en la alfa
     $('lista-titulo').textContent = tr(cual ? 'El huerto' : 'La cocina'); $('lista').classList.toggle('sq-del-huerto', !!cual);
-    $('puz').innerHTML = estrellas.slice(desde, hasta).map((q, j) => [q, desde + j]).map(([q, i]) => `<button type="button" class="sq-gel sq-${colorDe(q, i)}${i === toca && !q ? ' sq-sig' : ''}" data-i="${i}" aria-label="${tr('Puzle {n}, {q} estrellas', { n: i + 1, q })}">${corona[i] ? iconos.corona : ''}${i + 1}<span class="sq-tres">${iconos.estrellas(q)}</span></button>`).join('');
+    function boton(i) {
+      const q = estrellas[i], color = tramos && !q && SQ.esFacil(i) ? 'azul' : colorDe(q, i), cofre = tramos && (i + 1) % largo === 0 && !cofres[Math.floor(i / largo)];
+      return `<button type="button" class="sq-gel sq-${color}${i === toca && !q ? ' sq-sig' : ''}" data-i="${i}" aria-label="${tr('Puzle {n}, {q} estrellas', { n: i + 1, q })}">${corona[i] ? iconos.corona : ''}${cofre ? COFRE : ''}${i + 1}<span class="sq-tres">${iconos.estrellas(q)}</span></button>`;
+    }
+    const todos = Array.from({ length: hasta - desde }, (_, j) => desde + j);
+    // por tramos (tarea 1066): cada diez con su rótulo y, arriba, qué quiere decir cada color
+    const porTramos = () => `<div class="sq-leyenda"><span class="sq-l-duro">${tr('Rojo: difícil')}</span><span class="sq-l-facil">${tr('Azul: facilito')}</span><span class="sq-l-cofre">${COFRE}${tr('Cofre al acabar el tramo')}</span></div>` +
+      todos.filter(i => i % largo === 0).map(i => `<section class="sq-tramo"><b>${tr('{a} a {b}', { a: i + 1, b: i + largo })}</b>${todos.slice(i - desde, i - desde + largo).map(boton).join('')}</section>`).join('');
+    $('puz').classList.toggle('sq-por-tramos', tramos);
+    $('puz').innerHTML = tramos ? porTramos() : todos.map(boton).join('');
     $('lista').hidden = false;
     const suyo = $('puz').querySelector('.sq-sig');
     if (suyo) suyo.scrollIntoView({ block: 'center' });
@@ -2698,6 +2708,7 @@ SQ.puertos.almacen = SQ.creaAlmacenLocal(AJUSTES.guardado, () => localStorage, (
 SQ.E.guarda = SQ.puertos.almacen.lee();
 // para que no empache (tarea 1066): cambia algunos puzles por otros fáciles tras los rojos
 SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i) => SQ.FACILES[i] || l));
+if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i) => SQ.FACILES_PRUEBAS[i] || l));
 
 (() => {
   const imagen = nombre => new Promise((bien, mal) => {
@@ -2767,7 +2778,7 @@ SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i) => SQ.FACILES[i] || l));
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
     const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica((sala, i) => NUCLEO.ruta(`./audio/${sala === 'huerto' ? 'huerto' : 'pista'}${i}.mp3`));
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
-    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: true, amigos: true, liga: enPruebas, hora: () => Date.now() });
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: true, porTramos: enPruebas, amigos: true, liga: enPruebas, hora: () => Date.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
     const { fondo, caras, letras } = await trae(escena, pantalla), retratos = retrata(escena), fondos = { cocina: fondo };
     SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);

@@ -361,6 +361,11 @@ SQ.FACILES = SQ.congela({
   90: { R: 5, C: 5, tapa: [[4, 3], [0, 4], [0, 3], [0, 1], [3, 0], [4, 0], [4, 1], [4, 2]], zana: null, setas: [[1, 1, 1, 0]], cerca: [[2, 1], [3, 1], [4, 1]], ks: { cow: [1.83, 8.72], bunny: [4.81, 8.6], sqA: [3.66, 10.44] }, tema: 'huerto', gira: true, sol: [{ cow: [1, 2], bunny: [2, 1], sqA: [0, 0] }, { cow: [1, 2], bunny: [3, 3, 2], sqA: [0, 0] }, { cow: [1, 2], bunny: [3, 3, 2], sqA: [1, 0] }, { cow: [2, 1], bunny: [0, 2], sqA: [0, 0] }, { cow: [2, 1], bunny: [1, 3, 2], sqA: [0, 0] }, { cow: [2, 2], bunny: [0, 2], sqA: [0, 0] }] },
   95: { R: 5, C: 5, tapa: [[4, 4], [2, 4], [2, 0], [3, 2], [3, 3], [3, 1], [3, 0], [4, 0], [4, 1], [4, 2]], zana: null, sombra: { c: 2, n: 3, mueve: 1 }, ks: { cow: [2.15, 10.48], meer: [0.58, 8.6], vaca: [5.23, 8.71] }, tema: 'huerto', gira: true, sol: [{ cow: [0, 0], meer: [0, 3], vaca: [0, 4] }, { cow: [0, 0], meer: [0, 3], vaca: [2, 1, 1] }, { cow: [0, 0], meer: [0, 3], vaca: [2, 2, 1] }, { cow: [0, 0], meer: [0, 4], vaca: [0, 3] }, { cow: [0, 0], meer: [0, 4], vaca: [1, 3] }, { cow: [0, 0], meer: [0, 4], vaca: [2, 1, 1] }] },
 });
+// los de los puzles 21 y 61 (tarea 1078), de momento solo en la alfa
+SQ.FACILES_PRUEBAS = SQ.congela({
+  20: { R: 4, C: 4, tapa: [[0, 3], [0, 0], [2, 2], [2, 3], [0, 1], [1, 1], [1, 2]], zana: [0, 2], ks: { huron: [3.2, 8.21], sq1: [0.68, 10.4], sq2: [1.77, 10.75] } },
+  60: { R: 5, C: 5, tapa: [[2, 4], [1, 2], [2, 2], [0, 3], [4, 4], [4, 1], [1, 3], [4, 0], [2, 3], [3, 3], [3, 4]], zana: null, oscuro: true, ks: { cow: [2.63, 8.58], sq1: [5.11, 8.36], sq2: [2.58, 10.68] }, tema: 'huerto', gira: true, sol: [{ cow: [0, 0, 1], sq1: [0, 4], sq2: [1, 4] }, { cow: [0, 0, 1], sq1: [1, 4], sq2: [0, 4] }, { cow: [0, 0, 1], sq1: [3, 0], sq2: [3, 1] }, { cow: [0, 0, 1], sq1: [3, 1], sq2: [3, 0] }, { cow: [0, 0, 1], sq1: [3, 1], sq2: [3, 2] }, { cow: [0, 0, 1], sq1: [3, 2], sq2: [3, 1] }] },
+});
 
 ;
 // Fans of Squish · DATOS · RETO DEL HUERTO, escalón 1 de 4 (tarea 1068): puzles sueltos para sus rondas. Mismos campos que puzles-huerto-*.js. Los hizo el
@@ -1084,6 +1089,7 @@ SQ.estrellas = (l, puestos) => {
 // devuelve lo nuevo: no guarda nada.
 'use strict';
 SQ.esDuro = i => i >= 9 && (i + 1) % 5 === 0;   // uno de cada cinco es difícil y paga el doble
+SQ.esFacil = i => SQ.esDuro(i - 1);   // el de después de uno difícil es facilito (tarea 1066)
 
 // `hechas`: estrellas de ahora; `ayuda`: si se usó la pista; `limpio`: sin líos ni pista
 SQ.premioPuzle = (guarda, { n, hechas, ayuda, limpio }, reglas) => {

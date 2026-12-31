@@ -1,8 +1,8 @@
 {
- "build": 2192,
- "hash": "9550d93",
- "fecha": "2026-12-31T12:26:05Z",
- "mensaje": "Merge remote-tracking branch 'origin/main' into claude/project-thread-r5he17",
+ "build": 2193,
+ "hash": "3355fb1",
+ "fecha": "2026-12-31T12:37:15Z",
+ "mensaje": "Squish: la lista por tramos y los dos puzles fáciles nuevos, solo en la alfa (tarea 1078 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

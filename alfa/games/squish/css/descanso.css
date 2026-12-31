@@ -207,3 +207,68 @@
     animation: sq-d-llena 60s linear both !important;
   }
 }
+/* la lista de puzles por tramos */
+#sq-puz.sq-por-tramos {
+  display: block;
+}
+.sq-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--u) * 0.1);
+  margin-bottom: calc(var(--u) * 0.16);
+  font: 700 calc(var(--u) * 0.24)/1.2 Fredoka, system-ui, sans-serif;
+}
+.sq-leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  border: calc(var(--u) * 0.04) solid #35121a;
+  border-radius: 99px;
+  padding: calc(var(--u) * 0.04) calc(var(--u) * 0.14);
+}
+.sq-l-duro {
+  background: #ee3b36;
+  color: #fff;
+}
+.sq-l-facil {
+  background: #2f97ea;
+  color: #fff;
+}
+.sq-l-cofre {
+  background: #ffd23a;
+  color: #35121a;
+}
+.sq-leyenda .sq-cofre {
+  width: 1.3em;
+}
+.sq-tramo {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(var(--u) * 0.14);
+  background: #fff3dc;
+  border: calc(var(--u) * 0.05) solid #35121a;
+  border-radius: calc(var(--u) * 0.3);
+  padding: calc(var(--u) * 0.12);
+  margin-bottom: calc(var(--u) * 0.18);
+}
+.sq-tramo b {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #35121a;
+  font: 700 calc(var(--u) * 0.3)/1 Fredoka, system-ui, sans-serif;
+}
+#sq-puz.sq-por-tramos .sq-gel {
+  height: calc(var(--u) * 0.98);
+  font-size: calc(var(--u) * 0.38);
+}
+#sq-puz.sq-por-tramos .sq-tres svg {
+  width: calc(var(--u) * 0.18);
+}
+#sq-puz.sq-por-tramos .sq-gel > .sq-cofre {
+  position: absolute;
+  top: calc(var(--u) * -0.12);
+  left: calc(var(--u) * -0.1);
+  width: calc(var(--u) * 0.42);
+  height: auto;
+}

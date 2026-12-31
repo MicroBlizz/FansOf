@@ -14,6 +14,7 @@ SQ.Animal = class {
   }
   reset() {
     [this.x, this.y] = this.en;
+    this.talla = 1;
     this.puesto = null; this.liado = this.mal = this.bien = this.nocabe = false;
     this.mimo = this.susto = this.cierra = this.alza = this.lado = this.vx = this.vy = this.nube = this.boca = this.contento = this.sueno = this.quieto = 0;
     this.ox = null; this.parp = 1 + Math.random() * 4; this.brinco = 0; this.sello = '';
@@ -34,7 +35,8 @@ SQ.Animal = class {
     this.viste(otras.length && Math.random() < 0.5 ? otras[Math.floor(Math.random() * otras.length)] : this.deSiempre);
   }
   toca(x, y, m = 0.10) {
-    return this.c.some(([r, c]) => { const cx = this.x - this.w / 2 + c, cy = this.y - this.h / 2 + r; return x > cx - m && x < cx + 1 + m && y > cy - m && y < cy + 1 + m; });
+    const t = this.talla;
+    return this.c.some(([r, c]) => { const cx = this.x + (c - this.w / 2) * t, cy = this.y + (r - this.h / 2) * t; return x > cx - m && x < cx + t + m && y > cy - m && y < cy + t + m; });
   }
   // qué cara pone: la que mande el lío y, si no, la primera que toque
   modo() {

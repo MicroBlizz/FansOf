@@ -1,8 +1,8 @@
 {
- "build": 2178,
- "hash": "4fc91b2",
- "fecha": "2026-12-30T20:36:15Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2179,
+ "hash": "6098846",
+ "fecha": "2026-12-31T00:16:48Z",
+ "mensaje": "Squish: el que vuela al tablero no se encoge (tarea 1065 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

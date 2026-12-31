@@ -30,7 +30,7 @@ SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
     const a = E.A.find(b => b.k === mano.q.k), d = SQ.sitio(a, mano.q.sitio), t = (mano.t % 2.6) / 2.6;
     const k = t < 0.25 ? 0 : t > 0.78 ? 1 : (1 - Math.cos((t - 0.25) / 0.53 * Math.PI)) / 2;
     ca.globalAlpha = Math.min(1, t / 0.08, (1 - t) / 0.08);
-    dibujo.mano(ca, SQ.mezcla(a.x, d[0], k) - a.w / 2 + 0.55, SQ.mezcla(a.y, d[1], k) + a.h / 2 - 0.15, t > 0.16 && t < 0.84);
+    dibujo.mano(ca, SQ.mezcla(a.x, d[0], k) + (0.55 - a.w / 2) * a.talla, SQ.mezcla(a.y, d[1], k) + (a.h / 2 - 0.15) * a.talla, t > 0.16 && t < 0.84);
     ca.globalAlpha = 1;
     if (k > 0.75) for (const [r, c] of SQ.celdas(a.k, mano.q.sitio)) escena.enciende(r, c, 0.7);
   }

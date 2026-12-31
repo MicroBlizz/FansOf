@@ -1608,6 +1608,7 @@ SQ.Animal = class {
   }
   reset() {
     [this.x, this.y] = this.en;
+    this.talla = 1;
     this.puesto = null; this.liado = this.mal = this.bien = this.nocabe = false;
     this.mimo = this.susto = this.cierra = this.alza = this.lado = this.vx = this.vy = this.nube = this.boca = this.contento = this.sueno = this.quieto = 0;
     this.ox = null; this.parp = 1 + Math.random() * 4; this.brinco = 0; this.sello = '';
@@ -1628,7 +1629,8 @@ SQ.Animal = class {
     this.viste(otras.length && Math.random() < 0.5 ? otras[Math.floor(Math.random() * otras.length)] : this.deSiempre);
   }
   toca(x, y, m = 0.10) {
-    return this.c.some(([r, c]) => { const cx = this.x - this.w / 2 + c, cy = this.y - this.h / 2 + r; return x > cx - m && x < cx + 1 + m && y > cy - m && y < cy + 1 + m; });
+    const t = this.talla;
+    return this.c.some(([r, c]) => { const cx = this.x + (c - this.w / 2) * t, cy = this.y + (r - this.h / 2) * t; return x > cx - m && x < cx + t + m && y > cy - m && y < cy + t + m; });
   }
   // qué cara pone: la que mande el lío y, si no, la primera que toque
   modo() {
@@ -1760,7 +1762,7 @@ SQ.creaPantalla = () => {
 
   function muestra(escena, E) {
     for (const [cual, capas] of Object.entries(CAPAS)) for (const c of capas) $(c).hidden = cual !== escena;
-    $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta');
+    $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta'); $('bolsa').classList.toggle('sq-en-fin', escena === 'fin');
     $('lista').hidden = $('ranking').hidden = $('puerta').hidden = true;
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
@@ -1775,8 +1777,11 @@ SQ.creaPantalla = () => {
     bolsa.pon(guarda.monedas);
     const q = SQ.precioPista(pistas, guarda.monedas, !!reto, AJUSTES.reglas.pistas);
     $('pis').classList.toggle('sq-gastada', !q);
-    $('precio').hidden = !q || (q.anuncio && !q.paga);
-    if (q) $('precio').lastChild.textContent = q.cuesta;
+    const soloAnuncio = !!q && q.anuncio && !q.paga, [video, moneda, cifra] = $('precio').children;
+    $('precio').hidden = !q;
+    video.toggleAttribute('hidden', !soloAnuncio); moneda.hidden = cifra.hidden = soloAnuncio;
+    if (q) cifra.textContent = q.cuesta;
+    $('pis').classList.toggle('sq-largo', !!q && !soloAnuncio && q.cuesta >= 1000);   // con cuatro cifras o más, letra más chica
   }
   // desde la segunda se elige: monedas o anuncio
   function eligePista({ cuesta, paga }) {
@@ -2001,7 +2006,7 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
     rep: SQ.repite,
     pis() {
       const q = SQ.ofrecePista();
-      if (!q) { if (E.pistas >= AJUSTES.reglas.pistas.length) pantalla.aviso(tr('¡Ya no quedan pistas aquí!')); return; }
+      if (!q) { if (E.reto && E.pistas >= AJUSTES.reglas.pistas.length) pantalla.aviso(tr('¡Ya no quedan pistas aquí!')); return; }
       if (q.paga && q.anuncio) pantalla.eligePista(q); else if (q.paga) pista('monedas'); else if (q.anuncio) pista('anuncio');
       else pantalla.aviso(tr('En el reto, sin monedas no hay pista'));
     },
@@ -2075,7 +2080,7 @@ SQ.creaLienzo = ({ escena, fondos, retratos, madriguera }) => {
     const a = E.A.find(b => b.k === mano.q.k), d = SQ.sitio(a, mano.q.sitio), t = (mano.t % 2.6) / 2.6;
     const k = t < 0.25 ? 0 : t > 0.78 ? 1 : (1 - Math.cos((t - 0.25) / 0.53 * Math.PI)) / 2;
     ca.globalAlpha = Math.min(1, t / 0.08, (1 - t) / 0.08);
-    dibujo.mano(ca, SQ.mezcla(a.x, d[0], k) - a.w / 2 + 0.55, SQ.mezcla(a.y, d[1], k) + a.h / 2 - 0.15, t > 0.16 && t < 0.84);
+    dibujo.mano(ca, SQ.mezcla(a.x, d[0], k) + (0.55 - a.w / 2) * a.talla, SQ.mezcla(a.y, d[1], k) + (a.h / 2 - 0.15) * a.talla, t > 0.16 && t < 0.84);
     ca.globalAlpha = 1;
     if (k > 0.75) for (const [r, c] of SQ.celdas(a.k, mano.q.sitio)) escena.enciende(r, c, 0.7);
   }

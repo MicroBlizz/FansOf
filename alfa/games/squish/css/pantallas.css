@@ -22,29 +22,46 @@
   top: calc(var(--u) * 7.95);
 }
 #sq-otra {
-  left: calc(var(--u) * 2.3);
+  left: calc(var(--u) * 1.93);
   bottom: calc(var(--u) * 1.72);
   width: calc(var(--u) * 2.2);
   height: calc(var(--u) * 0.86);
 }
+/* casa y lista flanquean a Repetir; sin él, van juntas en el centro */
 #sq-a-casa {
-  left: calc(var(--u) * 0.2);
+  left: calc(var(--u) * 0.9);
   bottom: calc(var(--u) * 1.72);
 }
 #sq-a-lista {
-  left: calc(var(--u) * 1.24);
+  left: calc(var(--u) * 4.24);
   bottom: calc(var(--u) * 1.72);
+}
+#sq-fiesta:has(#sq-otra[hidden]) #sq-a-casa {
+  left: calc(var(--u) * 2.04);
+}
+#sq-fiesta:has(#sq-otra[hidden]) #sq-a-lista {
+  left: calc(var(--u) * 3.1);
 }
 /* las monedas que se tienen */
 #sq-bolsa {
   right: calc(var(--u) * 0.24);
-  bottom: calc(var(--u) * 1.2);
-  height: calc(var(--u) * 0.52);
-  font-size: calc(var(--u) * 0.33);
+  bottom: calc(var(--u) * 0.92);
+  height: calc(var(--u) * 0.48);
+  font-size: calc(var(--u) * 0.3);
   pointer-events: none;
 }
+#sq-bolsa .sq-mon {
+  width: calc(var(--u) * 0.32);
+  height: calc(var(--u) * 0.32);
+}
 #sq-bolsa.sq-en-fiesta {
-  bottom: calc(var(--u) * 1.86);
+  bottom: calc(var(--u) * 1.4);
+}
+#sq-bolsa.sq-en-fin {
+  left: calc(var(--u) * 0.16);
+  right: auto;
+  top: calc(var(--u) * 0.2);
+  bottom: auto;
 }
 #sq-bolsa[hidden] {
   display: none;
@@ -118,10 +135,11 @@
   height: calc(var(--u) * 1.15);
 }
 #sq-retar {
-  left: calc(var(--u) * 1.75);
+  left: calc(var(--u) * 1.5);
   bottom: calc(var(--u) * 1.66);
-  width: calc(var(--u) * 2.5);
+  width: calc(var(--u) * 3);
   height: calc(var(--u) * 0.86);
+  font-size: calc(var(--u) * 0.4);
 }
 #sq-jugar {
   left: calc(var(--u) * 1.62);
@@ -136,8 +154,8 @@
   height: calc(var(--u) * 1.15);
 }
 .sq-cierra {
-  right: calc(var(--u) * 0.12);
-  top: calc(var(--u) * 1.75);
+  right: calc(var(--u) * 0.14);
+  top: calc(var(--u) * 0.14);
 }
 #sq-gano {
   left: 50%;

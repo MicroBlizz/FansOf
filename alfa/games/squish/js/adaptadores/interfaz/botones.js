@@ -23,7 +23,7 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
     rep: SQ.repite,
     pis() {
       const q = SQ.ofrecePista();
-      if (!q) { if (E.pistas >= AJUSTES.reglas.pistas.length) pantalla.aviso(tr('¡Ya no quedan pistas aquí!')); return; }
+      if (!q) { if (E.reto && E.pistas >= AJUSTES.reglas.pistas.length) pantalla.aviso(tr('¡Ya no quedan pistas aquí!')); return; }
       if (q.paga && q.anuncio) pantalla.eligePista(q); else if (q.paga) pista('monedas'); else if (q.anuncio) pista('anuncio');
       else pantalla.aviso(tr('En el reto, sin monedas no hay pista'));
     },

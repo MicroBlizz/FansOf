@@ -5,7 +5,7 @@ SQ.E = {
   escena: '', todos: [], A: [],           // qué pantalla hay, todos los animales y los de este puzle
   n: 0, puzle: null, reto: null, ronda: null,   // número (-1 en el reto) y datos del puzle; del reto, { r, vidas, ganado, antes } y su último puzle
   base: null, huerto: false,              // el puzle como empieza (en el huerto cambia al jugar) y si es del huerto
-  z: 1, OX: 0.5, OY: 2.1, x0: 0, x1: 6, suelo: 11.5,   // desde dónde se mira (dominio/encuadre.js)
+  z: 1, talla: 1, OX: 0.5, OY: 2.1, x0: 0, x1: 6, suelo: 11.5,   // desde dónde se mira (dominio/encuadre.js)
   suj: null,                              // lo que hay cogido: { a, x, y, modo... }
   lio: null, cola: [], lios: 0, ayuda: false, pistas: 0,   // el lío en marcha, los que esperan turno, cuántos van, si se usó la pista y cuántas
   vuelos: [], tun: null, fin: null, hechas: 0, entrada: 0,

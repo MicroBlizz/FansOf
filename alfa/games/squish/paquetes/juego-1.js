@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 38 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 39 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
 // Fans of Squish · DATOS · ANIMALES: cada pieza con sus casillas [fila, columna], lo que ocupa, su dibujo y su voz. Dos piezas de la misma
 // `especie` comparten manía; `cara` es de quién toma la cara y `modelo`, su cuerpo si no se llama como ella. `gestos`, otras posturas con la misma forma.
 'use strict';
@@ -352,9 +352,10 @@ SQ.INICIO = SQ.congela({
 // Fans of Squish · dominio · ENCUADRE: cuánto mundo se ve para que quepa el tablero. `z`: 1 es lo de siempre (6 x 12,9 casillas); los tableros
 // grandes se ven de más lejos. OX y OY, la esquina del tablero; x0 y x1, los bordes; suelo, hasta dónde esperan los animales.
 'use strict';
-SQ.encuadre = ({ R, C }) => {
+SQ.encuadre = ({ R, C, sombra }) => {
   const z = Math.max(1, C / 5, R / 5.5), W = 6 * z;
-  return { z, OX: 3 - C / 2, OY: z > 1 ? 1.62 * z : 2.1 + (4 - R) / 2, x0: 3 - W / 2, x1: 3 + W / 2, suelo: 11.5 * z };
+  const alto = z > 1 ? 1.62 * z : 2.1 + (4 - R) / 2, OY = sombra ? Math.max(alto, 2.25 * z) : alto;   // con sombra, la nube pide sitio sobre el tablero
+  return { z, OX: 3 - C / 2, OY, x0: 3 - W / 2, x1: 3 + W / 2, suelo: 11.5 * z };
 };
 // el rincón donde duerme el topo: [x, y, tamaño]
 SQ.rincon = ({ z }) => [3 + 2.1 * z, 10.45 * z, 0.72];
@@ -362,10 +363,11 @@ SQ.rincon = ({ z }) => [3 + 2.1 * z, 10.45 * z, 0.72];
 ;
 // Fans of Squish · dominio · PISTAS: cuánto cuesta la siguiente. `dadas`, las que ya se han usado en este puzle; `monedas`, las que se tienen.
 'use strict';
-// { cuesta, paga, anuncio }: si llegan las monedas y si vale un anuncio en su lugar; null si ya no quedan. En el reto, que va al ranking, nunca hay anuncio
+// { cuesta, paga, anuncio }: si llegan las monedas y si vale un anuncio en su lugar. No hay tope: pasada la tabla, cada una cuesta el doble que la
+// anterior. En el reto, que va al ranking, nunca hay anuncio y solo están las de la tabla (null: ya no quedan)
 SQ.precioPista = (dadas, monedas, reto, precios) => {
-  if (dadas >= precios.length) return null;
-  const cuesta = precios[dadas], paga = monedas >= cuesta;
+  if (reto && dadas >= precios.length) return null;
+  const ultima = precios.length - 1, cuesta = dadas <= ultima ? precios[dadas] : precios[ultima] * 2 ** (dadas - ultima), paga = monedas >= cuesta;
   return { cuesta, paga, anuncio: !reto && (dadas > 0 || !paga) };
 };
 
@@ -804,6 +806,77 @@ SQ.estrellas = (l, puestos) => {
 })();
 
 ;
+// Fans of Squish · dominio · ESPERA: que los animales que esperan en el suelo no se monten unos encima de otros. Si los sitios del puzle ya
+// valen, se dejan como están; si no, se ordenan en filas y, cuando no caben a su tamaño, esperan un poco encogidos (`talla`, de 0,5 a 1).
+'use strict';
+(() => {
+  const TALLAS = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6, 0.55, 0.5];
+  const caja = p => [p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2];
+  const pisa = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.1;
+  const fuera = ([x0, y0, x1, y1], z) => x0 < z.x0 - 0.2 || x1 > z.x1 + 0.2 || y0 < z.y0 - 0.2 || y1 > z.y1 + 0.2;
+  const yaValen = (piezas, zona, vetos) => piezas.every((p, i) => {
+    const suya = caja(p);
+    return !fuera(suya, zona) && !vetos.some(v => pisa(suya, v)) && !piezas.slice(i + 1).some(q => pisa(suya, caja(q)));
+  });
+  // de dónde a dónde llega una fila: un veto (el rincón del topo) la acorta por su lado
+  function tramo(zona, vetos, y, alto) {
+    let { x0, x1 } = zona;
+    for (const [a, b, c, d] of vetos) {
+      if (Math.min(y + alto, d) - Math.max(y, b) <= 0) continue;
+      if (a + c > x0 + x1) x1 = Math.min(x1, a); else x0 = Math.max(x0, c);
+    }
+    return [x0, x1];
+  }
+  // filas de arriba abajo, los más altos primero; null si no caben a esa talla. El 0,28 de alto es el sitio de las orejas
+  function filas(piezas, zona, vetos, t) {
+    const hechas = [];
+    let y = zona.y0;
+    for (const p of [...piezas].sort((a, b) => b.h - a.h || b.w - a.w)) {
+      const ancho = p.w * t + 0.08, alto = (p.h + 0.28) * t;
+      let fila = hechas.find(f => f.lleno + ancho <= f.x1 - f.x0 && alto <= f.alto);
+      if (!fila) {
+        const [x0, x1] = tramo(zona, vetos, y, alto);
+        if (y + alto > zona.y1 || ancho > x1 - x0) return null;
+        fila = { y, alto, x0, x1, lleno: 0, suyas: [] };
+        hechas.push(fila); y += alto;
+      }
+      fila.suyas.push(p); fila.lleno += ancho;
+    }
+    return hechas;
+  }
+  // cada fila, centrada, y `aire` de separación entre ellas
+  function reparte(hechas, t, aire) {
+    const donde = {};
+    hechas.forEach((f, i) => {
+      const hueco = Math.min(0.35, (f.x1 - f.x0 - f.lleno) / (f.suyas.length + 1));
+      let x = (f.x0 + f.x1 - f.lleno - hueco * (f.suyas.length - 1)) / 2;
+      for (const p of f.suyas) {
+        const ancho = p.w * t + 0.08;
+        donde[p.k] = [x + ancho / 2, f.y + aire * (i + 1) + f.alto - p.h * t / 2];
+        x += ancho + hueco;
+      }
+    });
+    return donde;
+  }
+  // el alto que sobra se reparte entre las filas, salvo que así alguno acabe encima de un veto
+  function colocadas(piezas, hechas, zona, vetos, t) {
+    const usado = hechas.reduce((s, f) => s + f.alto, 0), abiertas = reparte(hechas, t, (zona.y1 - zona.y0 - usado) / (hechas.length + 1));
+    const libres = piezas.every(p => { const [x, y] = abiertas[p.k]; return !vetos.some(v => pisa(caja({ w: p.w * t, h: p.h * t, x, y }), v)); });
+    return libres ? abiertas : reparte(hechas, t, 0);
+  }
+  // `piezas`: [{ k, w, h, x, y }] con su sitio de siempre; `zona`: { x0, x1, y0, y1 }; `vetos`: cajas [x0, y0, x1, y1] que no se pisan
+  SQ.acomoda = (piezas, zona, vetos = []) => {
+    const deSiempre = { talla: 1, donde: Object.fromEntries(piezas.map(p => [p.k, [p.x, p.y]])) };
+    if (yaValen(piezas, zona, vetos)) return deSiempre;
+    for (const talla of TALLAS) {
+      const hechas = filas(piezas, zona, vetos, talla);
+      if (hechas) return { talla, donde: colocadas(piezas, hechas, zona, vetos, talla) };
+    }
+    return deSiempre;
+  };
+})();
+
+;
 // Fans of Squish · dominio · PREMIOS: qué se gana al acabar un puzle o una ronda, y cuál toca después. Recibe las reglas (AJUSTES.reglas) y
 // devuelve lo nuevo: no guarda nada.
 'use strict';
@@ -941,7 +1014,7 @@ SQ.E = {
   escena: '', todos: [], A: [],           // qué pantalla hay, todos los animales y los de este puzle
   n: 0, puzle: null, reto: null, ronda: null,   // número (-1 en el reto) y datos del puzle; del reto, { r, vidas, ganado, antes } y su último puzle
   base: null, huerto: false,              // el puzle como empieza (en el huerto cambia al jugar) y si es del huerto
-  z: 1, OX: 0.5, OY: 2.1, x0: 0, x1: 6, suelo: 11.5,   // desde dónde se mira (dominio/encuadre.js)
+  z: 1, talla: 1, OX: 0.5, OY: 2.1, x0: 0, x1: 6, suelo: 11.5,   // desde dónde se mira (dominio/encuadre.js)
   suj: null,                              // lo que hay cogido: { a, x, y, modo... }
   lio: null, cola: [], lios: 0, ayuda: false, pistas: 0,   // el lío en marcha, los que esperan turno, cuántos van, si se usó la pista y cuántas
   vuelos: [], tun: null, fin: null, hechas: 0, entrada: 0,
@@ -1369,6 +1442,12 @@ SQ.sigueHuerto = dt => {
 ;
 // Fans of Squish · aplicación · PARTIDA: poner un puzle, el Reto sin fin y el turno de cada lío.
 'use strict';
+// dónde y a qué tamaño esperan los de este puzle (con el encuadre ya puesto); en el huerto, sin pisar el rincón del topo
+SQ.dondeEsperan = l => {
+  const { E } = SQ, piezas = Object.entries(l.ks).map(([k, [x, y]]) => { const [w, h] = SQ.medida(k); return { k, w, h, x, y }; });
+  const zona = { x0: E.x0, x1: E.x1, y0: E.OY + l.R + 0.5, y1: E.suelo }, [tx, ty] = SQ.rincon(E);
+  return SQ.acomoda(piezas, zona, E.huerto ? [[tx - 0.55, ty - 0.75, tx + 0.55, ty + 0.45]] : []);
+};
 SQ.coloca = (l, n) => {
   const { E } = SQ, { escena, pantalla, musica } = SQ.puertos, repite = l === E.base;
   Object.assign(E, { n, ...SQ.encuadre(l), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false });
@@ -1377,7 +1456,9 @@ SQ.coloca = (l, n) => {
   E.A = Object.keys(l.ks).map(k => E.todos.find(a => a.k === k));
   if (!repite) for (const a of E.A) a.gesto();   // al repetir, cada uno sigue como estaba
   E.puzle = l;
-  for (const a of E.A) { a.en = l.ks[a.k]; SQ.ponGiro(a, 0); a.reset(); }
+  const espera = SQ.dondeEsperan(l);
+  E.talla = espera.talla;
+  for (const a of E.A) { a.en = espera.donde[a.k]; SQ.ponGiro(a, 0); a.reset(); a.talla = E.talla; }
   escena.tablero(l, E.OX, E.OY);
   E.tab.oculto = false; E.tab.hueco = 0;
   for (const q of E.charcos) { q.t = 9; q.a = null; }
@@ -1559,7 +1640,7 @@ SQ.repite = () => {
   SQ.montaHuerto();
   SQ.calla();
 };
-// Lo que se ofrece ahora (dominio/pistas.js); null si no se puede pedir o ya no quedan
+// Lo que se ofrece ahora (dominio/pistas.js); null si no se puede pedir o, en el reto, si ya no quedan
 SQ.ofrecePista = () => {
   const { E } = SQ;
   return !SQ.libre() || E.suj ? null : SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);
@@ -2019,10 +2100,14 @@ SQ.arrastra = (x, y) => {
     const { E } = SQ, N = Math.max(1, Math.round(dt * 200)), feliz = a.contento > 0, asusta = a.susto > 0 || a.nocabe, redondea = v => Math.round(v * 20) / 20;
     if (fijos(E)) a.b.pon(a.x, a.y, a.ang); else for (let i = 0; i < N; i++) a.b.paso(dt / N, a.x, a.y, a.ang, a.tira);
     a.b.pinta({ rojo: redondea(a.rojo), hollin: redondea(Math.max(a.hollin, a.sucio * 0.45)), nitidez: redondea(a.nitidez) });
+    // en el suelo esperan a la talla que quepa; en la mano o puestos, a la suya
+    const haciaElTablero = E.vuelos.some(v => v.a === a && v.y < E.OY + E.puzle.R);
+    const suelto = E.escena === 'juego' && !a.puesto && !haciaElTablero && !(E.suj && E.suj.a === a && E.suj.modo === 'lleva');
+    a.talla += ((suelto ? E.talla : 1) - a.talla) * Math.min(1, dt * 14);
     const brinca = a.brinco > 0 ? Math.abs(Math.sin(a.brinco / 0.4 * Math.PI)) * 0.45 : 0, baila = feliz ? Math.abs(Math.sin(E.tau * 6.5 + a.fila * 0.7)) * 0.35 : 0;
     a.b.huesos({
       dt, tau: E.tau, alza: a.alza, mira: a.mira, mimo: a.mimo, lado: a.lado, baila: feliz, tiembla: asusta || a.tiembla, susto: asusta, tapa: a.nocabe,
-      vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s, sy: a.sy, gy: a.gy + Math.sin(E.tau * 7 + a.fila) * 0.09 * Math.min(1.6, a.mareado || 0), bota: a.salto + brinca + baila,
+      vx: a.vx, vy: a.vy, cx: a.x, cy: a.y, fase: a.fila * 1.7, tic: a.tic, s: a.s * a.talla, sy: a.sy, gy: a.gy + Math.sin(E.tau * 7 + a.fila) * 0.09 * Math.min(1.6, a.mareado || 0), bota: a.salto + brinca + baila,
     });
   };
   const viven = (lista, dt, dura) => lista.filter(q => (q.t += dt) < (dura || q.d));

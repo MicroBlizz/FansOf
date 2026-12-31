@@ -51,7 +51,7 @@ SQ.repite = () => {
   SQ.montaHuerto();
   SQ.calla();
 };
-// Lo que se ofrece ahora (dominio/pistas.js); null si no se puede pedir o ya no quedan
+// Lo que se ofrece ahora (dominio/pistas.js); null si no se puede pedir o, en el reto, si ya no quedan
 SQ.ofrecePista = () => {
   const { E } = SQ;
   return !SQ.libre() || E.suj ? null : SQ.precioPista(E.pistas, E.guarda.monedas, !!E.reto, AJUSTES.reglas.pistas);

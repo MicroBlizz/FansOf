@@ -10,7 +10,7 @@ SQ.creaPantalla = () => {
 
   function muestra(escena, E) {
     for (const [cual, capas] of Object.entries(CAPAS)) for (const c of capas) $(c).hidden = cual !== escena;
-    $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta');
+    $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta'); $('bolsa').classList.toggle('sq-en-fin', escena === 'fin');
     $('lista').hidden = $('ranking').hidden = $('puerta').hidden = true;
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
@@ -25,8 +25,11 @@ SQ.creaPantalla = () => {
     bolsa.pon(guarda.monedas);
     const q = SQ.precioPista(pistas, guarda.monedas, !!reto, AJUSTES.reglas.pistas);
     $('pis').classList.toggle('sq-gastada', !q);
-    $('precio').hidden = !q || (q.anuncio && !q.paga);
-    if (q) $('precio').lastChild.textContent = q.cuesta;
+    const soloAnuncio = !!q && q.anuncio && !q.paga, [video, moneda, cifra] = $('precio').children;
+    $('precio').hidden = !q;
+    video.toggleAttribute('hidden', !soloAnuncio); moneda.hidden = cifra.hidden = soloAnuncio;
+    if (q) cifra.textContent = q.cuesta;
+    $('pis').classList.toggle('sq-largo', !!q && !soloAnuncio && q.cuesta >= 1000);   // con cuatro cifras o más, letra más chica
   }
   // desde la segunda se elige: monedas o anuncio
   function eligePista({ cuesta, paga }) {

@@ -6,7 +6,7 @@ SQ.progreso = (leido, total, reglas) => {
   const numero = (v, base) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : base);
   const lista = (v, tope) => Array.from({ length: total }, (_, i) => Math.min(tope, numero(Array.isArray(v) ? v[i] : 0, 0)));
   return {
-    monedas: numero(g.monedas, reglas.monedas), racha: numero(g.racha, 0), record: numero(g.record, 0),
+    monedas: numero(g.monedas, reglas.monedas), racha: numero(g.racha, 0), record: numero(g.record, 0), recordHuerto: numero(g.recordHuerto, 0),
     estrellas: lista(g.estrellas, 3), corona: lista(g.corona, 1),
     sabe: g.sabe && typeof g.sabe === 'object' ? { ...g.sabe } : {},   // las manías ya descubiertas, por especie
     // lo de la tarea 1066: cofres de tramo ya abiertos, pistas de regalo, la siesta, el puzle de hoy y la trastada

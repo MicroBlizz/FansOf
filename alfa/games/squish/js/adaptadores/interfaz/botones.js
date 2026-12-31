@@ -1,6 +1,6 @@
 // Fans of Squish · adaptador · BOTONES: qué hace cada uno.
 'use strict';
-SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
+SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
   const { $, E } = SQ, pulsa = (id, haz) => $(id).addEventListener('click', () => { suena(); voz.pop(); haz(); });
   const precio = () => pantalla.precio(E);
   function pista(como) {
@@ -17,7 +17,11 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, suena }) => {
     'cierra-puerta': () => { $('puerta').hidden = true; }, 'por-estrellas': () => SQ.abre(SQ.tocaEn(0, E.guarda.estrellas)),
     tienda: () => pantalla.aviso(tr('La tienda de JunkCoon llega más adelante')), pase: () => pantalla.aviso(tr('El pase llega más adelante')),
     podio: rankingUi.abre, podio2: rankingUi.abre, 'cierra-ranking': rankingUi.cierra,
-    retar: SQ.abreReto, denuevo: SQ.abreReto, salir: SQ.alInicio,
+    // un Reto por habitación: con el huerto abierto se elige
+    retar: () => (SQ.abierta(1) ? pantalla.retos(E.guarda) : SQ.abreReto()), denuevo: () => SQ.abreReto(E.reto.huerto), salir: SQ.alInicio,
+    'reto-cocina': () => SQ.abreReto(), 'reto-huerto': () => SQ.abreReto(true), 'cierra-retos': () => { $('retos').hidden = true; },
+    // retar a un amigo
+    'reta-amigo': () => amigos.manda(E.fin.mia), acepta: amigos.acepta, 'cierra-desafio': amigos.cierra,
     // jugando
     volver() { if (!E.lio) SQ.alInicio(); },
     rep: SQ.repite,

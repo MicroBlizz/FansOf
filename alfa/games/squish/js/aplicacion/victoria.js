@@ -5,8 +5,9 @@
     const { r, vidas } = E.reto, premio = SQ.premioRonda(r, vidas, AJUSTES.reglas);
     E.reto.ganado += premio.pago;
     if (premio.vida) E.reto.vidas++;
-    E.guarda.record = Math.max(E.guarda.record, r);
-    E.reto.sig = SQ.ronda(r, E.puzle, SQ.puertos.azar);
+    const campo = SQ.campoRecord(E.reto.huerto);
+    E.guarda[campo] = Math.max(E.guarda[campo], r);
+    E.reto.sig = SQ.siguienteRonda(r);
     return { pago: premio.pago, vida: premio.vida };
   }
   function ganaPuzle(E) {
@@ -16,13 +17,20 @@
     SQ.descansoGana(E, premio);
     return premio;
   }
+  // lo que se puede mandar a un amigo (sin pista, que si no el tiempo no dice nada) y, si se venía de su reto, quién ha ganado
+  function marca(E) {
+    if (E.reto || E.ayuda) return { mia: null, duelo: null };
+    const mia = { n: E.n, s: SQ.segundos(E.crono), e: E.hechas, ...(E.n === -2 ? { dia: E.diaHoy } : {}) };
+    const d = E.duelo && E.duelo.n === E.n ? E.duelo : null;
+    return { mia, duelo: d && { que: SQ.duelo(mia, d), de: d.de, suyo: d.s, mio: mia.s } };
+  }
   SQ.gana = () => {
     const { E } = SQ, { voz, musica, pantalla, azar } = SQ.puertos;
     E.hechas = SQ.estrellas(E.puzle, SQ.puestos());
     const premio = E.reto ? ganaRonda(E) : E.n === -2 ? SQ.ganaHoy(E) : ganaPuzle(E);
     E.guarda.monedas += premio.pago;
     SQ.salva();
-    E.fin = { pago: premio.pago, t: 0, sale: 0 };
+    E.fin = { pago: premio.pago, t: 0, sale: 0, ...marca(E) };
     SQ.muestra('fiesta');
     for (const a of E.A) { a.contento = a.mal ? 0 : 99; a.sueno = 0; }
     musica.llena(1);

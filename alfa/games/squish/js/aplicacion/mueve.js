@@ -52,9 +52,16 @@
     E.tiembla *= Math.pow(0.02, dt);
     if (E.tiembla < 0.004) E.tiembla = 0;
   }
+  // segundos de juego de verdad (no los de `dt`, que se recorta si el móvil va justo); medio segundo como mucho por cuadro, para no contar las pausas
+  function cronometra(E) {
+    const t = SQ.puertos.ahora();
+    if (E.escena === 'juego' && E.entrada <= 0 && E.marca) E.crono += Math.min(0.5, (t - E.marca) / 1000);
+    E.marca = t;
+  }
   SQ.mueve = dt => {
     const { E } = SQ, { voz, escena } = SQ.puertos;
     E.tau += dt;
+    cronometra(E);
     if (E.escena === 'inicio') { SQ.sigueCasa(dt); return; }
     if (E.escena === 'foto') return;
     SQ.sigueLio(dt); SQ.sigueVuelos(dt); SQ.sigueTunel(dt);

@@ -8,7 +8,8 @@ SQ.dondeEsperan = l => {
 };
 SQ.coloca = (l, n) => {
   const { E } = SQ, { escena, pantalla, musica } = SQ.puertos, repite = l === E.base;
-  Object.assign(E, { n, ...SQ.encuadre(l), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false });
+  const sigue = repite && E.escena === 'juego';   // «Repetir» a medias no pone el cronómetro a cero
+  Object.assign(E, { n, ...SQ.encuadre(l), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false, crono: sigue ? E.crono : 0 });
   Object.assign(E, { part: [], bums: [], tiros: [], humos: [], vuelos: [], papel: [], cola: [], mano: { quieto: 0, t: 0, visto: false } });
   for (const a of E.todos) a.b.ve(false);
   E.A = Object.keys(l.ks).map(k => E.todos.find(a => a.k === k));
@@ -37,13 +38,31 @@ SQ.abre = n => {
   const l = SQ.PUZLES[n], { huerto } = SQ.puertos;
   if (!l.tema || huerto.listo) { SQ.abrePuzle(l, n); return; }
   if (SQ.E.escena !== 'inicio') SQ.alInicio();
-  huerto.pide(n);   // aún no ha llegado: se abre en cuanto esté
+  huerto.pide(() => SQ.abre(n));   // aún no ha llegado: se abre en cuanto esté
 };
-SQ.abreRonda = l => { SQ.E.ronda = l; SQ.abrePuzle(l, -1); };
-SQ.abreReto = () => {
+SQ.abreRonda = l => {
   const { E } = SQ;
-  E.reto = { r: 1, vidas: AJUSTES.reglas.reto.vidas, ganado: 0, antes: E.guarda.record };
-  SQ.abreRonda(SQ.ronda(0, E.ronda, SQ.puertos.azar));
+  if (E.reto.huerto) E.reto.jugados.push(l); else E.ronda = l;   // el último de la cocina, para no repetir animales
+  SQ.abrePuzle(l, -1);
+};
+// un Reto por habitación, cada uno con su récord
+SQ.abreReto = (huerto = false) => {
+  const { E } = SQ, puerto = SQ.puertos.huerto;
+  if (huerto && !puerto.listo) { puerto.pide(() => SQ.abreReto(true)); return; }
+  E.duelo = null;
+  E.reto = { r: 1, vidas: AJUSTES.reglas.reto.vidas, ganado: 0, huerto, jugados: [], antes: E.guarda[SQ.campoRecord(huerto)] };
+  SQ.abreRonda(SQ.siguienteRonda(0));
+};
+SQ.campoRecord = huerto => (huerto ? 'recordHuerto' : 'record');
+SQ.siguienteRonda = i => {
+  const { E } = SQ, { azar } = SQ.puertos;
+  return E.reto.huerto ? SQ.rondaHuerto(i, E.reto.jugados, azar) : SQ.ronda(i, i ? E.puzle : E.ronda, azar);
+};
+// el reto de un amigo: el mismo puzle, y al ganar se compara
+SQ.abreDuelo = duelo => {
+  const { E } = SQ;
+  E.reto = null; E.duelo = duelo;
+  if (duelo.n === -2) SQ.abreHoy(); else SQ.abre(duelo.n);
 };
 SQ.muestra = escena => { SQ.E.escena = escena; if (escena !== 'fiesta') SQ.puertos.escena.estrellas.quita(); SQ.puertos.pantalla.muestra(escena, SQ.E); };
 // el huerto (tarea 1064) solo existe de momento en la alfa: fuera no hay puerto `huerto` y el juego acaba en la cocina
@@ -53,7 +72,7 @@ SQ.abierta = cual => SQ.existe(cual) && (!!SQ.puertos.todoAbierto || !SQ.faltanE
 SQ.seAbre = n => SQ.abierta(SQ.habitacionDe(n));
 SQ.alInicio = () => {
   if (SQ.E.reto) SQ.puertos.ranking.sube();   // si se sale a medias, el récord también cuenta
-  Object.assign(SQ.E, { reto: null, suj: null, vuelos: [], pendiente: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
+  Object.assign(SQ.E, { reto: null, duelo: null, suj: null, vuelos: [], pendiente: [] });   // nada a medias: soltar o aterrizar desde el inicio daría por ganado el puzle
   SQ.puertos.musica.entra('cocina');
   SQ.abreCasa();
   SQ.muestra('inicio');
@@ -62,7 +81,7 @@ SQ.alInicio = () => {
 SQ.acabaReto = () => {
   const { E } = SQ, { voz, musica, pantalla, ranking } = SQ.puertos, hechas = E.reto.r - 1, final = SQ.finalReto(hechas, E.reto.antes);
   SQ.muestra('fin');
-  pantalla.final(hechas, final, E.reto.ganado);
+  pantalla.final(hechas, final, E.reto.ganado, E.reto.huerto);
   musica.llena(0);
   if (final.tipo === 'record') voz.campana(3);
   ranking.sube();

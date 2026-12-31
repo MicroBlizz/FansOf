@@ -11,7 +11,7 @@ SQ.creaPantalla = () => {
   function muestra(escena, E) {
     for (const [cual, capas] of Object.entries(CAPAS)) for (const c of capas) $(c).hidden = cual !== escena;
     $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta'); $('bolsa').classList.toggle('sq-en-fin', escena === 'fin');
-    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = true;
+    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = $('retos').hidden = $('desafio').hidden = true;
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
     $('marca').textContent = E.guarda.record || '';
@@ -53,7 +53,9 @@ SQ.creaPantalla = () => {
     const texto = extraRacha ? tr('Racha de {n}', { n: racha }) + '  +' + extraRacha : corona ? tr('¡Sin líos!') : '';
     return (corona ? iconos.corona : '') + texto;
   }
-  function fiesta({ n, hechas, reto, guarda, fin: { pago } }, premio) {
+  function fiesta({ n, hechas, reto, guarda, fin }, premio) {
+    const { pago } = fin;
+    amigos(fin, !!SQ.puertos.amigos);
     const mas = extra(premio, guarda.racha);
     $('extra').innerHTML = mas; $('extra').hidden = !mas;
     $('frase').textContent = tr(hechas === 3 ? '¡Todos contentos!' : '¡Caben todos!');
@@ -65,11 +67,27 @@ SQ.creaPantalla = () => {
     $('otra').hidden = hechas === 3 || !!reto; $('a-casa').hidden = !!reto; $('a-lista').hidden = !!reto || n === -2;
     $('fiesta').classList.toggle('sq-solo', !!reto || !pago);
   }
+  const DUELOS = { ganas: '¡Has ganado a {de}!', pierdes: '{de} te gana', empate: '¡Empate con {de}!' };
+  // el botón de retar y, si se venía del reto de un amigo, quién gana
+  function amigos({ mia, duelo }, si) {
+    $('reta-amigo').hidden = !si || !mia;
+    if (mia) $('tiempo').textContent = mia.s + ' s';
+    $('duelo').hidden = !si || !duelo;
+    if (!duelo) return;
+    const de = duelo.de || tr('tu amigo');
+    $('duelo').textContent = `${tr(DUELOS[duelo.que], { de })} ${duelo.mio} s · ${duelo.suyo} s`;
+  }
+  function retos({ record, recordHuerto }) {
+    $('record-cocina').textContent = record ? tr('Récord: {n}', { n: record }) : '';
+    $('record-huerto').textContent = recordHuerto ? tr('Récord: {n}', { n: recordHuerto }) : '';
+    $('retos').hidden = false;
+  }
   const FINALES = {
     record: () => tr('¡Récord nuevo!'), igual: () => tr('¡Igualas tu récord!'),
     casi: q => tr('¡Te has quedado a {n}!', { n: q.falta }), nada: q => tr('Récord: {n}', { n: q.antes }),
   };
-  function final(hechas, que, ganado) {
+  function final(hechas, que, ganado, huerto) {
+    $('podio2').hidden = !!huerto;   // el Reto del huerto aún no tiene ranking en el servidor
     $('hasta').textContent = hechas; $('fines').textContent = FINALES[que.tipo](que);
     $('ganadas2').lastElementChild.textContent = '+' + ganado;
   }
@@ -89,7 +107,7 @@ SQ.creaPantalla = () => {
     $('puerta').hidden = false;
   }
   return {
-    puerta, eligePista, cierraPista() { $('elige').hidden = true; },
+    puerta, retos, eligePista, cierraPista() { $('elige').hidden = true; },
     muestra, vidas, cartel, fiesta, final, lista,
     foto() {},   // la pone principal.js (foto.js)
     // i: la estrella que sale ahora; -1, todas las que falten

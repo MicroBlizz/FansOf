@@ -91,22 +91,14 @@ SQ.creaDescansoUi = ({ voz, retratos, escena }) => {
     fila(medio, 3, '');
     boton(medio, 'sq-verde', tr('A jugar'), cierra(() => {}));
   }
-  async function comparte(hechas) {
-    const texto = tr('He hecho el puzle de hoy de Fans of Squish con {n} estrellas', { n: hechas }), url = 'https://fansof.games/games/squish/';
-    try {
-      if (navigator.share) await navigator.share({ text: texto, url });
-      else { await navigator.clipboard.writeText(texto + ' ' + url); SQ.puertos.pantalla.aviso(tr('Copiado. ¡Pégalo donde quieras!')); }
-    } catch (e) {
-      if (e.name === 'AbortError') return;   // quien juega ha cerrado la ventana de compartir
-      console.warn('Squish: no se puede compartir', e); SQ.puertos.pantalla.aviso(tr('No se puede compartir desde aquí'));
-    }
-  }
-  function hoy({ hechas, guarda }, despues) {
+  function hoy({ hechas, guarda, fin }, despues) {
     const medio = abre('hoy', tr('Puzle de hoy')), { semana } = AJUSTES.reglas.hoy;
     pon(medio, 'sq-d-nota', tr('El mismo para todo el mundo'));
     fila(medio, 3, '');
     pon(medio, 'sq-d-nota sq-d-oro', tr('Cofre de la semana: {a} de {b} días', { a: guarda.dias % semana || semana, b: semana }));
-    boton(medio, 'sq-azul', tr('Compartir'), () => comparte(hechas));
+    // con el tiempo hecho (sin pista) va como reto: quien lo abre juega el mismo puzle contra él
+    const texto = tr('He hecho el puzle de hoy de Fans of Squish con {n} estrellas', { n: hechas });
+    boton(medio, 'sq-azul', tr('Compartir'), () => (fin && fin.mia && SQ.puertos.amigos ? SQ.puertos.retoAmigo.manda(fin.mia) : SQ.comparte(texto, SQ.direccion())));
     boton(medio, 'sq-naranja', tr('Volver'), cierra(despues));
   }
   function trastada({ cosas: total }, despues) {

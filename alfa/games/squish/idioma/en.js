@@ -28,4 +28,9 @@ IDIOMA.add({
   "El mismo para todo el mundo": "The same for everyone", "Cofre de la semana: {a} de {b} días": "Weekly chest: {a} of {b} days", "Compartir": "Share", "Copiado. ¡Pégalo donde quieras!": "Copied. Paste it anywhere!",
   "He hecho el puzle de hoy de Fans of Squish con {n} estrellas": "I solved today's Fans of Squish puzzle with {n} stars", "No se puede compartir desde aquí": "Can't share from here",
   "¡La que han liado!": "What a mess!", "Toca cada cosa para recogerla": "Tap everything to tidy up", "Recogido {a} de {b}": "Tidied {a} of {b}", "Yo no he sido": "It wasn't me",
+  // competir con amigos (tarea 1068)
+  "¡Te retan!": "Challenge!", "Retar a un amigo": "Challenge a friend", "Lo he hecho en {s} segundos en Fans of Squish. ¿Me ganas?": "I did it in {s} seconds in Fans of Squish. Can you beat me?",
+  "Ese puzle de hoy ya pasó. ¡Prueba el de hoy!": "That daily puzzle is gone. Try today's!", "Ese nivel aún no está abierto": "That level isn't open yet", "{de} te reta: {puzle}": "{de} challenges you: {puzle}", "Un amigo": "A friend",
+  "Lo hizo en {s} segundos con {e} estrellas. ¿Le ganas?": "Done in {s} seconds with {e} stars. Can you beat that?", "¡A por ello!": "Bring it on!",
+  "¡Has ganado a {de}!": "You beat {de}!", "{de} te gana": "{de} beats you", "¡Empate con {de}!": "A tie with {de}!", "tu amigo": "your friend",
 });

@@ -50,7 +50,8 @@
   SQ.abreHoy = () => {
     const { E } = SQ;
     E.reto = null;
-    SQ.abrePuzle(SQ.ronda(AJUSTES.reglas.hoy.ronda, null, SQ.azarDe(SQ.dia(SQ.puertos.hora()))), -2);
+    E.diaHoy = SQ.dia(SQ.puertos.hora());   // el del puzle que se juega, aunque se acabe pasada la medianoche
+    SQ.abrePuzle(SQ.ronda(AJUSTES.reglas.hoy.ronda, null, SQ.azarDe(E.diaHoy)), -2);
   };
   // la primera vez de cada día da monedas; cada siete días hechos, además un cofre
   SQ.ganaHoy = E => {

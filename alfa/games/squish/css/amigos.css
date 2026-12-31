@@ -1,0 +1,70 @@
+/* Fans of Squish · competir con amigos (tarea 1068): retar al ganar, el reto que llega y elegir qué Reto jugar. */
+#sq-reta-amigo {
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(var(--u) * 2.68);
+  width: calc(var(--u) * 4.5);
+  height: calc(var(--u) * 0.76);
+  font-size: calc(var(--u) * 0.36);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.16);
+}
+#sq-reta-amigo[hidden], #sq-duelo[hidden] {
+  display: none;
+}
+#sq-reta-amigo b {
+  padding: 0 calc(var(--u) * 0.14);
+  border-radius: calc(var(--u) * 0.3);
+  background: #fff3a8;
+  color: #35121a;
+  text-shadow: none;
+}
+#sq-duelo {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(var(--u) * 6.1);
+  width: max-content;
+  max-width: 94%;
+  padding: calc(var(--u) * 0.08) calc(var(--u) * 0.24);
+  border: calc(var(--u) * 0.05) solid #35121a;
+  border-radius: calc(var(--u) * 0.4);
+  background: #fff3a8;
+  color: #35121a;
+  text-align: center;
+  font-weight: 700;
+  font-size: calc(var(--u) * 0.34);
+}
+#sq-desafio p {
+  margin: 0 0 calc(var(--u) * 0.18);
+  text-align: center;
+  font-weight: 600;
+  font-size: calc(var(--u) * 0.4);
+  color: #8a3f14;
+}
+#sq-acepta, #sq-reto-cocina, #sq-reto-huerto {
+  position: relative;
+  width: 100%;
+  height: calc(var(--u) * 1.15);
+}
+#sq-reto-cocina, #sq-reto-huerto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: calc(var(--u) * 0.22);
+}
+#sq-record-cocina, #sq-record-huerto {
+  font-size: 0.65em;
+}
+#sq-record-cocina:empty, #sq-record-huerto:empty {
+  display: none;
+}
+/* en el Reto del huerto no hay botón de ranking: Salir, al centro */
+#sq-fin:has(#sq-podio2[hidden]) #sq-salir {
+  left: 50%;
+  translate: -50% 0;
+}

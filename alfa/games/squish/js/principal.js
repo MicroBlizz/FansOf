@@ -66,8 +66,8 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
   function puertoHuerto(trae, pantalla) {
     const q = { listo: false, espera: null, viene: null };
     const falla = e => { console.warn('Squish: no llega el huerto', e); q.viene = null; if (q.espera !== null) pantalla.aviso(tr('Ahora no hay conexión. Prueba luego.')); q.espera = null; };
-    q.trae = () => { q.viene = q.viene || trae().then(() => { q.listo = true; const n = q.espera; q.espera = null; if (n !== null && SQ.E.escena === 'inicio') SQ.abre(n); }).catch(falla); return q.viene; };
-    q.pide = n => { q.espera = n; pantalla.aviso(tr('Un momento...')); q.trae(); };
+    q.trae = () => { q.viene = q.viene || trae().then(() => { q.listo = true; const sigue = q.espera; q.espera = null; if (sigue && SQ.E.escena === 'inicio') sigue(); }).catch(falla); return q.viene; };
+    q.pide = sigue => { q.espera = sigue; pantalla.aviso(tr('Un momento...')); q.trae(); };
     return q;
   }
   // el huerto (tarea 1064) se prueba solo en la alfa hasta el sí para la web
@@ -78,7 +78,7 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
     const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica((sala, i) => NUCLEO.ruta(`./audio/${sala === 'huerto' ? 'huerto' : 'pista'}${i}.mp3`));
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
-    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: enPruebas, hora: () => Date.now() });
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: enPruebas, amigos: enPruebas, hora: () => Date.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
     const { fondo, caras, letras } = await trae(escena, pantalla), retratos = retrata(escena), fondos = { cocina: fondo };
     if (enPruebas) SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
@@ -86,11 +86,13 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     SQ.puertos.descansoUi = SQ.creaDescansoUi({ voz, retratos, escena });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && E.escena === 'inicio') SQ.despierta(); });
     SQ.ponDedo($('caja'), $('aire'), suena);
-    SQ.ponBotones({ voz, musica, pantalla, suena, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
+    const amigos = SQ.puertos.retoAmigo = SQ.creaRetoAmigoUi(pantalla);
+    SQ.ponBotones({ voz, musica, pantalla, suena, amigos, rankingUi: SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva) });
     document.addEventListener('visibilitychange', () => { const c = voz.ctx(); if (c) { if (document.hidden) c.suspend(); else c.resume(); } });
     window.enPartida = () => E.escena !== 'inicio';   // core pregunta con este nombre si se está jugando
     $('carga').remove();
     SQ.alInicio();
+    if (enPruebas) amigos.recibe();
     lienzo.arranca();
     const posturas = traePosturas(escena).then(() => SQ.puertos.huerto && SQ.puertos.huerto.trae()).then(lienzo.cargado);
     if (NUCLEO.desarrollo) SQ.dev = { posturas, avanza(dt, veces = 1) { for (let i = 0; i < veces; i++) SQ.mueve(dt); lienzo.pinta(dt); } };   // solo en local: para las pruebas

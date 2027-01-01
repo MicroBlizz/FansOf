@@ -1,5 +1,6 @@
 // Fans Of · APÓYANOS: con el flag «apoyanos-donar» abierto enseña el botón DONAR de verdad (enlace a Ko-fi); cerrado, el apagado con «Muy pronto».
-// La página trae los dos bloques por idioma (data-donar="cerrado" y "abierto") y aquí solo se elige cuál se ve. Al limpiar el flag se va este archivo y el bloque apagado.
+// La página trae los dos bloques por idioma (data-donar="cerrado" y "abierto") y aquí solo se elige cuál se ve. Noticias lo carga también: su nota «Ya se puede donar» es un bloque «abierto» (tarea 1088).
+// Al limpiar el flag se van este archivo, el bloque apagado y los «hidden» de la nota.
 'use strict';
 (() => {
   const pinta = () => {

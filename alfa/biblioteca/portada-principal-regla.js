@@ -2,7 +2,7 @@
 'use strict';
 const PORTADA_PRINCIPAL_REGLA = (() => {
   // los apartados que se ven siempre: un enlace a cualquier otro (#biblioteca, #catalogo, #g-pop…) abre la biblioteca
-  const A_LA_VISTA = ['', 'inicio', 'principales', 'novedades', 'lo-ultimo', 'quienes', 'votacion', 'cuenta', 'legal', 'comunidad'];
+  const A_LA_VISTA = ['', 'inicio', 'principales', 'novedades', 'lo-ultimo', 'quienes', 'votacion', 'cuenta', 'comunidad'];
   const PRINCIPALES = ['g-pop', 'g-rumble', 'g-rouflage', 'g-karts'];
   const abre = hash => !A_LA_VISTA.includes(String(hash || '').replace(/^#/, ''));
 

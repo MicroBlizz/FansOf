@@ -2,7 +2,7 @@
 // servidor) con su dibujo; al tocarlos se abre su ficha, donde se vota. Sin votos, la sección no sale.
 'use strict';
 (() => {
-  const caja = document.getElementById('pg-votados'); if (!caja) return;   // portada de siempre
+  const caja = document.getElementById('pg-votados');
   const deTarjeta = s => {
     const id = s.id.slice(2), a = document.createElement('a'), im = document.createElement('img'), n = document.createElement('b');
     a.href = '#juego-' + id;

@@ -4,7 +4,6 @@
 IDIOMA.add({
   // la cabecera y las pestañas
   "Aún sin nombre": "No name yet",
-  "PERFIL": "PROFILE",
   "MIS JUEGOS": "MY GAMES",
   "AJUSTES": "SETTINGS",
   // la ventana nueva (cuenta-nueva.js, tarea 1079)
@@ -27,10 +26,6 @@ IDIOMA.add({
   "Cuando juegues con tu cuenta, tu partida saldrá aquí.": "When you play with your account, your game will show up here.",
   "No hemos podido leer tus partidas. Prueba otra vez en un rato.": "We couldn't read your games. Try again in a while.",
   // PERFIL
-  "TU CARA": "YOUR FACE",
-  "TU JUEGO FAVORITO": "YOUR FAVORITE GAME",
-  "El que más juegas: te lo dejamos a mano aquí y en la portada.": "The one you play most: we keep it handy here and on the home page.",
-  "Elige uno": "Pick one",
   "JUGAR A {j}": "PLAY {j}",
   // MIS JUEGOS
   "GUARDADOS": "SAVED",
@@ -60,7 +55,6 @@ IDIOMA.add({
   "Antes pon tu nombre en TU NOMBRE: luego ya puedes elegir esto.": "First set your name in YOUR NAME: then you can choose this.",
   "Entra con tu cuenta para guardarlo.": "Log in to save it.",
   "Esa cara no vale. Elige otra.": "That face isn't valid. Pick another one.",
-  "Ese juego no vale. Elige otro.": "That game isn't valid. Pick another one.",
   "Ese ya es tu email.": "That's already your email.",
   "Podrás cambiar el email desde {f}.": "You can change your email from {f}.",
   "Ya te cambiaste el nombre hace poco: podrás cambiarlo otra vez el {f}.": "You changed your name recently: you can change it again on {f}.",

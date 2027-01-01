@@ -1,4 +1,4 @@
-/* Fans Of · MI CUENTA de la web, la ventana nueva (biblioteca/cuenta-nueva.js; tarea 1079, ADR 497). Todo bajo .cuenta-nueva: la de siempre no cambia.
+/* Fans Of · MI CUENTA de la web, las vistas de la ventana (biblioteca/cuenta-nueva.js; tarea 1079, ADR 497).
    El marco es de votos.css y la cabecera, las pestañas y las caras, de cuenta.css. */
 .cuenta-nueva .nov-x { width: 44px; height: 44px; }
 .cuenta-nueva:focus { outline: none; }   /* al abrir, el foco va a la ventana entera: sin marco */
@@ -14,11 +14,6 @@
 /* alto fijo: al cambiar de pestaña la ventana no se mueve; lo que no cabe se desliza dentro */
 .cuenta-caja.cuenta-nueva { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 .cuenta-caja.cuenta-nueva.cuenta-dentro { height: min(720px, calc(100dvh - 32px)); }
-.cuenta-nueva .cu-pestanas { grid-template-columns: 1fr 1fr; }
-
-/* las caras: cuatro por fila en el móvil y seis en lo demás */
-.cuenta-nueva .cu-caras { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-@media (min-width: 560px) { .cuenta-nueva .cu-caras { grid-template-columns: repeat(6, 1fr); } }
 
 /* SEGUIR JUGANDO: el último a lo grande y los demás de dos en dos */
 .cuenta-nueva .cu-hueco[aria-busy="true"] { min-height: 260px; }

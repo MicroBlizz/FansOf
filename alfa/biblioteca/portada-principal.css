@@ -3,20 +3,6 @@ html.portada-corta #destacado, html.portada-corta #biblioteca { display: none; }
 #principales, #lo-ultimo, #quienes { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #lo-ultimo[hidden] { display: none; }
 #principales > h2, #lo-ultimo > h2, #quienes > h2 { margin: 0; }
-.pp-juegos { width: 100%; display: flex; flex-direction: column; gap: 12px; }
-.pp-juego, .pp-caja { box-sizing: border-box; width: 100%; background: var(--sub-b); border: 3px solid var(--outline); border-radius: 16px; padding: 12px; }
-.pp-juego { display: flex; gap: 14px; align-items: center; }
-.pp-juego img { width: 100px; height: auto; flex: none; border-radius: 10px; }
-.pp-juego > div { flex: 1; min-width: 0; }
-.pp-juego h3 { margin: 0 0 6px; font-size: 18px; }
-.pp-juego p, .pp-caja p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
-.pp-caja p:last-child { margin-bottom: 0; }
-.pp-caja a { color: var(--gold); }
-.pp-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.pp-b, .pp-todos { display: inline-block; box-sizing: border-box; min-height: 44px; border: 3px solid var(--outline); border-radius: 12px; background: var(--player); color: var(--ink); font-family: var(--font-display); text-decoration: none; }
-.pp-b { padding: 11px 14px 7px; font-size: 15px; }
-.pp-b.guia, .pp-todos { background: #1f7ae0; }
-.pp-todos { width: 100%; padding: 13px 14px 9px; font-size: 18px; cursor: pointer; }
-.pp-b:focus-visible, .pp-todos:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.pp-intro { margin: 0; font-size: 15px; line-height: 1.45; }
+.pp-todos { display: inline-block; box-sizing: border-box; min-height: 44px; border: 3px solid var(--outline); border-radius: 12px; background: #1f7ae0; color: var(--ink); font-family: var(--font-display); width: 100%; padding: 13px 14px 9px; font-size: 18px; cursor: pointer; }
+.pp-todos:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .pp-todos[hidden] { display: none; }

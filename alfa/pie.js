@@ -22,8 +22,7 @@
     el.classList.add('con-redes');
   };
   // Los enlaces de ayuda y legales, en todas las páginas menos /gestion (data-sin-enlaces): [carpeta, español, inglés]
-  const PAGINAS = [['apoyanos/', 'Apóyanos', 'Support us'], ['contacto/', 'Contacto', 'Contact'], ['noticias/', 'Noticias', 'News'], ['preguntas/', 'Preguntas', 'FAQ'], ['privacidad/', 'Privacidad', 'Privacy'], ['condiciones/', 'Condiciones', 'Terms']];
-  if (document.documentElement.classList.contains('web-nueva')) PAGINAS.splice(4, 0, ['beta/', 'Probar en Android', 'Test on Android']);   // con el menú corto (menu.js) solo se llega desde aquí y desde «Más»
+  const PAGINAS = [['apoyanos/', 'Apóyanos', 'Support us'], ['contacto/', 'Contacto', 'Contact'], ['noticias/', 'Noticias', 'News'], ['preguntas/', 'Preguntas', 'FAQ'], ['beta/', 'Probar en Android', 'Test on Android'], ['privacidad/', 'Privacidad', 'Privacy'], ['condiciones/', 'Condiciones', 'Terms']];
   const sinEnlaces = !!(document.currentScript.dataset && document.currentScript.dataset.sinEnlaces);
   const enlaces = el => {
     if (sinEnlaces || document.getElementById('pie-enlaces')) return;

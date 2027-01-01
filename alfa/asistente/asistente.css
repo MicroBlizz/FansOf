@@ -111,7 +111,7 @@
   transition: transform .3s; pointer-events: auto; padding: 12px 14px; border-radius: 16px; color: #fff; font-family: "Baloo 2", system-ui, sans-serif;
   background: rgba(6, 30, 48, .92); border: 2px solid var(--cb-h); box-shadow: 0 0 14px rgba(var(--cb-hs), .55), inset 0 0 18px rgba(var(--cb-hs), .16); }
 @media (max-width: 700px) { .cb-panel { bottom: calc(76px + env(safe-area-inset-bottom)); } }
-@media (max-width: 1000px) { .web-nueva .cb-panel { bottom: calc(76px + env(safe-area-inset-bottom)); } }   /* la barra sale también en tablet (ADR 496) */
+@media (max-width: 1000px) { .cb-panel { bottom: calc(76px + env(safe-area-inset-bottom)); } }   /* la barra sale también en tablet (ADR 496) */
 .cb-con-panel .cb-panel { transform: translateX(-50%) scaleY(1); }
 .cb-quien { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-right: 52px; font: 15px "Luckiest Guy", Impact, sans-serif; color: var(--cb-h); letter-spacing: .5px; }
 .cb-quien small { font: 700 12px "Baloo 2", system-ui, sans-serif; color: #ffd24a; letter-spacing: 0; }

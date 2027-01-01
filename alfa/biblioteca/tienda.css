@@ -4,7 +4,6 @@
 /* ---------- la página, más ancha en el ordenador ---------- */
 body main { max-width: 1060px; }   /* «body» para ganar a la regla de index.html, que viene después */
 section.hero { padding: 84px 0 0; gap: 6px; }
-section.hero p.sub { font-size: 16px; max-width: 520px; }
 
 /* ---------- las tarjetas: una rejilla con la captura arriba ---------- */
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; align-items: stretch; width: 100%; }

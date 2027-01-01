@@ -7,10 +7,6 @@
 #sq-album[hidden] {
   display: none;
 }
-#sq-album svg {
-  width: calc(var(--u) * 0.66);
-  height: calc(var(--u) * 0.66);
-}
 #sq-album span {
   position: absolute;
   top: 104%;

@@ -6,7 +6,7 @@ svg.pp-barra-ico .pp-cor { fill: #ff6eb5; }
 #pp-ui .pp-barra-b .pp-am-globo { position: absolute; top: -10px; right: -2px; min-width: 36px; height: 36px; padding: 0 7px; box-sizing: border-box; border-radius: 18px;
   display: flex; align-items: center; justify-content: center; background: #ff4f9a; color: #fff; font-style: normal; font-weight: 700; font-size: 22px; box-shadow: 0 0 0 4px #fff; }
 /* con seis botones a la vista (AMIGOS, COMPAÑEROS y PERFIL abiertos) los nombres y los dibujos encogen un poco para caber */
-.pp-barra.pp-barra-llena { gap: 4px; padding: 6px 4px; }
+.pp-barra.pp-barra-llena { gap: 8px; }
 .pp-barra.pp-barra-llena .pp-barra-b b { font-size: 15px; letter-spacing: -0.4px; }
 /* con 6 botones, un nombre de más de 8 letras (COMPAÑEROS; js/comun/pantallas/portada-barra.js, ppBarraLargo) va más pequeño para que quepa (tarea 479) */
 .pp-barra.pp-barra-llena .pp-barra-b b.pp-largo { font-size: 12px; letter-spacing: -0.6px; }

@@ -90,6 +90,7 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
 }
 // el slime de Yoshi si está; si no, la gelatina pintada. `aplastado` < 1 lo achata (cuando su burbuja está reventada)
 function ppSlimeRepuestoOImagen(c, id, cx, cy, r, t, alpha = 1, aplastado = 1) {
+  if (!ppSlimeDe(id)) id = 'lola';   // el de un amigo con una versión más nueva del juego (o de la alfa): aquí no existe y se ve Lola (tarea 1085)
   c.save(); c.globalAlpha = alpha; c.translate(cx, cy); c.scale(1 + (1 - aplastado) * 0.6, aplastado);
   if (!ppDibujaEn(c, 'sl-' + id, 0, 0, r * 2.1)) ppSlimeRepuesto(c, id, 0, 0, r, t, 1);
   c.restore();

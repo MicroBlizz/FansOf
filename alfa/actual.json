@@ -1,8 +1,8 @@
 {
- "build": 2209,
- "hash": "b72af4a",
- "fecha": "2027-01-01T11:09:55Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2210,
+ "hash": "7e630e0",
+ "fecha": "2027-01-01T11:25:04Z",
+ "mensaje": "Pop: el menú de la portada y del camino, sin marco ni fondo blanco (tarea 1090 del tablero)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -19,6 +19,7 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     tienda: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.abre() : pantalla.aviso(tr('La tienda de JunkCoon llega más adelante'))),
     pase: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.pase() : pantalla.aviso(tr('El pase llega más adelante'))),
     podio: () => rankingUi.abre('hoy'), podio2: () => rankingUi.abre(E.reto && E.reto.huerto ? 'huerto' : 'cocina'), 'cierra-ranking': rankingUi.cierra,
+    album: () => SQ.puertos.albumUi.abre(), 'cierra-libro': () => SQ.puertos.albumUi.cierra(),   // solo en la alfa (tarea 1086)
     // un Reto por habitación: con el huerto abierto se elige
     retar: () => (SQ.abierta(1) ? pantalla.retos(E.guarda) : SQ.abreReto()), denuevo: () => SQ.abreReto(E.reto.huerto), salir: SQ.alInicio,
     'reto-cocina': () => SQ.abreReto(), 'reto-huerto': () => SQ.abreReto(true), 'cierra-retos': () => { $('retos').hidden = true; },

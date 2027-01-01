@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 44 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-2.js (construir, ADR 276): 47 archivos; la tabla de líneas va en games/squish/paquetes/juego-2.js.lineas.json
 // Fans of Squish · adaptador · MODELOS: trae y abre las mallas de modelos/<nombre>.bin (comprimidas con gzip). Dentro: 4 bytes con lo que ocupa
 // la ficha, la ficha en JSON (j: articulaciones, x: piezas que cuelgan, cara, m: mallas con el [inicio, bytes] de cada lista) y las listas.
 'use strict';
@@ -1832,11 +1832,13 @@ SQ.creaPantalla = () => {
   function muestra(escena, E) {
     for (const [cual, capas] of Object.entries(CAPAS)) for (const c of capas) $(c).hidden = cual !== escena;
     $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta'); $('bolsa').classList.toggle('sq-en-fin', escena === 'fin');
-    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = $('retos').hidden = $('desafio').hidden = true;
+    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = $('retos').hidden = $('desafio').hidden = $('libro').hidden = true;
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
     $('marca').textContent = E.guarda.record || '';
     $('nivel').textContent = E.guarda.estrellas.every(e => e) ? '' : tr('Nivel {n}', { n: SQ.tocaAhora(E.guarda.estrellas, SQ.abierta) + 1 });
+    $('album').hidden = !SQ.puertos.album;
+    if (SQ.puertos.album) $('album').classList.toggle('sq-premio', SQ.albumHayPremio(E.guarda.album));
     $('casa').classList.toggle('sq-con-huerto', SQ.abierta(1));
     for (const q of ['hoy', 'trastada']) $(q).hidden = !SQ.puertos.descanso;
     if (SQ.puertos.descanso) { $('hoy').classList.toggle('sq-nuevo', E.guarda.hoy !== SQ.dia(SQ.puertos.hora())); $('trastada').classList.toggle('sq-nuevo', SQ.hayTrastada()); }
@@ -2599,6 +2601,135 @@ SQ.creaTiendaUi = ({ escena, pantalla, voz, suena }) => {
 };
 
 ;
+// Fans of Squish · adaptador · RETRATOS DEL ÁLBUM (tarea 1086): dibuja con el 3D del juego cualquier animal con una cara, o un trasto, la
+// primera vez que se pide, y guarda la imagen. Deja a los animales como estaban.
+'use strict';
+SQ.creaAlbumRetratos = escena => {
+  const hechos = {};
+  function animal(k, cara) {
+    const a = SQ.E.todos.find(q => q.k === k), antes = { x: a.x, y: a.y, cara: a.cara, mira: a.mira, mod: a.mod, visto: a.b.g.visible };
+    a.viste(a.deSiempre); a.b.prenda('');
+    Object.assign(a, { x: 3, y: 5, cara, mira: [0, 0], sello: '' });
+    a.b.pinta(); a.b.ve(true); a.b.pon(3, 5, 0); a.pintaCara();   // por si estaba medio invisible haciendo de las suyas
+    a.b.huesos({ dt: 0.4, tau: 0, alza: 0, mira: [0, 0], mimo: 0, lado: 0, vx: 0, vy: 0, cx: 3, cy: 5, fase: 0 });
+    const lado = Math.max(a.w + 0.5, a.h + 0.75), imagen = escena.retrato([a.b.g], [3 - lado / 2, 5 - lado / 2 - 0.1, lado, lado], 260);
+    a.b.ve(false); a.viste(antes.mod);
+    Object.assign(a, { x: antes.x, y: antes.y, cara: antes.cara, mira: antes.mira, sello: '' });
+    a.b.pon(a.x, a.y, 0); a.b.ve(antes.visto); a.pintaCara();
+    a.b.pinta({ rojo: a.rojo, hollin: a.hollin, nitidez: a.nitidez });
+    return imagen;
+  }
+  function trasto(k) {
+    const z = escena.trasto(k), lado = k === 'calabaza' ? 2.2 : 1.5;
+    z.position.set(3, 0, 5);
+    const imagen = escena.retrato([z], [3 - lado / 2, 5 - lado / 2 - 0.2, lado, lado], 220);
+    z.visible = false;
+    return imagen;
+  }
+  // la dirección de la imagen de `k` (pieza de animales.js o trasto) con `cara`: '', 'mimo' o 'enfado'
+  return (k, cara = '') => {
+    const clave = k + '|' + cara;
+    return hechos[clave] || (hechos[clave] = (SQ.ANIMALES[k] ? animal(k, cara) : trasto(k)).toDataURL());
+  };
+};
+
+;
+// Fans of Squish · adaptador · FICHAS DEL ÁLBUM (tarea 1086): lo que se escribe al abrir un animal (su manía, sus formas y sus fotos) o un
+// truco (sus tres pasos, que se mueven solos). Devuelve HTML; quien lo pone es album-ui.js.
+'use strict';
+SQ.creaAlbumFicha = retrato => {
+  const dibujo = (k, cara, clase = '') => `<img class="sq-al-img ${clase}" src="${retrato(k, cara)}" alt="">`;
+  const volver = '<button type="button" class="sq-al-volver" data-volver aria-label="' + tr('Volver') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>';
+  // una ficha pequeña: si no se ha visto, en sombra y sin nombre
+  function cromo(id, k, nombre, { visto, nuevo, cara = '', extra = '', toca = true } = {}) {
+    const dentro = `${dibujo(k, cara)}${visto ? extra : ''}<b>${visto ? tr(nombre) : '???'}</b>${visto && nuevo ? `<i>${tr('NUEVO')}</i>` : ''}`;
+    return `<button type="button" class="sq-al-cromo${visto ? '' : ' sq-al-no'}"${visto && toca ? ` data-ficha="${id}"` : ''}>${dentro}</button>`;
+  }
+  const mania = (k, cara, texto, clase, con) => `<div class="sq-al-mania ${clase}"><div>${dibujo(k, cara)}${con ? dibujo(con, '', 'sq-al-con') : ''}</div><b>${tr(texto)}</b></div>`;
+  function animal(id, { album, estrellas }) {
+    const a = SQ.ALBUM_ANIMALES[id];
+    const formas = a.formas.map(k => cromo(k, k, SQ.ALBUM_FORMAS[k], { visto: !!album.visto[k], toca: false })).join('');
+    const fotos = SQ.albumFotos(estrellas, SQ.PUZLES, id).map(f => `<div>${f.piezas.map(k => dibujo(k, 'mimo')).join('')}<small>${tr('Puzle {n}', { n: f.n + 1 })}</small></div>`).join('');
+    return `${volver}<h2>${tr(a.nombre)}</h2>${dibujo(a.pieza, 'mimo', 'sq-al-grande')}
+      <div class="sq-al-manias">${mania(a.pieza, 'mimo', a.bien, 'sq-al-si', a.con)}${a.mal ? mania(a.pieza, 'enfado', a.mal, 'sq-al-mal') : ''}</div>
+      ${formas ? `<h3>${tr('Sus formas y variantes')}</h3><div class="sq-al-g sq-al-g4">${formas}</div>` : ''}
+      <h3>${tr('Tus fotos de 3 estrellas')}</h3>${fotos ? `<div class="sq-al-fotos">${fotos}</div>` : `<p>${tr('Aún no hay ninguna')}</p>`}`;
+  }
+  function truco(id) {
+    const t = SQ.ALBUM_TRUCOS[id];
+    const pasos = t.pasos.map(([k, cara, con, como, texto], i) => `<div class="sq-al-paso"><em>${i + 1}</em><div class="sq-al-esc sq-al-${como || 'quieto'}">${con ? dibujo(con, '', 'sq-al-con') : ''}${dibujo(k, cara, 'sq-al-actor')}<s></s></div><b>${tr(texto)}</b></div>`).join('');
+    return `${volver}<h2>${tr(t.nombre)}</h2>${pasos}<button type="button" class="sq-al-boton" data-jugar="${id}">${tr('Jugar un puzle con esto')}</button>`;
+  }
+  return { cromo, animal, truco };
+};
+
+;
+// Fans of Squish · adaptador · ÁLBUM (tarea 1086): la ventana con sus dos pestañas, las páginas, cobrar una y entrar en una ficha. Solo en la
+// alfa (SQ.puertos.album).
+'use strict';
+SQ.creaAlbumUi = ({ retratos, pantalla, voz }) => {
+  const { $, E } = SQ, ficha = SQ.creaAlbumFicha(retratos), cuerpo = $('libro-cuerpo');
+  let tab = 'animales', abierta = '';
+
+  function cromo(pagina, id) {
+    const { visto, nuevo } = E.guarda.album, extra = { visto: !!visto[id], nuevo: !!nuevo[id] };
+    if (pagina.tab === 'animales') return ficha.cromo(id, SQ.ALBUM_ANIMALES[id].pieza, SQ.ALBUM_ANIMALES[id].nombre, extra);
+    const t = SQ.ALBUM_TRUCOS[id];
+    return ficha.cromo(id, t.icono, t.nombre, { ...extra, cara: t.cara || '', extra: '<u></u>' + (t.giro ? '<q>&#8635;</q>' : '') });
+  }
+  function pagina(p) {
+    const q = SQ.albumPagina(E.guarda.album, p);
+    const premio = q.lista ? `<button type="button" class="sq-al-boton" data-cobra="${p.id}">${tr('Coger {n}', { n: p.premio })}</button>`
+      : `<span class="sq-al-premio">${q.cobrada ? tr('Cogido') : `${p.premio}<i class="sq-mon"></i>`}</span>`;
+    return `<section class="sq-al-pag"><header><h3>${tr(p.titulo)}</h3><span class="sq-al-barra"><s style="width:${100 * q.tengo / q.de}%"></s><em>${q.tengo}/${q.de}</em></span>${premio}</header>
+      <div class="sq-al-g ${p.fichas.length > 6 ? 'sq-al-g4' : 'sq-al-g3'}">${p.fichas.map(id => cromo(p, id)).join('')}</div></section>`;
+  }
+  function pinta() {
+    for (const b of $('libro-pestanas').children) b.classList.toggle('sq-si', b.dataset.tab === tab);
+    cuerpo.innerHTML = !abierta ? SQ.ALBUM_PAGINAS.filter(p => p.tab === tab).map(pagina).join('')
+      : tab === 'animales' ? ficha.animal(abierta, E.guarda) : ficha.truco(abierta);
+    cuerpo.scrollTop = 0;
+  }
+  function cierra() {
+    $('libro').hidden = $('libro-premio').hidden = true;
+    $('album').classList.toggle('sq-premio', SQ.albumHayPremio(E.guarda.album));
+    E.guarda.album.nuevo = {}; SQ.salva();   // lo visto en el álbum deja de ser nuevo
+  }
+  function abre() {
+    // los dibujos del huerto llegan con el juego ya abierto
+    if (!SQ.puertos.huerto.listo) { SQ.puertos.huerto.pide(abre); return; }
+    abierta = ''; tab = 'animales';
+    $('libro').hidden = false;
+    pinta();
+  }
+  function cobra(id) {
+    const p = SQ.ALBUM_PAGINAS.find(q => q.id === id), dado = SQ.albumCobra(E.guarda, id);
+    if (!dado) return;
+    SQ.salva();
+    $('tengo').lastElementChild.textContent = E.guarda.monedas;
+    $('libro-premio').innerHTML = `<div class="sq-al-fiesta"><b>${tr('¡Página completa!')}</b><span>${tr(p.titulo)}</span><img src="img/iconos/cofre.webp" alt=""><strong><i class="sq-mon"></i>+${dado}</strong><button type="button" class="sq-al-boton">${tr('¡Guay!')}</button></div>`;
+    $('libro-premio').hidden = false;
+    voz.campana(3);
+    pinta();
+  }
+  function juega(truco) {
+    const n = SQ.albumPuzleDe(SQ.PUZLES, truco, i => SQ.seAbre(i));
+    if (n < 0) { pantalla.aviso(tr('Primero abre el huerto')); return; }
+    cierra(); SQ.abre(n);
+  }
+  const HAZ = { tab: v => { tab = v; abierta = ''; pinta(); }, ficha: v => { abierta = v; pinta(); }, volver: () => { abierta = ''; pinta(); }, cobra, jugar: juega };
+  $('libro').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.id === 'sq-cierra-libro') return;   // ese lo lleva botones.js
+    voz.pop();
+    if (b.closest('#sq-libro-premio')) { $('libro-premio').hidden = true; return; }
+    const que = Object.keys(HAZ).find(k => k in b.dataset);
+    if (que) HAZ[que](b.dataset[que]);
+  });
+  return { abre, cierra };
+};
+
+;
 // Fans of Squish · adaptador · BOTONES: qué hace cada uno.
 'use strict';
 SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
@@ -2620,6 +2751,7 @@ SQ.ponBotones = ({ voz, musica, pantalla, rankingUi, amigos, suena }) => {
     tienda: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.abre() : pantalla.aviso(tr('La tienda de JunkCoon llega más adelante'))),
     pase: () => (SQ.puertos.dinero ? SQ.puertos.tiendaUi.pase() : pantalla.aviso(tr('El pase llega más adelante'))),
     podio: () => rankingUi.abre('hoy'), podio2: () => rankingUi.abre(E.reto && E.reto.huerto ? 'huerto' : 'cocina'), 'cierra-ranking': rankingUi.cierra,
+    album: () => SQ.puertos.albumUi.abre(), 'cierra-libro': () => SQ.puertos.albumUi.cierra(),   // solo en la alfa (tarea 1086)
     // un Reto por habitación: con el huerto abierto se elige
     retar: () => (SQ.abierta(1) ? pantalla.retos(E.guarda) : SQ.abreReto()), denuevo: () => SQ.abreReto(E.reto.huerto), salir: SQ.alInicio,
     'reto-cocina': () => SQ.abreReto(), 'reto-huerto': () => SQ.abreReto(true), 'cierra-retos': () => { $('retos').hidden = true; },
@@ -3006,7 +3138,7 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('sin_3d');
     const { $, E } = SQ, escena = SQ.creaEscena($('gl'), k => NUCLEO.ruta(`./modelos/${k}.bin`)), voz = SQ.creaVoz(), musica = SQ.creaMusica((sala, i) => NUCLEO.ruta(`./audio/${sala === 'huerto' ? 'huerto' : 'pista'}${i}.mp3`));
     const ranking = SQ.creaRanking(CUENTA, () => E.guarda), suena = () => { voz.arranca(); musica.arranca(voz.ctx()); };
-    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: true, porTramos: enPruebas, amigos: true, liga: enPruebas, dinero: enPruebas, hora: () => Date.now() });
+    Object.assign(SQ.puertos, { escena, voz, musica, pantalla, ranking, azar: () => Math.random(), ahora: () => performance.now(), todoAbierto: enPruebas, huerto: null, descanso: true, porTramos: enPruebas, amigos: true, liga: enPruebas, dinero: enPruebas, album: enPruebas, hora: () => Date.now() });
     pantalla.foto = SQ.creaFoto(escena, voz);
     const { fondo, caras, letras } = await trae(escena, pantalla), retratos = retrata(escena), fondos = { cocina: fondo };
     SQ.puertos.huerto = puertoHuerto(() => traeHuerto(escena, caras, fondos, retratos), pantalla);
@@ -3015,6 +3147,10 @@ if (NUCLEO.alfa || NUCLEO.desarrollo) SQ.PUZLES = SQ.congela(SQ.PUZLES.map((l, i
     document.addEventListener('visibilitychange', () => { if (document.hidden) SQ.guardaReloj(); else if (E.escena === 'inicio') SQ.despierta(); });
     addEventListener('pagehide', SQ.guardaReloj);
     SQ.ponDedo($('caja'), $('aire'), suena);
+    if (SQ.puertos.album) {
+      SQ.albumDeAntes(E.guarda.album, E.guarda.estrellas, SQ.PUZLES);
+      SQ.puertos.albumUi = SQ.creaAlbumUi({ retratos: SQ.creaAlbumRetratos(escena, retratos), pantalla, voz });
+    }
     const rankingUi = SQ.creaRankingUi(ranking, () => E.guarda, SQ.salva);
     if (SQ.puertos.dinero) SQ.puertos.tiendaUi = SQ.creaTiendaUi({ escena, pantalla, voz, suena });
     const amigos = SQ.puertos.retoAmigo = SQ.creaRetoAmigoUi({ pantalla, rankingUi, lista: AMIGOS.crea({ cuenta: CUENTA, juego: AJUSTES.id }), ranking });

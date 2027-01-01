@@ -24,6 +24,7 @@ SQ.coloca = (l, n) => {
   E.A = Object.keys(l.ks).map(k => E.todos.find(a => a.k === k));
   if (!repite) for (const a of E.A) a.gesto();   // al repetir, cada uno sigue como estaba
   E.puzle = l;
+  if (SQ.puertos.album && SQ.albumApunta(E.guarda.album, l)) SQ.salva();
   const espera = SQ.esperaDe(l, E.alto);
   E.talla = espera.talla;
   for (const a of E.A) { a.en = espera.donde[a.k]; SQ.ponGiro(a, 0); a.reset(); a.talla = E.talla; }

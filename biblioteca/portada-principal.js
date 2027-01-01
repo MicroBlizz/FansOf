@@ -22,7 +22,6 @@
   window.addEventListener('hashchange', () => { if (PORTADA_PRINCIPAL_REGLA.abre(location.hash)) abrir(); });
 
   const ingles = NUCLEO.idioma === 'en';
-  if (ingles) document.querySelectorAll('img[data-en-src]').forEach(i => { i.src = i.dataset.enSrc; });
   const trae = ruta => fetch(ruta).then(r => { if (!r.ok) throw new Error(`${ruta}: ${r.status}`); return r.json(); });
   Promise.all([trae('novedades/resumen.json'), trae('novedades/fechas.json'), ingles ? trae('novedades/resumen-en.json') : null])
     .then(([resumen, fechas, en]) => {

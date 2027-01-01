@@ -1,4 +1,4 @@
-// Fans Of · TRANSICION_PESTANAS (tarea 517, paso 3): al cambiar de pestaña en Mi cuenta (PERFIL, MIS JUEGOS, AJUSTES) el contenido se desliza desde el lado
+// Fans Of · TRANSICION_PESTANAS (tarea 517, paso 3): al cambiar de pestaña en Mi cuenta (MIS JUEGOS, AJUSTES) el contenido se desliza desde el lado
 // al que se va: hacia la derecha entra por la derecha, hacia la izquierda por la izquierda. El movimiento lo hace
 // biblioteca/transicion-pestanas.css con la clase del panel. Lo llama pintarPestana() de biblioteca/cuenta-web.js; devuelve true si animó.
 'use strict';

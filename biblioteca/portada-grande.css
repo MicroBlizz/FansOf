@@ -1,8 +1,8 @@
 /* Fans Of · LA PORTADA NUEVA (tarea 1076, ADR 496): Pop a lo grande, los demás juegos con su ilustración y su color, la votación a la vista y, al final, Novedades y Quiénes somos.
-   Solo sale con html.web-nueva (menu.js); las piezas llevan «pg-». */
-html.web-nueva body main { max-width: 1240px; }
-html.web-nueva #principales, html.web-nueva #votacion { align-items: stretch; text-align: left; }
-html.web-nueva #principales > h2, html.web-nueva #votacion > h2 { text-align: left; }
+   Las piezas llevan «pg-». */
+html body main { max-width: 1240px; }
+#principales, #votacion { align-items: stretch; text-align: left; }
+#principales > h2, #votacion > h2 { text-align: left; }
 #votacion[hidden] { display: none; }
 
 section.hero.pg-hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; width: 100%; padding: 96px 0 40px; text-align: left; }

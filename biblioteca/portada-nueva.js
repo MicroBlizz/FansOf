@@ -36,9 +36,9 @@
     ojo.observe(bib, { childList: true });
   }
 
-  // APÓYANOS: una franja llamativa entre la biblioteca y lo legal; en el móvil es la forma de llegar a la página (el menú de arriba no enseña enlaces)
+  // APÓYANOS: una franja llamativa encima de COMUNIDAD; en el móvil es la forma de llegar a la página (el menú de arriba no enseña enlaces)
   function franjaApoyo() {
-    const antes = document.getElementById('legal') || document.getElementById('comunidad'); if (!antes || document.querySelector('.pn-apoyanos')) return;
+    const antes = document.getElementById('comunidad'); if (!antes || document.querySelector('.pn-apoyanos')) return;
     antes.insertAdjacentHTML('beforebegin', `<a class="pn pn-apoyanos" href="apoyanos/"><span class="pn-apoyanos-t ol">${esc(t('APÓYANOS'))}</span>
       <span class="pn-apoyanos-p">${esc(t('Ayúdanos a pararle los pies a Microblizz.'))}</span><span class="pn-apoyanos-b">${esc(t('VER CÓMO'))}</span></a>`);
   }

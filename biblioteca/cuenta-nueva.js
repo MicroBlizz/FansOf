@@ -1,4 +1,4 @@
-// Fans Of · MI CUENTA de la web, la ventana nueva (tarea 1079, ADR 497): de momento solo bajo /alfa/, con la clase «web-nueva» que pone menu.js.
+// Fans Of · MI CUENTA de la web, las vistas de la ventana (tarea 1079, ADR 497); la abre cuenta-web.js.
 // La abre biblioteca/cuenta-web.js con su ctx. Cuatro vistas:
 //   · fuera: ENTRAR (Google primero) y, tras pedir el enlace, MIRA TU CORREO, que se queda hasta entrar o elegir otro email.
 //   · ficha: nombre y cara en una sola pantalla; sale sola la primera vez y desde «Cambiar cara o nombre».

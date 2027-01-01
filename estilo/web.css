@@ -46,7 +46,7 @@ nav.menu a.pn-logo { font-family: var(--font-display); font-size: 24px; color: v
   nav.menu a.m-cuenta { min-width: 44px; padding: 0 12px; }
 }
 
-/* ---------- la barra de abajo: en el móvil y, con la web nueva (html.web-nueva, menu.js; ADR 496), también en tablet ---------- */
+/* ---------- la barra de abajo: en el móvil y en la tablet (ADR 496) ---------- */
 .pn-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;   /* cinco botones: cuatro accesos y «Más» (la hoja con los secundarios y «Tablero» para admins) */
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
   background: var(--tray); border-top: 3px solid var(--outline); padding-bottom: env(safe-area-inset-bottom); }
@@ -69,29 +69,24 @@ nav.menu a.pn-logo { font-family: var(--font-display); font-size: 24px; color: v
 .pn-mas svg { width: 24px; height: 24px; padding: 0; flex: none; }
 .pn-mas a[href$="apoyanos/"] { color: var(--gold); }   /* la acción de la hoja, dorada como arriba */
 .pn-mas a:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
-@media (min-width: 701px) { html:not(.web-nueva) .pn-barra { display: none; } }
-@media (min-width: 1001px) { html.web-nueva .pn-barra { display: none; } }
-@media (max-width: 700px) {
-  body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  html #dev-boton { bottom: calc(76px + env(safe-area-inset-bottom)); }   /* el botón DEV (alfa y desarrollo) no tapa la barra; «html» para ganar a la regla que inyecta desarrollo.js */
-}
+@media (min-width: 1001px) { .pn-barra { display: none; } }
 
-/* ---------- LA WEB NUEVA (tarea 1076, ADR 496): menú corto; en tablet y móvil solo logo, asistente y cuenta, y el resto en la barra de abajo ---------- */
-html.web-nueva nav.menu a.pn-logo { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-html.web-nueva nav.menu a.pn-logo::before { content: ''; width: 36px; height: 36px; background: url(../core/img/logo-fog.webp) center / contain no-repeat; }
+/* ---------- EL MENÚ (tarea 1076, ADR 496): corto; en tablet y móvil solo logo, asistente y cuenta, y el resto en la barra de abajo ---------- */
+nav.menu a.pn-logo { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+nav.menu a.pn-logo::before { content: ''; width: 36px; height: 36px; background: url(../core/img/logo-fog.webp) center / contain no-repeat; }
 .pn-mas .idiomas { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 14px 8px; color: var(--ink-dim); border-top: 2px solid var(--outline); margin-top: 6px; }
 .pn-mas .idiomas a { min-width: 52px; justify-content: center; }
-@media (min-width: 1001px) { html.web-nueva nav.menu { gap: 4px 26px; padding-left: max(20px, calc(50vw - 600px)); padding-right: max(20px, calc(50vw - 600px)); } }
+@media (min-width: 1001px) { nav.menu { gap: 4px 26px; padding-left: max(20px, calc(50vw - 600px)); padding-right: max(20px, calc(50vw - 600px)); } }
 @media (max-width: 1000px) {
-  html.web-nueva body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
-  html.web-nueva #dev-boton { bottom: calc(76px + env(safe-area-inset-bottom)); }
-  html.web-nueva .pn-barra:has(> button[aria-expanded="true"]) { z-index: 10000; }   /* la hoja de «Más», por encima del aviso de cookies (9999): ahí se elige el idioma */
-  html.web-nueva nav.menu { flex-wrap: nowrap; justify-content: flex-end; gap: 14px; padding: 6px 20px; }
-  html.web-nueva nav.menu > a:not(.pn-logo):not(.m-cuenta), html.web-nueva nav.menu > .idiomas { display: none; }
-  html.web-nueva nav.menu a.m-cuenta { min-height: 44px; box-sizing: border-box; padding: 0 16px; white-space: nowrap; }
+  body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  html #dev-boton { bottom: calc(76px + env(safe-area-inset-bottom)); }   /* el botón DEV (alfa y desarrollo) no tapa la barra; «html» para ganar a la regla que inyecta desarrollo.js */
+  .pn-barra:has(> button[aria-expanded="true"]) { z-index: 10000; }   /* la hoja de «Más», por encima del aviso de cookies (9999): ahí se elige el idioma */
+  nav.menu { flex-wrap: nowrap; justify-content: flex-end; gap: 14px; padding: 6px 20px; }
+  nav.menu > a:not(.pn-logo):not(.m-cuenta), nav.menu > .idiomas { display: none; }
+  nav.menu a.m-cuenta { min-height: 44px; box-sizing: border-box; padding: 0 16px; white-space: nowrap; }
   /* el aviso de cookies (core/js/sistema/analitica.js trae su estilo escrito en la etiqueta, de ahí los !important): más bajo y encima de la barra */
-  html.web-nueva .aviso-cookies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; bottom: calc(76px + env(safe-area-inset-bottom)) !important; padding: 8px 12px !important; font-size: 13px !important; }
-  .web-nueva .aviso-cookies > div:first-child, .web-nueva .aviso-cookies > details[open] { flex-basis: 100%; }
-  .web-nueva .aviso-cookies > details { margin: 0 !important; }
-  .web-nueva .aviso-cookies > div:last-child { flex: 1; margin: 0 !important; }
+  .aviso-cookies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; bottom: calc(76px + env(safe-area-inset-bottom)) !important; padding: 8px 12px !important; font-size: 13px !important; }
+  .aviso-cookies > div:first-child, .aviso-cookies > details[open] { flex-basis: 100%; }
+  .aviso-cookies > details { margin: 0 !important; }
+  .aviso-cookies > div:last-child { flex: 1; margin: 0 !important; }
 }

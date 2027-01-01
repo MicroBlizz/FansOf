@@ -20,14 +20,14 @@ function ppRedesAbre(red) {
   else window.open(red.url, app ? '_system' : '_blank', 'noopener');
 }
 
-// pinta la franja sobre JUGAR / SEGUIR con las redes que aún tienen premio; sin ninguna, no hay franja
+// pinta la franja, pequeña y bajo los modos (tarea 1085: JUGAR va primero), con las redes que aún tienen premio; sin ninguna, no hay franja
 function ppRedesPinta() {
   const hay = PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes });
   let caja = $pp('#pp-redes');
   if (!hay.length) { if (caja) caja.remove(); return; }
   if (!caja) {
     caja = document.createElement('div'); caja.id = 'pp-redes';
-    $pp('#pp-seguir').before(caja);
+    $pp('#pp-titulo > .pp-barra').before(caja);
   }
   caja.innerHTML = `<b>${tr('¡VISÍTANOS!')}</b>`;
   for (const red of hay) {

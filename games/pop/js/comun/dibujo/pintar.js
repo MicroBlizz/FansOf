@@ -52,6 +52,7 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
     if (ppTieneImg(arriba)) {
       if (up >= 2 && PP_GOTEO.es(arriba)) PP_GOTEO.pinta(c, arriba.startsWith('b-') ? ppSpriteBurbuja(i, n, true) : ppSpriteConEstilo(estilo, i, n, 1), arriba, -4 * h, rr * 2.3, PP_GOTEO.avance(i, Math.floor(i / n), t));
       else ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
+      if (hueco) PP_ESPACIO_DIBUJO.realza(c, -4 * h, rr, col);   // en el Espacio, la que falta destaca
       if (up >= 2 && !ppTieneImg(ppSpriteBurbuja(i, n, 2))) { c.beginPath(); c.arc(0, -4 * h, rr * 1.02, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); }   // repuesto de la doble: un aro blanco
       if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.05, rr * 0.6, t, 1);
       c.restore();
@@ -88,6 +89,7 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
 }
 // el slime de Yoshi si está; si no, la gelatina pintada. `aplastado` < 1 lo achata (cuando su burbuja está reventada)
 function ppSlimeRepuestoOImagen(c, id, cx, cy, r, t, alpha = 1, aplastado = 1) {
+  if (!ppSlimeDe(id)) id = 'lola';   // el de un amigo con una versión más nueva del juego (o de la alfa): aquí no existe y se ve Lola (tarea 1085)
   c.save(); c.globalAlpha = alpha; c.translate(cx, cy); c.scale(1 + (1 - aplastado) * 0.6, aplastado);
   if (!ppDibujaEn(c, 'sl-' + id, 0, 0, r * 2.1)) ppSlimeRepuesto(c, id, 0, 0, r, t, 1);
   c.restore();
@@ -242,6 +244,7 @@ function ppPintaSala(c, t) {
   PP_TABLERO_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/tablero-vida.js)
   PP_NAVIDAD_FX.pinta(c, T, t);   // el Mundo de Nieve: la nevada sobre el tablero
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
+  PP_ZOOM.pintaLupa(c);
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
   ppEventoPintaJefe(c, T, t);   // el CEO Papá Noel sobre el tablero (js/comun/evento/evento-jefe-dibujo.js)

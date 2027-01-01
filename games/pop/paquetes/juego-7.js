@@ -1006,12 +1006,8 @@ const PP_PORTADA_AZAR = (() => {
 // pop-it de verdad) y, mientras juegas con él, el automático descansa un poco. Va al 80 % (Pepins, tarea 868: «se ven muy pequeñitos»).
 const PP_PORTADA = { T: null, prox: 0, x: 270, esc: 0.8, cy: 0 };
 const PP_PORTADA_CAMBIA = 14;
-// tope: de los botones de `cuales` (de pie, la pastilla, el tablero del día y ¡Visítanos!), el que esté más arriba, en el lienzo (0: nada)
-function ppTopePastilla(cuales = ['record', 'diario', 'redes']) {
-  const tops = cuales.map(k => $pp('#pp-' + k)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect().top);
-  return tops.length ? (Math.min(...tops) - PP_CV.getBoundingClientRect().top) / PP_V.sc : 0;
-}
-// lo mismo, pero sin contar lo que se anima: JUGAR late y su borde sube y baja (el logo, en apaisada, se apoya en él)
+// dónde empieza lo primero que hay de `cuales` (los botones y pastillas de la portada), sin contar lo que se anima: JUGAR late y su borde
+// sube y baja. El pop-it de muestra y, en apaisada, el logo se apoyan en él; 0 si no hay ninguno
 function ppTopeQuieto(cuales) {
   const tops = cuales.map(k => $pp('#pp-' + k)).filter(e => e && e.offsetParent).map(e => e.offsetTop);
   return tops.length ? Math.min(...tops) : 0;
@@ -1055,7 +1051,7 @@ function ppPintaPortada(c, t, dt) {
   // con una ventana abierta no hace pop solo: parecía que el toque la atravesaba (Pepins, 04-12-2026)
   if (PP_PORTADA.prox <= 0 && $pp('#pp-modal').hidden) { const T = PP_PORTADA.T, i = Math.floor(Math.random() * T.up.length); const r = ppToca(T, i); if (r) ppFxToque(T, i, r); T.hecho = false; T.toques = 0; PP_PORTADA.prox = rand(0.6, 1.2); }
   ppFxAvanza(dt);
-  const S = ppPortadaSitios(), P = S.popit(ppTopePastilla(S.mira.popit)), medio = ppSitios(3).cx;
+  const S = ppPortadaSitios(), P = S.popit(ppTopeQuieto(S.mira.popit)), medio = ppSitios(3).cx;
   PP_PORTADA.x = P.x; PP_PORTADA.cy = P.cy; PP_PORTADA.esc = P.esc;   // también para los toques (ppPortadaCelda)
   c.save(); c.translate(P.x, P.cy); c.scale(P.esc, P.esc); c.translate(-medio, -(ppGeom(3).y + 220)); ppPintaTablero(c, PP_PORTADA.T, t); ppPintaEfectos(c, t); c.restore();
   ppPintaLogo(c, t, S.logo(ppTopeQuieto(S.mira.logo)));
@@ -1794,14 +1790,14 @@ function ppRedesAbre(red) {
   else window.open(red.url, app ? '_system' : '_blank', 'noopener');
 }
 
-// pinta la franja sobre JUGAR / SEGUIR con las redes que aún tienen premio; sin ninguna, no hay franja
+// pinta la franja, pequeña y bajo los modos (tarea 1085: JUGAR va primero), con las redes que aún tienen premio; sin ninguna, no hay franja
 function ppRedesPinta() {
   const hay = PP_REDES.visibles({ edad: SAVE.edad, guardado: SAVE.redes });
   let caja = $pp('#pp-redes');
   if (!hay.length) { if (caja) caja.remove(); return; }
   if (!caja) {
     caja = document.createElement('div'); caja.id = 'pp-redes';
-    $pp('#pp-seguir').before(caja);
+    $pp('#pp-titulo > .pp-barra').before(caja);
   }
   caja.innerHTML = `<b>${tr('¡VISÍTANOS!')}</b>`;
   for (const red of hay) {
@@ -2197,7 +2193,7 @@ const PP_TUTO = {
   nimNivel: [{ t: 'Por turnos en una fila. ¡La última pierde!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
   diario: [{ t: 'Uno al día, igual para todos. ¡Solo un intento!' }],
-  dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.' }],
+  dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.', camino: true }],
   excursion: [{ t: '¡Manda a un amigo de paseo! Vuelve con un regalo.', encima: true }],
   casita: [{ t: '¡Esta es la casita de tus amigos! Con estrellas ganas muebles.', encima: true }],
   traje: [{ t: '¡Has ganado gorros! Toca un amigo y pónselo.', encima: true, abajo: true }],
@@ -2224,7 +2220,7 @@ const PP_TUTO = {
   mania_gemelas: [{ t: 'Las gemelas caen juntas: quita una y cae su pareja.' }],
   mania_planetagemelas: [{ t: 'Planeta y gemelas a la vez. ¡Mira qué cae contigo!' }],
   // los retos del mundo y el pasaporte (tarea 152, A12; Pepins, 04-12-2026: «que Lola explique todo fácil siempre»; js/comun/retos/retos-vista.js)
-  retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
+  retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.', camino: true }],
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
   logros: [{ t: 'Cada medalla da monedas. ¡Cóbralas!', encima: true }],
   pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
@@ -2317,9 +2313,9 @@ const PP_TUTO = {
   r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
   companeroAnima: [{ t: 'Tu compañero te da pistas. ¡Tócalo!' }],
   // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
-  caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
-  caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],
-  caminoComp: [{ t: 'Tu compañero te espera junto al nivel 7.' }],
+  caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.', camino: true }],
+  caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!', camino: true }],
+  caminoComp: [{ t: 'Tu compañero te espera junto al nivel 7.', camino: true }],
   monedasPixel: [{ t: '¡Las 10 monedas escondidas! Toma 100 monedas.' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer: vuelve atrás. Lupa: la jugada buena.' }],
@@ -2397,6 +2393,18 @@ function ppLolaMomento() {
   if (k && !libre) olvida.push(k);
   for (const o of olvida) fire('pp-lola-callada', o);
   if (k && libre) ppTutorial(k);
+}
+// al entrar en un nivel (ppEntraEn) o en su práctica guiada, lo que Lola cuenta del camino (`camino`) se calla, para que el tablero se
+// explique desde el principio (tarea 1085). Queda como no visto: vuelve otro día en el camino.
+function ppLolaDejaCamino() {
+  const sobra = f => !!f && !!f.camino, delCamino = k => PP_TUTO[k].some(sobra);
+  PP_LOLA.espera = PP_LOLA.espera.filter(k => !delCamino(k));
+  const fuera = [PP_LOLA.actual, ...PP_LOLA.cola].filter(sobra);
+  if (!fuera.length) return;
+  for (const k in PP_TUTO) if (PP_TUTO[k].some(f => fuera.includes(f))) delete SAVE.tuto[k];
+  ppGuarda();
+  PP_LOLA.cola = PP_LOLA.cola.filter(f => !sobra(f));
+  if (sobra(PP_LOLA.actual)) ppLolaSiguiente();
 }
 // la cortinilla de duelo tapa la pantalla: lo que Lola estuviera diciendo se guarda para después (Pepins, 16-11-2026, tarea #71)
 function ppLolaAparca() {
@@ -3299,7 +3307,7 @@ const PP_VIDEO = (() => {
   // repite la jugada en el lienzo; resuelve al acabar. `cancela` (una promesa) la corta antes. Deja la pantalla como estaba
   async function repite(T, jugada, cancela) {
     const partida = PP_P, original = partida.T, escena = copia(jugada.tablero), guion = R.guion(jugada), relojes = [];
-    partida.T = escena; escena.pista = null; escena.mano = false; PP_ZOOM.empieza(escena); limpiaFx();
+    partida.T = escena; escena.pista = null; escena.mano = false; escena.repite = true; PP_ZOOM.empieza(escena); limpiaFx();
     enRepeticion = { jugada, escena, desde: performance.now() };
     try {
       await Promise.race([cancela, new Promise(ok => {

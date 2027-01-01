@@ -20,5 +20,6 @@ SQ.progreso = (leido, total, reglas) => {
     marcaHoy: g.marcaHoy && typeof g.marcaHoy.dia === 'string' && g.marcaHoy.s >= 1 && g.marcaHoy.e >= 1 ? { dia: g.marcaHoy.dia, s: numero(g.marcaHoy.s, 1), e: Math.min(3, numero(g.marcaHoy.e, 1)) } : null,
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
     tienda: SQ.tiendaLeida(g.tienda),   // compras, trajes, muebles y pase (tarea 1070)
+    album: SQ.albumLeido(g.album),   // lo visto y cobrado del álbum (tarea 1086)
   };
 };

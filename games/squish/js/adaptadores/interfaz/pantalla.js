@@ -11,11 +11,13 @@ SQ.creaPantalla = () => {
   function muestra(escena, E) {
     for (const [cual, capas] of Object.entries(CAPAS)) for (const c of capas) $(c).hidden = cual !== escena;
     $('bolsa').hidden = !CON_BOLSA.includes(escena); $('bolsa').classList.toggle('sq-en-fiesta', escena === 'fiesta'); $('bolsa').classList.toggle('sq-en-fin', escena === 'fin');
-    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = $('retos').hidden = $('desafio').hidden = true;
+    $('lista').hidden = $('ranking').hidden = $('puerta').hidden = $('retos').hidden = $('desafio').hidden = $('libro').hidden = true;
     if (escena !== 'inicio') return;
     $('tengo').lastElementChild.textContent = E.guarda.monedas;
     $('marca').textContent = E.guarda.record || '';
     $('nivel').textContent = E.guarda.estrellas.every(e => e) ? '' : tr('Nivel {n}', { n: SQ.tocaAhora(E.guarda.estrellas, SQ.abierta) + 1 });
+    $('album').hidden = !SQ.puertos.album;
+    if (SQ.puertos.album) $('album').classList.toggle('sq-premio', SQ.albumHayPremio(E.guarda.album));
     $('casa').classList.toggle('sq-con-huerto', SQ.abierta(1));
     for (const q of ['hoy', 'trastada']) $(q).hidden = !SQ.puertos.descanso;
     if (SQ.puertos.descanso) { $('hoy').classList.toggle('sq-nuevo', E.guarda.hoy !== SQ.dia(SQ.puertos.hora())); $('trastada').classList.toggle('sq-nuevo', SQ.hayTrastada()); }

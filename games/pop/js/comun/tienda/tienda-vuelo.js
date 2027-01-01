@@ -24,11 +24,20 @@ function ppTiendaOlvida() { PP_VUELO_ANTES = null; }
 const ppTienesHtml = (k, ico, col, n, tipo = '') => `<span class="pp-precio pp-tienes${tipo ? ' pp-tienes-' + tipo : ''}" data-k="${k}">${ppIcono(ico, 28, col)}<span class="pp-tienes-n">${n}</span></span>`;
 // el «Tienes:» de arriba de la tienda, en todas las pestañas y con TODO aunque esté a 0, para comparar y ver qué falta (Pepins
 // 10-12-2026): perlas, monedas, cada ayuda y los corazones infinitos (su reloj, o 0 si no tienes). Va dentro de TU MOCHILA (opción B del
-// boceto de Pepins, 10-12-2026, tarea 788): un recuadro kawaii con su etiqueta y cada cosa en una pastilla
+// boceto de Pepins, 10-12-2026, tarea 788): un recuadro kawaii con su etiqueta y cada cosa en una pastilla. Cerrada (tarea 1085) es una
+// línea con las perlas, las monedas y su botón; la etiqueta la abre y la cierra
 function ppTiendaTienesHtml() {
   const cosas = [{ k: 'perlas', tipo: 'perlas' }, { k: 'monedas', tipo: 'monedas' }, ...Object.keys(PP_CFG.ayudas).map(k => ({ k, tipo: 'ayuda' })), { k: 'infinitas', tipo: 'infinitas' }];
   const n = g => (g.tipo === 'ayuda' ? (SAVE.ayudas && SAVE.ayudas[g.k]) || 0 : g.tipo === 'infinitas' ? (ppInfinitas() ? ppInfinitasReloj() : 0) : SAVE[g.k] || 0);
-  return `<span class="pp-mochila-tit">${tr('TU MOCHILA')}</span>${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g), g.tipo)).join('')}`;
+  return `<button type="button" class="pp-mochila-tit">${tr('TU MOCHILA')}</button>${cosas.map(g => ppTienesHtml(g.k, ppVueloIco(g), ppVueloColor(g), n(g), g.tipo)).join('')}`;
+}
+// abre o cierra la mochila de la ventana `t`; se queda como la dejaste mientras dure la partida
+let PP_MOCHILA_ABIERTA = false;
+function ppMochilaPon(t, abierta) {
+  const fila = t.querySelector('.pp-tienda-tienes'), b = fila && fila.querySelector('.pp-mochila-tit'); if (!b) return;
+  PP_MOCHILA_ABIERTA = abierta;
+  fila.classList.toggle('pp-mochila-cerrada', !abierta); b.setAttribute('aria-expanded', String(abierta));
+  b.onclick = () => { play('select'); ppMochilaPon(t, !PP_MOCHILA_ABIERTA); };
 }
 // el reloj de los corazones infinitos de la mochila baja cada segundo mientras se ve (Pepins 11-12-2026, tarea 788: antes se quedaba
 // quieto hasta salir y entrar), como la ventanita de js/comun/mundos/infinitas.js. Al acabarse pasa a 0; con los de probador no cambia.
@@ -48,6 +57,7 @@ function ppTiendaVuela(t) {
   const lista = antes && fila ? PP_VUELO_R.ganado(antes.foto, ppVueloFoto()) : [];
   if (!lista.length) return;
   PP_VUELO_ANTES = null;
+  if (lista.some(g => g.k !== 'perlas' && g.k !== 'monedas')) ppMochilaPon(t, true);   // que se vea lo ganado
   if (ppVueloQuieto()) return;
   lista.forEach((g, i) => setTimeout(() => { if (fila.isConnected) ppVueloHacia(ppVueloSitio(fila, g), g, antes); }, i * PP_VUELO.tipos));
 }

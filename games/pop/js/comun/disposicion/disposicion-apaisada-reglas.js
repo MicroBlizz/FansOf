@@ -98,6 +98,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
       duelo: { ...panelDuelo(panel), cortina: velo },
       equipo: equipo(C.equipoX, H),
       ayudas: C.ayudas,
+      lupa: { x: C.ayudas.x, y: C.tablero.y + 34, r: 32 },   // en la columna de las ayudas, arriba
       asoma: asoma(panel),
       animador: animador(panel, H),
       // dónde van los botones HTML (css/apaisado.css): las ayudas, la pausa, «Tu equipo» y el «Saltar» de las prácticas
@@ -115,7 +116,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
     const { cx, panel } = columnas(W, H);
     return {
       x: cx, ancho: W, alto: H,
-      y: { corazones: panel.y + 96, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
+      y: { corazones: panel.y + 96, sobre: H / 2 - 30, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
       xDe: { corazones: panel.cx },
       cura: { desde: panel.x + 20, hasta: panel.x + panel.w - 20, y: panel.y + 38 },
       bocadillo: { x: panel.cx, bajo: H - 10, ancho: panel.w + 14, cabe: panel.w - 14, tam: 22 },   // lo que se dice en un duelo: bajo la pausa, sin tapar el tablero

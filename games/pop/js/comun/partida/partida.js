@@ -63,6 +63,7 @@ function ppEntraEn(d, titulo) {
   if (PP_CORTINILLA.salePara(d)) dibujos.push(...PP_CARGA.deFondos(ppCortFondos(d)));   // la cortinilla VS pinta el panel de perfil del rival y el tuyo: solo sus dos fondos
   if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
   const dif = d.dif;
+  ppLolaDejaCamino();   // lo que Lola decía del camino no se cuela en el nivel (tarea 1085)
   ppCortCancela();
   d = PP_PRIMER_JEFE.marca(d);   // el primer jefe de fácil sin ganar: el tutorial del duelo (d.guiado)
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';

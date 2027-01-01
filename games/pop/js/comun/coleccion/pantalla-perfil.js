@@ -36,28 +36,27 @@ function ppPfPanel() {
 }
 // las perlas que valen para el perfil (las del servidor, PP_MI.yo().perlas), no el saldo del juego, que suma las de prueba (Pepins,
 // 18-11-2026: veía 5.000 y solo podía gastar 10). Si hay de prueba, un aviso pequeño de que aquí no valen
-function ppPfSaldo(tam) {
-  const valen = PP_MI.yo().perlas, deMas = (SAVE.perlas || 0) > valen;
-  return ppPerlasHtml(valen, tam) + (deMas ? `<br><small class="pp-pf-nota">${tr('Las perlas de prueba no valen aquí')}</small>` : '');
-}
+const ppPfAvisoPrueba = () => ((SAVE.perlas || 0) > PP_MI.yo().perlas ? `<small class="pp-pf-nota">${tr('Las perlas de prueba no valen aquí')}</small>` : '');
+function ppPfSaldo(tam) { const aviso = ppPfAvisoPrueba(); return ppPerlasHtml(PP_MI.yo().perlas, tam) + (aviso && '<br>' + aviso); }
 function ppPfResumen() {
-  const P = PP_MI.perfil(), d = (tipo, id) => PP_MI.dato(tipo, id) || {};
-  const r = ppPfEl('div', 'pp-pf-resumen', `<p class="pp-sub">${tr('Así te verán en los duelos.')}</p>
-    <p class="pp-pf-saldo">${tr('Tienes:')} ${ppPfSaldo(28)}</p>
-    <p class="pp-pf-linea"><b>${tr('Efecto')}</b> ${tr(d('efecto', P.efecto).nombre || '')}</p>
-    <p class="pp-pf-linea"><b>${tr('Entrada')}</b> ${tr(d('entrada', P.entrada).nombre || '')}</p>`);
-  if (PP_POPS_JUEGO.activo()) r.appendChild(PP_POPS_VISTA.botonPerfil(() => ppVentanaPerfil()));   // la biblioteca de pops (tarea 708)
-  if (!PP_SRV.puedeComprar()) r.insertAdjacentHTML('beforeend', `<p class="pp-pf-nota">${tr('Para comprar hace falta conexión y tu cuenta')}</p>`);
+  const r = ppPfEl('div', 'pp-pf-resumen', `<p class="pp-pf-saldo">${tr('Tienes:')} ${ppPerlasHtml(PP_MI.yo().perlas, 28)}</p>`);
   if (PP_LOGROS.activo()) {   // MIS LOGROS (tarea #1013, js/comun/logros/logros-vista.js)
     const n = PP_LOGROS.porCobrar(), l = ppBoton(tr('MIS LOGROS'), 'pp-btn2 pp-oro pp-pf-mas pp-pf-logros', () => ppVentanaLogros());
     if (n) l.insertAdjacentHTML('beforeend', `<em class="pp-pf-logros-n">${n}</em>`);
     r.appendChild(l);
   }
-  r.appendChild(ppBoton(tr('CAMBIAR NOMBRE'), 'pp-btn2 pp-pf-mas', ppVentanaNombre));   // js/comun/coleccion/pantalla-nombre.js (tarea 782)
-  const b = ppBoton('', 'pp-btn2 pp-oro pp-pf-mas', () => ppTienda(() => ppVentanaPerfil(), 'perlas'));
-  b.innerHTML = `${ppIcono('i-perlas', 26, '#ffd1ec')}${tr('MÁS PERLAS')}`;
-  r.appendChild(b);
+  if (PP_POPS_JUEGO.activo()) r.appendChild(PP_POPS_VISTA.botonPerfil(() => ppVentanaPerfil()));   // la biblioteca de pops (tarea 708)
   return r;
+}
+// debajo de la tarjeta, a lo ancho: el nombre y las perlas y, si hacen falta, los avisos (tarea 1085: así lo de elegir queda más arriba)
+function ppPfBotones() {
+  const f = ppPfEl('div', 'pp-pf-botones');
+  f.appendChild(ppBoton(tr('CAMBIAR NOMBRE'), 'pp-btn2 pp-pf-mas', ppVentanaNombre));   // js/comun/coleccion/pantalla-nombre.js (tarea 782)
+  const b = ppBoton('', 'pp-btn2 pp-oro pp-pf-mas', () => ppTienda(() => ppVentanaPerfil(), 'perlas'));
+  b.innerHTML = `${ppIcono('i-perlas', 26, '#ffd1ec')}${tr('MÁS PERLAS')}`; f.appendChild(b);
+  f.insertAdjacentHTML('beforeend', ppPfAvisoPrueba());
+  if (!PP_SRV.puedeComprar()) f.insertAdjacentHTML('beforeend', `<p class="pp-pf-nota">${tr('Para comprar hace falta conexión y tu cuenta')}</p>`);
+  return f;
 }
 /* ---------- una cosa del catálogo ---------- */
 function ppPfEstado(tipo, id) {
@@ -112,7 +111,7 @@ function ppVentanaPerfil(tab) {
   PP_PF.compra = null; PP_MI.pideNombre();
   const t = ppAbre(`<h2>${tr('Mi perfil')}</h2>`, true);
   t.classList.add('pp-perfil', 'pp-pf-grande');   // grande, con su marco (tarea 797): solo la lista; comprar y el nombre siguen pequeñas
-  const arriba = ppPfEl('div', 'pp-pf-arriba'); arriba.append(ppPfPanel(), ppPfResumen()); t.appendChild(arriba);
+  const arriba = ppPfEl('div', 'pp-pf-arriba'); arriba.append(ppPfPanel(), ppPfResumen()); t.append(arriba, ppPfBotones());
   const fijo = ppPfEl('div', 'pp-pf-fijo');   // lo que se queda arriba al deslizar: el aviso, si lo hay, y las pestañas
   if (PP_PF.aviso) fijo.appendChild(ppPfEl('p', 'pp-pf-aviso', ppEsc(PP_PF.aviso)));
   const tabs = ppPfEl('div', 'pp-tabs pp-pf-tabs');

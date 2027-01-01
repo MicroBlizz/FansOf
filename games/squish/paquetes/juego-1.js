@@ -1,4 +1,4 @@
-// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 53 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/squish/paquetes/juego-1.js (construir, ADR 276): 55 archivos; la tabla de líneas va en games/squish/paquetes/juego-1.js.lineas.json
 // Fans of Squish · DATOS · ANIMALES: cada pieza con sus casillas [fila, columna], lo que ocupa, su dibujo y su voz. Dos piezas de la misma
 // `especie` comparten manía; `cara` es de quién toma la cara y `modelo`, su cuerpo si no se llama como ella. `gestos`, otras posturas con la misma forma.
 'use strict';
@@ -395,6 +395,52 @@ SQ.INICIO = SQ.congela({
 });
 
 ;
+// Fans of Squish · DATOS · ÁLBUM (tarea 1086): las páginas con su premio, cómo se llama cada ficha, la manía dibujada de cada animal y los tres
+// pasos de cada truco. Los nombres de las manías son los de dominio/gustos.js.
+'use strict';
+// cada página: de qué pestaña es, qué fichas pide y cuántas monedas da al completarla
+SQ.ALBUM_PAGINAS = SQ.congela([
+  { id: 'cocina', tab: 'animales', titulo: 'La cocina', premio: 100, fichas: ['bunny', 'sq', 'fox', 'beaver', 'cow', 'coon', 'meer', 'vaca', 'huron', 'perro'] },
+  { id: 'raros', tab: 'animales', titulo: 'Los raros del huerto', premio: 150, fichas: ['conejoN', 'sqA', 'zorroB', 'castorV', 'mapacheD', 'huronR'] },
+  { id: 'trucos', tab: 'trucos', titulo: 'En la cocina', premio: 100, fichas: ['arrastrar', 'acariciar', 'trastos'] },
+  { id: 'huerto', tab: 'trucos', titulo: 'En el huerto', premio: 200, fichas: ['girar', 'agujeros', 'zanahorias', 'setas', 'barro', 'oscuro', 'calabaza', 'sol'] },
+]);
+// `con`: lo que se dibuja junto al animal contento; `formas`: las otras piezas de su misma familia
+SQ.ALBUM_ANIMALES = SQ.congela({
+  bunny: { nombre: 'CrazyBunny', pieza: 'bunny', con: 'zana', bien: 'Con zanahoria', mal: 'Sin ella, brinca', formas: ['conejoC', 'conejoQ', 'conejoZ', 'conejoN'] },
+  sq: { nombre: 'MadSquirrel', pieza: 'sq1', con: 'sq2', bien: 'Las dos juntas', mal: 'Separadas, llora', formas: ['ardillaB', 'sqA'] },
+  fox: { nombre: 'SlyFox', pieza: 'fox', bien: 'En una esquina', mal: 'Si no, se esconde', formas: ['zorroB'] },
+  beaver: { nombre: 'BoomBeaver', pieza: 'beaver', bien: 'A su aire', mal: 'Con vecinos, explota', formas: ['castorT', 'castorV'] },
+  cow: { nombre: 'MechaVaca', pieza: 'cow', bien: 'Siempre contenta', formas: [] },
+  coon: { nombre: 'JunkCoon', pieza: 'coon', bien: 'A su aire', mal: 'Con vecinos, tira basura', formas: ['mapacheD'] },
+  meer: { nombre: 'MeerCat', pieza: 'meer', bien: 'Calma a sus vecinos', formas: [] },
+  vaca: { nombre: 'Vaquita', pieza: 'vaca', con: 'cow', bien: 'Junto a MechaVaca', mal: 'Lejos, se enfada', formas: [] },
+  huron: { nombre: 'HurónNinja', pieza: 'huron', bien: 'Arriba o abajo del todo', mal: 'En medio, no', formas: ['huronR'] },
+  perro: { nombre: 'SuchDog', pieza: 'perro1', con: 'perro2', bien: 'Que se vean', mal: 'Con algo en medio, no', formas: [] },
+  conejoN: { nombre: 'Coneja negra', pieza: 'conejoN', bien: 'Lejos de las zanahorias', mal: 'Junto a una, no', formas: [] },
+  sqA: { nombre: 'Ardilla azul', pieza: 'sqA', bien: 'Sola', mal: 'Con vecinos, no', formas: [] },
+  zorroB: { nombre: 'Zorro blanco', pieza: 'zorroB', bien: 'Sin tocar los bordes', mal: 'En el borde, no', formas: [] },
+  castorV: { nombre: 'Castor verde', pieza: 'castorV', bien: 'Con dos vecinos', mal: 'Con menos, no', formas: [] },
+  mapacheD: { nombre: 'Mapache de oro', pieza: 'mapacheD', bien: 'Lejos del barro y los trastos', mal: 'Junto a ellos, no', formas: [] },
+  huronR: { nombre: 'Hurón rojo', pieza: 'huronR', bien: 'De pie', mal: 'Tumbado, no', formas: [] },
+});
+SQ.ALBUM_FORMAS = SQ.congela({ conejoC: 'Cojín', conejoQ: 'Queso', conejoZ: 'Zanahorión', conejoN: 'La negra', ardillaB: 'Bellota', sqA: 'La azul', zorroB: 'El blanco', castorT: 'Tronco', castorV: 'El verde', mapacheD: 'El de oro', huronR: 'El rojo' });
+// cada paso: [dibujo, cara, cosa que acompaña, cómo se mueve, texto]. `dibujo` es una pieza de animales.js o un trasto
+SQ.ALBUM_TRUCOS = SQ.congela({
+  arrastrar: { nombre: 'Arrastrar', icono: 'sq1', pasos: [['sq1', '', '', 'dedo', 'Cógelo'], ['sq1', '', '', 'viaja', 'Arrástralo'], ['sq1', 'mimo', '', 'cae', '¡Suelta!']] },
+  acariciar: { nombre: 'Acariciar', icono: 'fox', cara: 'mimo', pasos: [['fox', '', '', 'dedo', 'Pon el dedo'], ['fox', '', '', 'frota', 'Frota suave'], ['fox', 'mimo', '', 'late', '¡Le encanta!']] },
+  trastos: { nombre: 'Trastos en medio', icono: 'caja', pasos: [['caja', '', '', '', 'Ocupan sitio'], ['sq1', 'enfado', 'caja', 'viaja', 'Ahí no cabe'], ['sq1', 'mimo', 'caja', 'cae', 'Al lado, sí']] },
+  girar: { nombre: 'Girar', icono: 'beaver', giro: true, pasos: [['conejoN', '', '', 'dedo', 'Un toque'], ['conejoN', '', '', 'gira', 'Da la vuelta'], ['conejoN', 'mimo', '', 'tumbada', '¡Ya cabe!']] },
+  agujeros: { nombre: 'Agujeros', icono: 'monton', pasos: [['monton', '', '', 'late', 'El topo cava'], ['sq1', '', 'monton', 'viaja', 'Tápalos'], ['sq1', 'mimo', '', 'cae', '¡Todos tapados!']] },
+  zanahorias: { nombre: 'Zanahorias enterradas', icono: 'brote', pasos: [['brote', '', '', 'late', 'Bajo tierra'], ['bunny', '', 'brote', 'viaja', 'Pon al conejo'], ['bunny', 'mimo', 'zana', 'late', '¡La arranca!']] },
+  setas: { nombre: 'Setas', icono: 'seta', pasos: [['seta', '', '', 'late', 'Mira la flecha'], ['sq1', '', 'seta', 'viaja', 'Suéltalo encima'], ['sq1', 'mimo', '', 'vuela', '¡Sale volando!']] },
+  barro: { nombre: 'Barro', icono: 'barro', pasos: [['barro', '', '', '', 'Ensucia'], ['sq1', 'enfado', 'barro', 'late', 'Se enfadan'], ['coon', 'mimo', 'barro', 'frota', 'JunkCoon feliz']] },
+  oscuro: { nombre: 'A oscuras', icono: 'bombA', pasos: [['bombA', '', '', 'late', 'No se ve nada'], ['sq1', 'mimo', '', 'cae', 'Contento, da luz'], ['bunny', 'mimo', 'bombA', 'late', '¡Se ve todo!']] },
+  calabaza: { nombre: 'Calabaza', icono: 'calabaza', pasos: [['calabaza', '', '', '', 'Es pequeña'], ['calabaza', '', '', 'crece', 'Sola, crece'], ['sq1', '', 'calabaza', 'viaja', 'Con vecino, no']] },
+  sol: { nombre: 'Sol y sombra', icono: 'nube', pasos: [['meer', 'mimo', '', 'late', 'MeerCat, al sol'], ['cow', 'mimo', 'nube', 'late', 'La vaca, a la sombra'], ['nube', '', '', 'viaja', 'La sombra avanza']] },
+});
+
+;
 // Fans of Squish · DATOS · FÁCILES: el puzle facilito que va después de uno rojo, en los sitios donde no lo había (tarea 1066 del tablero).
 // Salen de los de puzles*.js dejando dos o tres animales por colocar; el resto de sus sitios pasa a tener trastos. La clave es el índice (0 = puzle 1).
 'use strict';
@@ -605,14 +651,24 @@ SQ.RETO_HUERTO[3] = SQ.congela([
 ;
 // Fans of Squish · dominio · ENCUADRE: cuánto mundo se ve para que quepa el tablero. `z`: 1 es lo de siempre (6 x 12,9 casillas); los tableros
 // grandes se ven de más lejos. OX y OY, la esquina del tablero; x0 y x1, los bordes; suelo, hasta dónde esperan los animales.
+// `alto`: las casillas de alto que se ven. En un navegador con barras son menos, y los que esperan se aprietan sobre los botones.
 'use strict';
-SQ.encuadre = ({ R, C, sombra }) => {
+SQ.encuadre = ({ R, C, sombra }, alto = SQ.H) => {
   const z = Math.max(1, C / 5, R / 5.5), W = 6 * z;
-  const alto = z > 1 ? 1.62 * z : 2.1 + (4 - R) / 2, OY = sombra ? Math.max(alto, 2.25 * z) : alto;   // con sombra, la nube pide sitio sobre el tablero
-  return { z, OX: 3 - C / 2, OY, x0: 3 - W / 2, x1: 3 + W / 2, suelo: 11.5 * z };
+  const arriba = z > 1 ? 1.62 * z : 2.1 + (4 - R) / 2, OY = sombra ? Math.max(arriba, 2.25 * z) : arriba;   // con sombra, la nube pide sitio sobre el tablero
+  return { z, OX: 3 - C / 2, OY, x0: 3 - W / 2, x1: 3 + W / 2, suelo: (alto - 1.4) * z };
 };
 // el rincón donde duerme el topo: [x, y, tamaño]
-SQ.rincon = ({ z }) => [3 + 2.1 * z, 10.45 * z, 0.72];
+SQ.rincon = ({ z, alto = SQ.H }) => [3 + 2.1 * z, (alto - 2.45) * z, 0.72];
+// dónde y a qué tamaño esperan los animales de un puzle si se ven `alto` casillas; en el huerto, sin pisar el rincón del topo
+SQ.esperaDe = (l, alto) => {
+  const { z, x0, x1, OY, suelo } = SQ.encuadre(l, alto), [tx, ty] = SQ.rincon({ z, alto });
+  const piezas = Object.entries(l.ks).map(([k, [x, y]]) => { const [w, h] = SQ.medida(k); return { k, w, h, x, y }; });
+  return SQ.acomoda(piezas, { x0, x1, y0: OY + l.R + 0.5, y1: suelo }, l.tema ? [[tx - 0.55, ty - 0.75, tx + 0.55, ty + 0.45]] : []);
+};
+// cuántas casillas de alto se enseñan: `cabe`, las que dejan el tablero a lo ancho, o todas (tablero más pequeño) si con esas los que esperan
+// quedarían tan chicos que costaría cogerlos
+SQ.altoPara = (l, cabe) => (SQ.esperaDe(l, cabe).talla < 0.55 ? SQ.H : cabe);
 
 ;
 // Fans of Squish · dominio · PISTAS: cuánto cuesta la siguiente. `dadas`, las que ya se han usado en este puzle; `monedas`, las que se tienen.
@@ -1061,10 +1117,10 @@ SQ.estrellas = (l, puestos) => {
 
 ;
 // Fans of Squish · dominio · ESPERA: que los animales que esperan en el suelo no se monten unos encima de otros. Si los sitios del puzle ya
-// valen, se dejan como están; si no, se ordenan en filas y, cuando no caben a su tamaño, esperan un poco encogidos (`talla`, de 0,5 a 1).
+// valen, se dejan como están; si no, se ordenan en filas y, cuando no caben a su tamaño, esperan un poco encogidos (`talla`, de 0,34 a 1).
 'use strict';
 (() => {
-  const TALLAS = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6, 0.55, 0.5];
+  const TALLAS = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6, 0.55, 0.5, 0.46, 0.42, 0.38, 0.34];
   const caja = p => [p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2];
   const pisa = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.1;
   const fuera = ([x0, y0, x1, y1], z) => x0 < z.x0 - 0.2 || x1 > z.x1 + 0.2 || y0 < z.y0 - 0.2 || y1 > z.y1 + 0.2;
@@ -1330,6 +1386,7 @@ SQ.progreso = (leido, total, reglas) => {
     marcaHoy: g.marcaHoy && typeof g.marcaHoy.dia === 'string' && g.marcaHoy.s >= 1 && g.marcaHoy.e >= 1 ? { dia: g.marcaHoy.dia, s: numero(g.marcaHoy.s, 1), e: Math.min(3, numero(g.marcaHoy.e, 1)) } : null,
     nombre: typeof g.nombre === 'string' ? g.nombre : '',   // el del ranking
     tienda: SQ.tiendaLeida(g.tienda),   // compras, trajes, muebles y pase (tarea 1070)
+    album: SQ.albumLeido(g.album),   // lo visto y cobrado del álbum (tarea 1086)
   };
 };
 
@@ -1498,6 +1555,57 @@ SQ.sinMarca = (g, dia) => g.hoyFuera === dia;
 SQ.marcaDeHoy = (g, { dia, s, e }) => (SQ.sinMarca(g, dia) ? null : { dia, s, e });
 
 ;
+// Fans of Squish · dominio · ÁLBUM (tarea 1086): qué se ha visto, qué le falta a cada página y cuándo se cobra. `album` es lo guardado:
+// { visto: {ficha:1}, nuevo: {ficha:1}, cobrado: {pagina:1} }.
+'use strict';
+SQ.albumLeido = leido => {
+  const g = leido && typeof leido === 'object' ? leido : {};
+  const marcas = v => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([, q]) => q).map(([k]) => [k, 1]));
+  return { visto: marcas(g.visto), nuevo: marcas(g.nuevo), cobrado: marcas(g.cobrado) };
+};
+(() => {
+  const HUERTO = { girar: l => l.gira, agujeros: l => l.agujeros, zanahorias: l => l.brotes, setas: l => l.setas, barro: l => l.barro, oscuro: l => l.oscuro, calabaza: l => l.calabaza, sol: l => l.sombra };
+  const hay = v => (Array.isArray(v) ? v.length > 0 : !!v);
+  // la ficha de la página: las variantes van por su nombre y las demás, por su especie
+  const fichaDe = k => (SQ.ANIMALES[k].huerto ? k : SQ.especie(k));
+  // todo lo que enseña un puzle: sus animales (y sus piezas) y sus trucos
+  SQ.albumDePuzle = l => {
+    const piezas = Object.keys(l.ks), trucos = Object.keys(HUERTO).filter(t => hay(HUERTO[t](l)));
+    return [...new Set([...piezas, ...piezas.map(fichaDe), 'arrastrar', 'acariciar', ...(hay(l.tapa) ? ['trastos'] : []), ...trucos])];
+  };
+  // apunta lo de un puzle que se abre; lo que no estaba sale como nuevo. Devuelve si cambió algo
+  SQ.albumApunta = (album, l) => {
+    const nuevas = SQ.albumDePuzle(l).filter(q => !album.visto[q]);
+    for (const q of nuevas) album.visto[q] = album.nuevo[q] = 1;
+    return nuevas.length > 0;
+  };
+  // lo jugado antes de que hubiera álbum también cuenta, sin marcarlo como nuevo
+  SQ.albumDeAntes = (album, estrellas, puzles) => {
+    puzles.forEach((l, i) => { if (estrellas[i]) for (const q of SQ.albumDePuzle(l)) album.visto[q] = 1; });
+  };
+  SQ.albumPagina = (album, pagina) => {
+    const tengo = pagina.fichas.filter(q => album.visto[q]).length;
+    return { tengo, de: pagina.fichas.length, cobrada: !!album.cobrado[pagina.id], lista: tengo === pagina.fichas.length && !album.cobrado[pagina.id] };
+  };
+  SQ.albumHayPremio = album => SQ.ALBUM_PAGINAS.some(p => SQ.albumPagina(album, p).lista);
+  // cobra una página completa una sola vez; devuelve las monedas dadas
+  SQ.albumCobra = (guarda, id) => {
+    const p = SQ.ALBUM_PAGINAS.find(q => q.id === id);
+    if (!p || !SQ.albumPagina(guarda.album, p).lista) return 0;
+    guarda.album.cobrado[id] = 1;
+    guarda.monedas += p.premio;
+    return p.premio;
+  };
+  // los últimos puzles de 3 estrellas en que salió: son sus fotos
+  SQ.albumFotos = (estrellas, puzles, ficha, cuantas = 2) => puzles
+    .map((l, i) => ({ n: i, piezas: Object.keys(l.ks) }))
+    .filter(q => estrellas[q.n] === 3 && q.piezas.some(k => fichaDe(k) === ficha))
+    .slice(-cuantas);
+  // el primer puzle abierto que tenga el truco, para jugarlo; -1 si no hay ninguno
+  SQ.albumPuzleDe = (puzles, truco, vale) => puzles.findIndex((l, i) => vale(i) && SQ.albumDePuzle(l).includes(truco));
+})();
+
+;
 // Fans of Squish · aplicación · ESTADO: lo que está pasando ahora (SQ.E) y las preguntas que se le hacen. Los animales son objetos de
 // adaptadores/animal.js; aquí solo se miran sus datos (dónde están, si están puestos, si están contentos).
 'use strict';
@@ -1505,6 +1613,7 @@ SQ.E = {
   escena: '', todos: [], A: [],           // qué pantalla hay, todos los animales y los de este puzle
   n: 0, puzle: null, reto: null, ronda: null,   // número (-1 en el reto) y datos del puzle; del reto, { r, vidas, ganado, antes } y su último puzle
   base: null, huerto: false,              // el puzle como empieza (en el huerto cambia al jugar) y si es del huerto
+  cabe: SQ.H, alto: SQ.H, encuadrado: SQ.H,                 // casillas de alto que caben con el tablero a lo ancho (interfaz/lienzo.js) y las que se ven
   z: 1, talla: 1, OX: 0.5, OY: 2.1, x0: 0, x1: 6, suelo: 11.5,   // desde dónde se mira (dominio/encuadre.js)
   suj: null,                              // lo que hay cogido: { a, x, y, modo... }
   lio: null, cola: [], lios: 0, ayuda: false, pistas: 0,   // el lío en marcha, los que esperan turno, cuántos van, si se usó la pista y cuántas
@@ -1935,22 +2044,32 @@ SQ.sigueHuerto = dt => {
 ;
 // Fans of Squish · aplicación · PARTIDA: poner un puzle, el Reto sin fin y el turno de cada lío.
 'use strict';
-// dónde y a qué tamaño esperan los de este puzle (con el encuadre ya puesto); en el huerto, sin pisar el rincón del topo
-SQ.dondeEsperan = l => {
-  const { E } = SQ, piezas = Object.entries(l.ks).map(([k, [x, y]]) => { const [w, h] = SQ.medida(k); return { k, w, h, x, y }; });
-  const zona = { x0: E.x0, x1: E.x1, y0: E.OY + l.R + 0.5, y1: E.suelo }, [tx, ty] = SQ.rincon(E);
-  return SQ.acomoda(piezas, zona, E.huerto ? [[tx - 0.55, ty - 0.75, tx + 0.55, ty + 0.45]] : []);
+// la pantalla ha cambiado de alto con un puzle abierto: los que esperan y el topo se recolocan; los puestos no se mueven. Se mira en cada
+// cuadro: con un animal cogido o en otra pantalla, espera a que se suelte o se vuelva
+SQ.reencuadra = () => {
+  const { E } = SQ;
+  if (E.alto === E.encuadrado || E.escena !== 'juego' || E.suj) return;
+  E.encuadrado = E.alto;
+  E.suelo = SQ.encuadre(E.base, E.alto).suelo;
+  const espera = SQ.esperaDe(E.base, E.alto);
+  E.talla = espera.talla;
+  for (const a of E.A) { a.en = espera.donde[a.k]; if (!a.puesto) { [a.x, a.y] = a.en; a.talla = E.talla; } }
+  if (!E.topo) return;
+  E.topo.casa = SQ.rincon(E);
+  if (E.topo.donde === 'null') [E.topo.x, E.topo.y] = E.topo.casa;
 };
 SQ.coloca = (l, n) => {
   const { E } = SQ, { escena, pantalla, musica } = SQ.puertos, repite = l === E.base;
   const sigue = repite && E.escena === 'juego';   // «Repetir» a medias no pone el cronómetro a cero
-  Object.assign(E, { n, ...SQ.encuadre(l), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false, crono: sigue ? E.crono : 0 });
+  E.alto = E.encuadrado = SQ.altoPara(l, E.cabe);
+  Object.assign(E, { n, ...SQ.encuadre(l, E.alto), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false, crono: sigue ? E.crono : 0 });
   Object.assign(E, { part: [], bums: [], tiros: [], humos: [], vuelos: [], papel: [], cola: [], mano: { quieto: 0, t: 0, visto: false } });
   for (const a of E.todos) a.b.ve(false);
   E.A = Object.keys(l.ks).map(k => E.todos.find(a => a.k === k));
   if (!repite) for (const a of E.A) a.gesto();   // al repetir, cada uno sigue como estaba
   E.puzle = l;
-  const espera = SQ.dondeEsperan(l);
+  if (SQ.puertos.album && SQ.albumApunta(E.guarda.album, l)) SQ.salva();
+  const espera = SQ.esperaDe(l, E.alto);
   E.talla = espera.talla;
   for (const a of E.A) { a.en = espera.donde[a.k]; SQ.ponGiro(a, 0); a.reset(); a.talla = E.talla; }
   escena.tablero(l, E.OX, E.OY);

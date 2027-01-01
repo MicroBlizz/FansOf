@@ -145,7 +145,8 @@
 
 /* el mundo entero flocado (Pepins, 16-12-2026, «todo flocado»; arte de Yoshi en img-liso/ev-*, preparar_evento_mundo.py): solo con .pp-ev-entero (evento-pantalla.js) */
 .pp-ev-pinguino { display: none; }
-.pp-ventana-evento.pp-ev-entero > .pp-cab { padding-top: 50px; }   /* la guirnalda de arriba no tapa el título (Pepins, 23-12-2026; 27-12 aún pisaba la «d») */
+.pp-ventana-evento.pp-ev-entero > .pp-cab { padding-top: 78px; }   /* la guirnalda de arriba no tapa el título (Pepins, 23-12-2026; tarea 1085: aún lo rozaba) */
+.pp-ventana-evento.pp-ev-entero > .pp-cab .pp-cerrar { top: 60px; }   /* ni la X */
 .pp-ev-entero .pp-ev-pinguino { display: block; position: absolute; z-index: 2; left: 31%; top: -4%; width: 50px; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(60, 20, 30, 0.35)); }
 .pp-ev-pinguino img { display: block; width: 100%; }
 /* ganado el nivel 12: tiembla de rabia y le sale humo de la cabeza */
@@ -162,11 +163,12 @@
 .pp-ev-entero .pp-ev-c3 { background-image: var(--pp-img-ev-nodo-rosa, url(../img-liso/ev-nodo-rosa.png)); }
 .pp-ev-entero .pp-ev-jefe { width: 70px; height: 82px; margin: -46px 0 0 -35px; background-image: var(--pp-img-ev-nodo-jefe, url(../img-liso/ev-nodo-jefe.png)); }
 .pp-ev-entero .pp-ev-nodo::before, .pp-ev-entero .pp-ev-nodo::after, .pp-ev-entero .pp-ev-corona { display: none; }
-.pp-ev-entero .pp-ev-pendiente { opacity: 0.6; }
+.pp-ev-entero .pp-ev-pendiente { opacity: 0.8; }
+.pp-ev-entero .pp-ev-nodo b { -webkit-text-stroke: 6px #7a1230; text-shadow: 0 2px 0 #7a1230; }   /* el número se lee sobre cualquier bola (tarea 1085) */
 .pp-ev-entero .pp-ev-siguiente { box-shadow: none; filter: drop-shadow(0 0 8px #ffe066) drop-shadow(0 0 4px #fff); }
 .pp-ev-entero .pp-ev-progreso { height: 44px; border-radius: 0; background: none; overflow: visible; box-shadow: none; border: 14px solid transparent; border-image: var(--pp-img-ev-barra-marco, url(../img-liso/ev-barra-marco.png)) 140 160 / 14px 26px stretch; }
 .pp-ev-entero .pp-ev-progreso i { top: -2px; bottom: -2px; left: -6px; border-radius: 8px; background: var(--pp-img-ev-barra-relleno, url(../img-liso/ev-barra-relleno.png)) 0 0 / 32px; }
-.pp-ev-entero .pp-ev-progreso span { margin: -12px 0; height: 40px; }
+.pp-ev-entero .pp-ev-progreso span { height: 100%; }   /* centrado en su marco (tarea 1085) */
 
 /* Lola con gorro de Papá Noel durante el evento (ppEventoGorroLola) */
 #pp-lola-cara { position: relative; }

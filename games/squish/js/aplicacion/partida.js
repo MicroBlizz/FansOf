@@ -1,21 +1,31 @@
 // Fans of Squish · aplicación · PARTIDA: poner un puzle, el Reto sin fin y el turno de cada lío.
 'use strict';
-// dónde y a qué tamaño esperan los de este puzle (con el encuadre ya puesto); en el huerto, sin pisar el rincón del topo
-SQ.dondeEsperan = l => {
-  const { E } = SQ, piezas = Object.entries(l.ks).map(([k, [x, y]]) => { const [w, h] = SQ.medida(k); return { k, w, h, x, y }; });
-  const zona = { x0: E.x0, x1: E.x1, y0: E.OY + l.R + 0.5, y1: E.suelo }, [tx, ty] = SQ.rincon(E);
-  return SQ.acomoda(piezas, zona, E.huerto ? [[tx - 0.55, ty - 0.75, tx + 0.55, ty + 0.45]] : []);
+// la pantalla ha cambiado de alto con un puzle abierto: los que esperan y el topo se recolocan; los puestos no se mueven. Se mira en cada
+// cuadro: con un animal cogido o en otra pantalla, espera a que se suelte o se vuelva
+SQ.reencuadra = () => {
+  const { E } = SQ;
+  if (E.alto === E.encuadrado || E.escena !== 'juego' || E.suj) return;
+  E.encuadrado = E.alto;
+  E.suelo = SQ.encuadre(E.base, E.alto).suelo;
+  const espera = SQ.esperaDe(E.base, E.alto);
+  E.talla = espera.talla;
+  for (const a of E.A) { a.en = espera.donde[a.k]; if (!a.puesto) { [a.x, a.y] = a.en; a.talla = E.talla; } }
+  if (!E.topo) return;
+  E.topo.casa = SQ.rincon(E);
+  if (E.topo.donde === 'null') [E.topo.x, E.topo.y] = E.topo.casa;
 };
 SQ.coloca = (l, n) => {
   const { E } = SQ, { escena, pantalla, musica } = SQ.puertos, repite = l === E.base;
   const sigue = repite && E.escena === 'juego';   // «Repetir» a medias no pone el cronómetro a cero
-  Object.assign(E, { n, ...SQ.encuadre(l), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false, crono: sigue ? E.crono : 0 });
+  E.alto = E.encuadrado = SQ.altoPara(l, E.cabe);
+  Object.assign(E, { n, ...SQ.encuadre(l, E.alto), base: l, huerto: !!l.tema, pistas: repite ? E.pistas : 0, lio: null, suj: null, fin: null, tun: null, lios: 0, ayuda: false, crono: sigue ? E.crono : 0 });
   Object.assign(E, { part: [], bums: [], tiros: [], humos: [], vuelos: [], papel: [], cola: [], mano: { quieto: 0, t: 0, visto: false } });
   for (const a of E.todos) a.b.ve(false);
   E.A = Object.keys(l.ks).map(k => E.todos.find(a => a.k === k));
   if (!repite) for (const a of E.A) a.gesto();   // al repetir, cada uno sigue como estaba
   E.puzle = l;
-  const espera = SQ.dondeEsperan(l);
+  if (SQ.puertos.album && SQ.albumApunta(E.guarda.album, l)) SQ.salva();
+  const espera = SQ.esperaDe(l, E.alto);
   E.talla = espera.talla;
   for (const a of E.A) { a.en = espera.donde[a.k]; SQ.ponGiro(a, 0); a.reset(); a.talla = E.talla; }
   escena.tablero(l, E.OX, E.OY);

@@ -22,7 +22,7 @@ const PP_TUTO = {
   nimNivel: [{ t: 'Por turnos en una fila. ¡La última pierde!' }],
   monedas: [{ t: '¡Monedas! Las ganas al pasar niveles nuevos.' }],
   diario: [{ t: 'Uno al día, igual para todos. ¡Solo un intento!' }],
-  dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.' }],
+  dorado: [{ t: '¡Un nivel dorado! Gánalo hoy y te doy el doble.', camino: true }],
   excursion: [{ t: '¡Manda a un amigo de paseo! Vuelve con un regalo.', encima: true }],
   casita: [{ t: '¡Esta es la casita de tus amigos! Con estrellas ganas muebles.', encima: true }],
   traje: [{ t: '¡Has ganado gorros! Toca un amigo y pónselo.', encima: true, abajo: true }],
@@ -49,7 +49,7 @@ const PP_TUTO = {
   mania_gemelas: [{ t: 'Las gemelas caen juntas: quita una y cae su pareja.' }],
   mania_planetagemelas: [{ t: 'Planeta y gemelas a la vez. ¡Mira qué cae contigo!' }],
   // los retos del mundo y el pasaporte (tarea 152, A12; Pepins, 04-12-2026: «que Lola explique todo fácil siempre»; js/comun/retos/retos-vista.js)
-  retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.' }],
+  retosMapa: [{ t: '¡Mira arriba! Cada mundo tiene 3 retos.', camino: true }],
   retos: [{ t: 'Cada reto da monedas. ¡Con los 3, un sello!', encima: true }],
   logros: [{ t: 'Cada medalla da monedas. ¡Cóbralas!', encima: true }],
   pasaporte: [{ t: 'Un sello por mundo. ¡Con los 10, un premio!', encima: true }],
@@ -142,9 +142,9 @@ const PP_TUTO = {
   r3_calorfrio: [{ t: 'Su barrita sube si vas bien y baja si no.' }],
   companeroAnima: [{ t: 'Tu compañero te da pistas. ¡Tócalo!' }],
   // el camino con vida del Mundo Píxel (tareas 718 a 721, js/comun/camino/camino-vida.js): al abrir un camino píxel la primera vez, al ver la moneda escondida o el compañero, y el premio de las 10 monedas
-  caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.' }],
-  caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!' }],
-  caminoComp: [{ t: 'Tu compañero te espera junto al nivel 7.' }],
+  caminoPixel: [{ t: '¡Este camino tiene secretos! Toca lo que flota.', camino: true }],
+  caminoMoneda: [{ t: 'Cada mundo esconde una moneda. ¡Busca las 10!', camino: true }],
+  caminoComp: [{ t: 'Tu compañero te espera junto al nivel 7.', camino: true }],
   monedasPixel: [{ t: '¡Las 10 monedas escondidas! Toma 100 monedas.' }],
   ayudas: [{ t: 'Abajo tienes ayudas. ¡No gastan toques!' }],
   ayudasDuelo: [{ t: 'Deshacer: vuelve atrás. Lupa: la jugada buena.' }],
@@ -222,6 +222,18 @@ function ppLolaMomento() {
   if (k && !libre) olvida.push(k);
   for (const o of olvida) fire('pp-lola-callada', o);
   if (k && libre) ppTutorial(k);
+}
+// al entrar en un nivel (ppEntraEn) o en su práctica guiada, lo que Lola cuenta del camino (`camino`) se calla, para que el tablero se
+// explique desde el principio (tarea 1085). Queda como no visto: vuelve otro día en el camino.
+function ppLolaDejaCamino() {
+  const sobra = f => !!f && !!f.camino, delCamino = k => PP_TUTO[k].some(sobra);
+  PP_LOLA.espera = PP_LOLA.espera.filter(k => !delCamino(k));
+  const fuera = [PP_LOLA.actual, ...PP_LOLA.cola].filter(sobra);
+  if (!fuera.length) return;
+  for (const k in PP_TUTO) if (PP_TUTO[k].some(f => fuera.includes(f))) delete SAVE.tuto[k];
+  ppGuarda();
+  PP_LOLA.cola = PP_LOLA.cola.filter(f => !sobra(f));
+  if (sobra(PP_LOLA.actual)) ppLolaSiguiente();
 }
 // la cortinilla de duelo tapa la pantalla: lo que Lola estuviera diciendo se guarda para después (Pepins, 16-11-2026, tarea #71)
 function ppLolaAparca() {

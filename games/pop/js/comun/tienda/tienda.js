@@ -86,6 +86,7 @@ function ppTienda(vuelta, pestana) {
   if (pestana) PP_TIENDA_PESTANA = pestana;
   if (ppVentaCerrada() && PP_TIENDA_PESTANA === 'perlas') PP_TIENDA_PESTANA = 'ayudas';   // un menor no ve los packs con euros
   const t = ppAbre(`<h2>${tr('Tienda')}</h2><div class="pp-tienda-tienes" role="group">${ppTiendaTienesHtml()}</div>`, true);   // a donde vuela lo comprado (js/comun/tienda/tienda-vuelo.js, tarea #270)
+  ppMochilaPon(t, PP_MOCHILA_ABIERTA);   // en una línea hasta que la abres (tarea 1085)
   ppMochilaReloj(t);   // el reloj de los corazones infinitos corre mientras se ve (tarea 788)
   const tabs = document.createElement('div'); tabs.className = 'pp-tabs';
   for (const [k, txt] of [['ofertas', tr('Ofertas')], ['perlas', tr('Perlas')], ['ayudas', tr('Ayudas')], ['bandejas', tr('Bandejas')], ['pops', tr('Pops')]].filter(([k]) => !(k === 'perlas' && ppVentaCerrada()) && (k !== 'pops' || PP_POPS_JUEGO.activo()))) {

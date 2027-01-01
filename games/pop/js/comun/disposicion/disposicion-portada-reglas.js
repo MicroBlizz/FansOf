@@ -21,7 +21,7 @@ function ppCajaPortada(base, defecto, medio, arriba, tope) {
 function ppPortadaVertical(W, H) {
   const M = PP_PORTADA_MEDIDAS, x = W / 2;
   return {
-    mira: { logo: [], popit: ['record', 'diario', 'redes'] },
+    mira: { logo: [], popit: ['record', 'seguir', 'jugar'] },
     logo: () => ({ x, y: M.LOGO.y, esc: 1 }),
     popit: tope => ({ x, ...ppCajaPortada(M.ESC, H * 0.46, M.POPIT, M.PIE_LOGO, tope - 8) }),
     css: null,

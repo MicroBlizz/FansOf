@@ -9,6 +9,7 @@ const PP_ZOOM_REGLAS = (() => {
   const CAM = PP_CAMARA;   // js/comun/zoom/camara.js, cargado antes (en Node, con cargar-js)
   const LADO_MIN = 7;          // desde 7x7 hay zoom (tarea 571); los de 6x6 o menos se ven siempre enteros
   const CELDA_CERCA = 64;      // de cerca, la burbuja mide unos 64 píxeles de pantalla, como en el boceto
+  const CELDA_LUPA = 50;       // con la lupa, unos 50: se ve medio tablero y se toca cómodo
   const MINI = 84, MARGEN = 10;   // el cuadrito que dice qué parte se ve: abajo a la derecha de la ventana
   const BORDE = 34;            // lo que asoma la bandeja alrededor de las burbujas (ppPintaTablero la pinta 34 más ancha)
 
@@ -21,6 +22,11 @@ const PP_ZOOM_REGLAS = (() => {
   const limita = (base, cam, escala) => CAM.limita(cam, vista(base), zona(base.n), zMax(base, escala));
   const arrastra = (base, cam, dx, dy, escala) => limita(base, CAM.mueve(cam, dx, dy), escala);
   const pellizca = (base, cam, px, py, factor, escala) => limita(base, CAM.zoomEn(cam, vista(base), px, py, cam.z * factor), escala);
+  // la lupa (tarea 1085): sale cuando de lejos la burbuja mide menos de CELDA_COMODA píxeles de pantalla, y acerca desde el centro
+  const CELDA_COMODA = 40;
+  const quiereLupa = (base, escala) => base.celda * escala < CELDA_COMODA;
+  const lupa = (base, cam, escala) => (acercado(base, cam) ? inicial(base)
+    : pellizca(base, cam, base.x + base.lado / 2, base.y + base.lado / 2, CELDA_LUPA / (base.celda * Math.max(escala, 0.01)), escala));
   // la geometría con zoom: la misma forma que la base, con su esquina y su celda movidas
   function geom(base, cam) {
     const [x, y] = CAM.aPantalla(cam, vista(base), 0, 0);
@@ -38,6 +44,6 @@ const PP_ZOOM_REGLAS = (() => {
   }
   const enMini = (base, px, py) => { const m = mini(base); return px >= m.x && py >= m.y && px < m.x + m.lado && py < m.y + m.lado; };
 
-  return Object.freeze({ LADO_MIN, CELDA_CERCA, usa, zMax, inicial, limita, arrastra, pellizca, geom, acercado, recorte, mini, marco, enMini });
+  return Object.freeze({ LADO_MIN, CELDA_CERCA, usa, zMax, inicial, limita, arrastra, pellizca, geom, acercado, recorte, mini, marco, enMini, quiereLupa, lupa });
 })();
 if (typeof module !== 'undefined') module.exports = PP_ZOOM_REGLAS;

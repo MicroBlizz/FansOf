@@ -26,8 +26,14 @@ const PP_ZOOM = (() => {
     c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
   }
   const base = () => ppGeomBase(est.T.n);
+  // la lupa (tarea 1085): en los tableros de burbujas pequeñas, un toque acerca y otro vuelve al tablero entero
+  // (nunca en la repetición de la mejor jugada ni en su vídeo, js/comun/victoria/video-juego.js, ni con el nivel acabado)
+  const hayLupa = () => !!PP_P && !!PP_P.T && activo(PP_P.T.n) && !PP_P.T.hecho && !est.T.repite && R.quiereLupa(base(), escala());
+  const sitioLupa = () => ppSitios(est.T.n).lupa;
+  const enLupa = (x, y) => { if (!hayLupa()) return false; const L = sitioLupa(); return Math.hypot(x - L.x, y - L.y) <= L.r + 6; };
   function toca(x, y) {
     const b0 = base();
+    if (enLupa(x, y)) { play('select'); est.cam = R.lupa(b0, est.cam, escala()); return; }
     if (x < b0.x || y < b0.y || x >= b0.x + b0.lado || y >= b0.y + b0.lado) return;   // fuera de la ventana no hay burbujas a la vista
     if (R.acercado(base(), est.cam) && R.enMini(base(), x, y)) { est.cam = R.inicial(base()); return; }   // el cuadrito: «ver todo»
     const i = ppCeldaEn(ppGeom(est.T.n), x, y);
@@ -58,5 +64,18 @@ const PP_ZOOM = (() => {
     for (let i = 0; i < T.up.length; i++) if (T.up[i] && (!T.mask || T.mask[i])) c.fillRect(m.x + (i % b.n) * k + 1, m.y + Math.floor(i / b.n) * k + 1, k - 2, k - 2);
     c.strokeStyle = '#ffd400'; c.lineWidth = 3; c.strokeRect(f.x, f.y, f.w, f.h); c.restore();
   }
-  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini });
+  // el botón redondo naranja con su lupa: + para acercar, - para volver
+  function pintaLupa(c) {
+    if (!hayLupa()) return;
+    const { x, y, r } = sitioLupa(), g = c.createLinearGradient(0, y - r, 0, y + r), q = r * 0.34;
+    g.addColorStop(0, '#ffc04d'); g.addColorStop(1, '#ff8a2a');
+    c.save(); c.lineCap = 'round';
+    c.beginPath(); c.arc(x, y + 5, r + 3, 0, Math.PI * 2); c.fillStyle = 'rgba(200,90,8,0.55)'; c.fill();
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = g; c.fill(); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke();
+    c.beginPath(); c.arc(x - 3, y - 3, r * 0.4, 0, Math.PI * 2); c.moveTo(x + 7, y + 7); c.lineTo(x + r * 0.52, y + r * 0.52);
+    c.moveTo(x - 3 - q / 2, y - 3); c.lineTo(x - 3 + q / 2, y - 3);
+    if (!R.acercado(base(), est.cam)) { c.moveTo(x - 3, y - 3 - q / 2); c.lineTo(x - 3, y - 3 + q / 2); }
+    c.stroke(); c.restore();
+  }
+  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini, pintaLupa, enLupa });
 })();

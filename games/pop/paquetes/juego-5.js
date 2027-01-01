@@ -1817,6 +1817,7 @@ function ppEntraEn(d, titulo) {
   if (PP_CORTINILLA.salePara(d)) dibujos.push(...PP_CARGA.deFondos(ppCortFondos(d)));   // la cortinilla VS pinta el panel de perfil del rival y el tuyo: solo sus dos fondos
   if (PP_CARGA.espera(dibujos, () => ppEntraEn(d, titulo))) return;
   const dif = d.dif;
+  ppLolaDejaCamino();   // lo que Lola decía del camino no se cuela en el nivel (tarea 1085)
   ppCortCancela();
   d = PP_PRIMER_JEFE.marca(d);   // el primer jefe de fácil sin ganar: el tutorial del duelo (d.guiado)
   PP_P.tipo = d.jefe ? 'jefe' : 'sala';
@@ -5965,6 +5966,7 @@ const PP_ZOOM_REGLAS = (() => {
   const CAM = PP_CAMARA;   // js/comun/zoom/camara.js, cargado antes (en Node, con cargar-js)
   const LADO_MIN = 7;          // desde 7x7 hay zoom (tarea 571); los de 6x6 o menos se ven siempre enteros
   const CELDA_CERCA = 64;      // de cerca, la burbuja mide unos 64 píxeles de pantalla, como en el boceto
+  const CELDA_LUPA = 50;       // con la lupa, unos 50: se ve medio tablero y se toca cómodo
   const MINI = 84, MARGEN = 10;   // el cuadrito que dice qué parte se ve: abajo a la derecha de la ventana
   const BORDE = 34;            // lo que asoma la bandeja alrededor de las burbujas (ppPintaTablero la pinta 34 más ancha)
 
@@ -5977,6 +5979,11 @@ const PP_ZOOM_REGLAS = (() => {
   const limita = (base, cam, escala) => CAM.limita(cam, vista(base), zona(base.n), zMax(base, escala));
   const arrastra = (base, cam, dx, dy, escala) => limita(base, CAM.mueve(cam, dx, dy), escala);
   const pellizca = (base, cam, px, py, factor, escala) => limita(base, CAM.zoomEn(cam, vista(base), px, py, cam.z * factor), escala);
+  // la lupa (tarea 1085): sale cuando de lejos la burbuja mide menos de CELDA_COMODA píxeles de pantalla, y acerca desde el centro
+  const CELDA_COMODA = 40;
+  const quiereLupa = (base, escala) => base.celda * escala < CELDA_COMODA;
+  const lupa = (base, cam, escala) => (acercado(base, cam) ? inicial(base)
+    : pellizca(base, cam, base.x + base.lado / 2, base.y + base.lado / 2, CELDA_LUPA / (base.celda * Math.max(escala, 0.01)), escala));
   // la geometría con zoom: la misma forma que la base, con su esquina y su celda movidas
   function geom(base, cam) {
     const [x, y] = CAM.aPantalla(cam, vista(base), 0, 0);
@@ -5994,7 +6001,7 @@ const PP_ZOOM_REGLAS = (() => {
   }
   const enMini = (base, px, py) => { const m = mini(base); return px >= m.x && py >= m.y && px < m.x + m.lado && py < m.y + m.lado; };
 
-  return Object.freeze({ LADO_MIN, CELDA_CERCA, usa, zMax, inicial, limita, arrastra, pellizca, geom, acercado, recorte, mini, marco, enMini });
+  return Object.freeze({ LADO_MIN, CELDA_CERCA, usa, zMax, inicial, limita, arrastra, pellizca, geom, acercado, recorte, mini, marco, enMini, quiereLupa, lupa });
 })();
 if (typeof module !== 'undefined') module.exports = PP_ZOOM_REGLAS;
 
@@ -6027,8 +6034,14 @@ const PP_ZOOM = (() => {
     c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
   }
   const base = () => ppGeomBase(est.T.n);
+  // la lupa (tarea 1085): en los tableros de burbujas pequeñas, un toque acerca y otro vuelve al tablero entero
+  // (nunca en la repetición de la mejor jugada ni en su vídeo, js/comun/victoria/video-juego.js, ni con el nivel acabado)
+  const hayLupa = () => !!PP_P && !!PP_P.T && activo(PP_P.T.n) && !PP_P.T.hecho && !est.T.repite && R.quiereLupa(base(), escala());
+  const sitioLupa = () => ppSitios(est.T.n).lupa;
+  const enLupa = (x, y) => { if (!hayLupa()) return false; const L = sitioLupa(); return Math.hypot(x - L.x, y - L.y) <= L.r + 6; };
   function toca(x, y) {
     const b0 = base();
+    if (enLupa(x, y)) { play('select'); est.cam = R.lupa(b0, est.cam, escala()); return; }
     if (x < b0.x || y < b0.y || x >= b0.x + b0.lado || y >= b0.y + b0.lado) return;   // fuera de la ventana no hay burbujas a la vista
     if (R.acercado(base(), est.cam) && R.enMini(base(), x, y)) { est.cam = R.inicial(base()); return; }   // el cuadrito: «ver todo»
     const i = ppCeldaEn(ppGeom(est.T.n), x, y);
@@ -6059,7 +6072,20 @@ const PP_ZOOM = (() => {
     for (let i = 0; i < T.up.length; i++) if (T.up[i] && (!T.mask || T.mask[i])) c.fillRect(m.x + (i % b.n) * k + 1, m.y + Math.floor(i / b.n) * k + 1, k - 2, k - 2);
     c.strokeStyle = '#ffd400'; c.lineWidth = 3; c.strokeRect(f.x, f.y, f.w, f.h); c.restore();
   }
-  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini });
+  // el botón redondo naranja con su lupa: + para acercar, - para volver
+  function pintaLupa(c) {
+    if (!hayLupa()) return;
+    const { x, y, r } = sitioLupa(), g = c.createLinearGradient(0, y - r, 0, y + r), q = r * 0.34;
+    g.addColorStop(0, '#ffc04d'); g.addColorStop(1, '#ff8a2a');
+    c.save(); c.lineCap = 'round';
+    c.beginPath(); c.arc(x, y + 5, r + 3, 0, Math.PI * 2); c.fillStyle = 'rgba(200,90,8,0.55)'; c.fill();
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = g; c.fill(); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke();
+    c.beginPath(); c.arc(x - 3, y - 3, r * 0.4, 0, Math.PI * 2); c.moveTo(x + 7, y + 7); c.lineTo(x + r * 0.52, y + r * 0.52);
+    c.moveTo(x - 3 - q / 2, y - 3); c.lineTo(x - 3 + q / 2, y - 3);
+    if (!R.acercado(base(), est.cam)) { c.moveTo(x - 3, y - 3 - q / 2); c.lineTo(x - 3, y - 3 + q / 2); }
+    c.stroke(); c.restore();
+  }
+  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini, pintaLupa, enLupa });
 })();
 
 ;
@@ -6369,6 +6395,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
       duelo: { ...panelDuelo(panel), cortina: velo },
       equipo: equipo(C.equipoX, H),
       ayudas: C.ayudas,
+      lupa: { x: C.ayudas.x, y: C.tablero.y + 34, r: 32 },   // en la columna de las ayudas, arriba
       asoma: asoma(panel),
       animador: animador(panel, H),
       // dónde van los botones HTML (css/apaisado.css): las ayudas, la pausa, «Tu equipo» y el «Saltar» de las prácticas
@@ -6386,7 +6413,7 @@ const PP_APAISADA_REGLAS = Object.freeze((() => {
     const { cx, panel } = columnas(W, H);
     return {
       x: cx, ancho: W, alto: H,
-      y: { corazones: panel.y + 96, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
+      y: { corazones: panel.y + 96, sobre: H / 2 - 30, medio: H / 2 - 30, abajo: H / 2 + 5, bajo: H / 2 + 30, monedas: H / 2 + 60 },
       xDe: { corazones: panel.cx },
       cura: { desde: panel.x + 20, hasta: panel.x + panel.w - 20, y: panel.y + 38 },
       bocadillo: { x: panel.cx, bajo: H - 10, ancho: panel.w + 14, cabe: panel.w - 14, tam: 22 },   // lo que se dice en un duelo: bajo la pausa, sin tapar el tablero
@@ -6430,7 +6457,7 @@ function ppCajaPortada(base, defecto, medio, arriba, tope) {
 function ppPortadaVertical(W, H) {
   const M = PP_PORTADA_MEDIDAS, x = W / 2;
   return {
-    mira: { logo: [], popit: ['record', 'diario', 'redes'] },
+    mira: { logo: [], popit: ['record', 'seguir', 'jugar'] },
     logo: () => ({ x, y: M.LOGO.y, esc: 1 }),
     popit: tope => ({ x, ...ppCajaPortada(M.ESC, H * 0.46, M.POPIT, M.PIE_LOGO, tope - 8) }),
     css: null,
@@ -6525,6 +6552,12 @@ const PP_DISPOSICION = Object.freeze((() => {
     regla: { x: 270, y: 163, tam: 30, ancho: 480, parte: false },
     cortina: { cinta: { dx: 0, dy: 0 }, yo: { x: 16, y: 172 }, otro: { x: 292, y: 172 }, escala: 1, vs: { x: 270, y: 317 }, tarjeta: { dx: 0, y: null }, flota: null },
   });
+  // la lupa de los tableros de burbujas pequeñas (tarea 1085): encima de la esquina derecha del tablero; si la pantalla es baja y taparía la
+  // cabecera, debajo, junto a las ayudas
+  function lupaVertical(tablero, marcador) {
+    const r = 32, x = tablero.x + tablero.lado - 12, encima = tablero.y - 46;
+    return { x, r, y: encima - r > marcador.y + marcador.alto ? encima : tablero.y + tablero.lado + 62 };
+  }
   function vertical(W, H, n) {
     const L = lado(n), cx = W / 2;
     // los de 7x7 o más suben 24 para no pegarse a los botones de abajo (tarea 571)
@@ -6538,15 +6571,18 @@ const PP_DISPOSICION = Object.freeze((() => {
       duelo: dueloVertical(marcador),
       equipo: equipoVertical(cx, W),
       ayudas: { y: tablero.y + tablero.lado },   // el borde de abajo del tablero
+      lupa: lupaVertical(tablero, marcador),
       asoma: asomaVertical(W),
       animador: ANIMADOR_VERTICAL,
     };
   }
 
-  // los avisos que flotan en el nivel y en el camino: su centro y las alturas con nombre; `cura`, de dónde salen las chispas de un corazón
+  // los avisos que flotan en el nivel y en el camino: su centro y las alturas con nombre; `cura`, de dónde salen las chispas de un corazón.
+  // `sobre`: justo encima del tablero más alto (medio bocadillo y el marco), para no tapar burbujas (tarea 1085)
+  const MEDIO_AVISO = 62;
   const avisosVertical = (W, H) => ({
     x: W / 2, ancho: W, alto: H,
-    y: { corazones: 205, medio: 240, abajo: 275, bajo: 300, monedas: 330 },
+    y: { sobre: vertical(W, H, 7).tablero.y - MEDIO_AVISO, corazones: 205, medio: 240, abajo: 275, bajo: 300, monedas: 330 },
     cura: { desde: 60, hasta: 200, y: 92 },
   });
 

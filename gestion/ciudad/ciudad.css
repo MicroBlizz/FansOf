@@ -1,0 +1,5 @@
+/* Fans Of · /gestion · la pestaña «Ciudad» (tarea 1083): el marco con el dibujo, que ocupa lo que queda de pantalla debajo de las pestañas.
+   El aspecto de la ciudad no está aquí: vive en su propia página (ciudad/index.html y dibujo/). */
+#pan-ciudad iframe { display: block; width: 100%; height: max(480px, calc(100dvh - 230px)); border: 0; border-radius: 16px; background: #93c777; }
+#pan-ciudad button { margin-top: 8px; min-height: 44px; padding-inline: 16px; border-radius: 12px; font-weight: 700; }
+@media (max-width: 700px) { #pan-ciudad iframe { height: max(420px, calc(100dvh - 250px)); } }

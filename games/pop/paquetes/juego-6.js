@@ -53,6 +53,7 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
     if (ppTieneImg(arriba)) {
       if (up >= 2 && PP_GOTEO.es(arriba)) PP_GOTEO.pinta(c, arriba.startsWith('b-') ? ppSpriteBurbuja(i, n, true) : ppSpriteConEstilo(estilo, i, n, 1), arriba, -4 * h, rr * 2.3, PP_GOTEO.avance(i, Math.floor(i / n), t));
       else ppDibujaEn(c, arriba, 0, -4 * h, rr * 2.3, true);
+      if (hueco) PP_ESPACIO_DIBUJO.realza(c, -4 * h, rr, col);   // en el Espacio, la que falta destaca
       if (up >= 2 && !ppTieneImg(ppSpriteBurbuja(i, n, 2))) { c.beginPath(); c.arc(0, -4 * h, rr * 1.02, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); }   // repuesto de la doble: un aro blanco
       if (slime) ppSlimeRepuestoOImagen(c, slime, 0, -4 * h + rr * 0.05, rr * 0.6, t, 1);
       c.restore();
@@ -89,6 +90,7 @@ function ppBurbuja(c, cx, cy, r, i, n, up, slime, pista, trampa, t, estilo = nul
 }
 // el slime de Yoshi si está; si no, la gelatina pintada. `aplastado` < 1 lo achata (cuando su burbuja está reventada)
 function ppSlimeRepuestoOImagen(c, id, cx, cy, r, t, alpha = 1, aplastado = 1) {
+  if (!ppSlimeDe(id)) id = 'lola';   // el de un amigo con una versión más nueva del juego (o de la alfa): aquí no existe y se ve Lola (tarea 1085)
   c.save(); c.globalAlpha = alpha; c.translate(cx, cy); c.scale(1 + (1 - aplastado) * 0.6, aplastado);
   if (!ppDibujaEn(c, 'sl-' + id, 0, 0, r * 2.1)) ppSlimeRepuesto(c, id, 0, 0, r, t, 1);
   c.restore();
@@ -243,6 +245,7 @@ function ppPintaSala(c, t) {
   PP_TABLERO_VIDA.pinta(c, T, t);   // región 3: el compañero que anima y lo que se toca alrededor del tablero (js/comun/dibujo/tablero-vida.js)
   PP_NAVIDAD_FX.pinta(c, T, t);   // el Mundo de Nieve: la nevada sobre el tablero
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
+  PP_ZOOM.pintaLupa(c);
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
   ppEventoPintaJefe(c, T, t);   // el CEO Papá Noel sobre el tablero (js/comun/evento/evento-jefe-dibujo.js)
@@ -421,7 +424,7 @@ function ppLatidoToques(c, T, x, y) {
 // al gastar el toque que te deja en `PP_CFG.pocosToques`: el aviso grande y un sonido (lo llama ppTrasToque, js/comun/partida/toque.js)
 function ppAvisoPocosToques(T, r) {
   if (r.libre || r.slime || T.nim || !ppLlegaAPocos(T.limite, T.toques, PP_CFG.pocosToques)) return;
-  ppFlota(tr('¡Quedan {n} toques!', { n: PP_CFG.pocosToques }), null, 'bajo', '#ff8a2a', true);
+  ppFlota(tr('¡Quedan {n} toques!', { n: PP_CFG.pocosToques }), null, 'sobre', '#ff8a2a', true);   // encima del tablero, sin tapar burbujas (tarea 1085)
   play('ppPista'); ppVibra([25]);
 }
 
@@ -1474,7 +1477,12 @@ const PP_ESPACIO_DIBUJO = (() => {
     c.beginPath(); c.arc(0, 0, r * 0.92, 0, Math.PI * 2); c.fillStyle = 'rgba(8,10,35,0.55)'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(160,190,255,0.55)'; c.stroke();
     c.beginPath(); c.arc(0, 0, r * 0.22, 0, Math.PI * 2); c.fillStyle = 'rgba(160,190,255,0.5)'; c.fill();
   }
-  return Object.freeze({ agujeros, toque, salto, ondas, hunde, hueco });
+  // y la que falta por pulsar se aclara con el color de su fila, para que destaque sobre los huecos (tarea 1085)
+  function realza(c, y, r, color) {
+    c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.6; c.fillStyle = color;
+    c.beginPath(); c.arc(0, y, r * 1.08, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+  return Object.freeze({ agujeros, toque, salto, ondas, hunde, hueco, realza });
 })();
 
 ;

@@ -15,11 +15,12 @@
   width: calc(var(--u) * 2.7);
   height: calc(var(--u) * 0.98);
 }
+/* --sube: las casillas de alto que le faltan a la pantalla (interfaz/lienzo.js); lo que cuelga de arriba sube para no pisar los botones */
 #sq-frase {
-  top: calc(var(--u) * 7);
+  top: calc(var(--u) * (7 - var(--sube, 0) * 0.9));
 }
 #sq-gano {
-  top: calc(var(--u) * 7.95);
+  top: calc(var(--u) * (7.95 - var(--sube, 0) * 0.9));
 }
 #sq-otra {
   left: calc(var(--u) * 1.93);
@@ -112,7 +113,7 @@
   top: calc(var(--u) * 5.9);
 }
 #sq-ganadas2 {
-  top: calc(var(--u) * 7);
+  top: calc(var(--u) * (7 - var(--sube, 0) * 0.2));
   left: 50%;
   transform: translateX(-50%);
 }

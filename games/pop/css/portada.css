@@ -14,10 +14,15 @@
 #pp-ui #pp-opciones { --c1: var(--pp-cielo1); --c2: var(--pp-cielo2); --borde: var(--pp-cielo-b); }
 #pp-titulo { padding: 0 14px 28px; }
 #pp-titulo > .pp-fila { width: 100%; }
+/* lo primero y lo más grande, JUGAR o SEGUIR (tarea 1085); el tablero del día, los modos y las redes, debajo */
+#pp-ui:not(.pp-horizontal) #pp-titulo > .pp-enorme { min-width: 410px; padding: 24px 40px 27px; font-size: 56px; white-space: nowrap; }
+/* en móviles bajos encoge para no comerse el pop-it de muestra */
+@media (min-aspect-ratio: 1/2) { #pp-ui:not(.pp-horizontal) #pp-titulo > .pp-enorme { padding: 13px 40px 16px; font-size: 48px; } #pp-ui:not(.pp-horizontal) #pp-titulo { gap: 9px; }
+  #pp-ui:not(.pp-horizontal) .pp-diario { padding: 4px 24px; } }
 #pp-titulo > .pp-fila > .pp-btn2 { flex: 1 1 0; max-width: 230px; }
 #pp-titulo > .pp-fila.pp-fila-tres > .pp-btn2 { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 23px; }   /* tres en fila (tarea 964) */
-/* el tablero del día (tarea 963): la banda amarilla encima de JUGAR, y las estrellas de su resultado */
-#pp-ui .pp-diario { display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; margin: 4px 0 12px; padding: 8px 24px; border: 4px solid #b56a00; border-radius: 30px;
+/* el tablero del día (tarea 963): la banda amarilla debajo de JUGAR, y las estrellas de su resultado */
+#pp-ui .pp-diario { display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; margin: 2px 0 4px; padding: 8px 24px; border: 4px solid #b56a00; border-radius: 30px;
   background: linear-gradient(180deg, #ffe870, #ffb400); color: #fff; font-size: 32px; text-shadow: 0 2px 0 #8a4b00; box-shadow: 0 5px 0 #b56a00; }
 #pp-ui .pp-diario[hidden] { display: none; }
 #pp-ui .pp-diario:active { transform: translateY(4px); box-shadow: 0 1px 0 #b56a00; }

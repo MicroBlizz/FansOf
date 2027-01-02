@@ -1,6 +1,7 @@
 // Fans of Pop · Inglés: los retos del mundo y el pasaporte de sellos (tarea #152, nodo A12; js/comun/retos/), lo que dice Lola de ellos y sus premios del perfil.
 'use strict';
 IDIOMA.add({
+  "Gana al CEO coronado sin perder un asalto": "Beat the crowned CEO without losing a round",
   "Haz pop en {n} burbujas gigantes": "Pop {n} giant bubbles",
   "Gana al CEO del árbol sin perder un asalto": "Beat the CEO of the Tree without losing a round",
   "3 estrellas en {n} niveles": "3 stars in {n} levels",

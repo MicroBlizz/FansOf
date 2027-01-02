@@ -3173,6 +3173,17 @@ const PP_RETOS_DATOS = (() => {
     { sello: 'f-luna-farol', color: '#5a6fd6', retos: [sinA(5), gigantes(20), jefe3()] },
     { sello: 'f-cometas-cometa', color: '#45a9f0', retos: [est(12), r('distintos', 4, 'Usa {n} especiales distintos en un mismo nivel'), pes(5)] },
     { sello: 'f-arbol-columpio', color: '#3fb57a', retos: [seg(6), gigantes(30), jefe1('Gana al CEO del árbol sin perder un asalto')] },
+    // región 6, Mundo Fans Of (tarea 744): retos de siempre (sus mecánicas no tienen suceso propio); hielo y conchas, que salen en sus tableros
+    { sello: 'f-colados-linterna', color: '#7ec8ff', retos: [est(8), combos(2), dif(3)] },
+    { sello: 'f-archivo-sello', color: '#c98a5a', retos: [seg(5), pop(15, [1], 'Haz pop en {n} burbujas de hielo'), jefe3()] },
+    { sello: 'f-chatarra-nave', color: '#8a5cd6', retos: [sobra(2), pop(15, [2], 'Haz pop en {n} conchas'), pes(3)] },
+    { sello: 'f-altar-runa', color: '#ff9f45', retos: [sinA(4), pop(20, [1], 'Haz pop en {n} burbujas de hielo'), difN(10)] },
+    { sello: 'f-circuito-kart', color: '#e0533f', retos: [est(10), combos(3), jefe1()] },
+    { sello: 'f-horda-conejo', color: '#5fbf7a', retos: [seg(6), pop(20, [2], 'Haz pop en {n} conchas'), pes(4)] },
+    { sello: 'f-cielo-isla', color: '#45a9f0', retos: [sobra(3), combos(4), difN(15)] },
+    { sello: 'f-serpiente-manzana', color: '#3fb57a', retos: [sinA(5), pop(25, [1], 'Haz pop en {n} burbujas de hielo'), jefe3()] },
+    { sello: 'f-laberinto-torre', color: '#5a6fd6', retos: [est(12), pop(25, [2], 'Haz pop en {n} conchas'), pes(5)] },
+    { sello: 'f-jefazo-corona', color: '#f0a400', retos: [seg(6), combos(5), jefe1('Gana al CEO coronado sin perder un asalto')] },
   ]);
   // el premio de cada región completa: el id del logro (lo que mira el perfil) y lo que da
   const PREMIOS = f({
@@ -3181,6 +3192,7 @@ const PP_RETOS_DATOS = (() => {
     3: f({ logro: 'pasaporte-r3', marco: 'pixel', fondo: 'postal-pixel' }),
     4: f({ logro: 'pasaporte-r4', marco: 'espacio-profundo', fondo: 'postal-espacio-profundo' }),
     5: f({ logro: 'pasaporte-r5', marco: 'estaciones', fondo: 'postal-estaciones' }),
+    6: f({ logro: 'pasaporte-r6', marco: 'mundo-fans', fondo: 'postal-mundo-fans' }),
   });
   // los premios de cada reto y del sello (página de dinero y premios, elegida por Pepins el 25-11-2026)
   const PAGA = f({ reto: f({ monedas: 30, pase: 5 }), sello: f({ monedas: 60, repetido: 1 }) });
@@ -3229,8 +3241,8 @@ function ppRetosSello(m) {
   ppRetosAviso(tr('¡Sello del mundo {n}!', { n: m + 1 }) + ' · ' + tr('+{m} monedas', { m: P.monedas }), PP_RETOS_DATOS.MUNDOS[m].sello);
 }
 // los compañeros que ya tienes de la página del álbum de la región (la 1, «Los de siempre»; la 2, «Valle Arcoíris»; la 3, «Mundo Píxel»;
-// la 4, «Espacio Profundo»)
-const PP_RETOS_PAGINA = Object.freeze({ 1: 'siempre', 2: 'valle', 3: 'pixel', 4: 'espacio' });
+// la 4, «Espacio Profundo»; la 5, «Pueblo de las Estaciones»; la 6, «Mundo Fans Of»)
+const PP_RETOS_PAGINA = Object.freeze({ 1: 'siempre', 2: 'valle', 3: 'pixel', 4: 'espacio', 5: 'pueblo', 6: 'fans' });
 function ppRetosRepetibles(region) {
   const pag = PP_RETOS_PAGINA[region], tiene = ppCole().tiene;
   return Object.keys(tiene).filter(id => PP_COMP.INFO[id] && PP_COMP.INFO[id].pag === pag);

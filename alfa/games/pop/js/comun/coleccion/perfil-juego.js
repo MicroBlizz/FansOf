@@ -32,12 +32,25 @@ hook('probador-reseteo', que => {
   ppGuarda();
 });
 
+// los premios de cada mundo de la región 6 (premios-mundo.js): lo guardado en SAVE.premiosMundo más lo que ya dice el avance de la partida
+function ppPremiosMundoLogros() {
+  const f = ppAvanceFuente();
+  if (!f) return PP_PREMIOS_MUNDO.junta(SAVE.premiosMundo, {});
+  const e = ppAvanceEstado(f);
+  return PP_PREMIOS_MUNDO.junta(SAVE.premiosMundo, PP_PREMIOS_MUNDO.delAvance(ppAvanceCfg().niveles, (m, dif) => PP_AVANCE.vaPor(e, m, dif), e.pendientes));
+}
+// al ganar un nivel y antes de empezar de nuevo (partida.js): lo conseguido queda apuntado, aunque después se empiece de nuevo el camino
+function ppPremiosMundoApunta() {
+  const todo = ppPremiosMundoLogros();
+  if (Object.keys(todo).length) { SAVE.premiosMundo = todo; ppGuarda(); }
+}
+
 const PP_MI = (() => {
   // los personajes: Lola de serie y los amigos rescatables (gratis si ya lo rescataste). Los Animales del álbum (tarea #142) van marcados
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros(), ...PP_LOGROS.perfil() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas), evento: typeof ppEventoPerfil === 'function' ? ppEventoPerfil() : {} });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros(), ...PP_LOGROS.perfil(), ...ppPremiosMundoLogros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas), evento: typeof ppEventoPerfil === 'function' ? ppEventoPerfil() : {} });   // logros: los de combo (tarea 396), el pasaporte, la agenda (tarea 823) y los de cada mundo de la región 6
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

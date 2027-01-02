@@ -482,6 +482,29 @@ IDIOMA.add({
 // Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
+  "Cazacolados": "Gatecrasher hunter",
+  "Andén nocturno": "Night platform",
+  "Sin papeleo pendiente": "Paperwork all done",
+  "Carpeta sellada": "Stamped folder",
+  "Chatarra con estilo": "Scrap with style",
+  "Imán espacial": "Space magnet",
+  "Luz de las runas": "Light of the runes",
+  "Runas encendidas": "Glowing runes",
+  "Derrape perfecto": "Perfect drift",
+  "Bandera a cuadros": "Chequered flag",
+  "Horda domada": "Horde tamed",
+  "Pradera salvaje": "Wild meadow",
+  "Vuelo en espejo": "Mirror flight",
+  "Islas flotantes": "Floating islands",
+  "Encantadora de serpientes": "Snake charmer",
+  "Escamas de oro": "Golden scales",
+  "Torre en guardia": "Tower on guard",
+  "Por encima del Jefazo": "Above the Big Boss",
+  "Corona del Jefazo": "Big Boss's crown",
+  "Postal del Mundo Fans Of": "Fans Of World Postcard",
+  "Mundo {n}": "World {n}",
+  "Se gana al pasar el mundo {n}.": "You get it by clearing world {n}.",
+  "Se gana al vencer al jefe del mundo {n} en pesadilla.": "You get it by beating world {n}'s boss in nightmare.",
   "Las Estaciones": "The Seasons",
   "Postal de las Estaciones": "Seasons Postcard",
   "PERFIL": "PROFILE",
@@ -3269,6 +3292,7 @@ IDIOMA.add({
 // Fans of Pop · Inglés: los retos del mundo y el pasaporte de sellos (tarea #152, nodo A12; js/comun/retos/), lo que dice Lola de ellos y sus premios del perfil.
 'use strict';
 IDIOMA.add({
+  "Gana al CEO coronado sin perder un asalto": "Beat the crowned CEO without losing a round",
   "Haz pop en {n} burbujas gigantes": "Pop {n} giant bubbles",
   "Gana al CEO del árbol sin perder un asalto": "Beat the CEO of the Tree without losing a round",
   "3 estrellas en {n} niveles": "3 stars in {n} levels",

@@ -8,6 +8,7 @@
 'use strict';
 let PP_P = null;
 function ppNuevaRuta() {
+  if (typeof ppPremiosMundoApunta === 'function') ppPremiosMundoApunta();   // antes de perder el camino: sus premios de perfil quedan (coleccion/perfil-juego.js)
   PP_P = { v: 2, equipo: [], carga: {}, estrellas: 0, est: [], nivel: 0, pendientes: [], fac: {}, abierto: 0, dif: {}, estD: {}, pes: {}, estP: {}, salas: 0, T: null, tipo: null, rescatados: [], fin: null };
   SAVE.partidas++; ppGuardaCamino();
 }
@@ -172,6 +173,7 @@ function ppSalaHecha() {
   T.pase = ppPaseGana(nuevo, T.estrellas, T.feria ? T.feria.n : 0);   // puntos por toda victoria y sus tickets (js/comun/pase/pase-nuevo.js)
   T.carrera = PP_CARRERA_JUEGO.gana(d);   // carrera de globos (tarea 125)
   ppRetosAlGanar(T);   // los retos del mundo y su sello (js/comun/retos/retos-juego.js)
+  if (typeof ppPremiosMundoApunta === 'function') ppPremiosMundoApunta();   // fondo, título y marco de perfil de los mundos de la región 6 (js/comun/coleccion/perfil-juego.js)
   T.antes = { racha: SAVE.racha || 0, hucha: SAVE.hucha || 0, nuevo };   // la pantalla de victoria enseña lo que suman la racha y la hucha
   if (nuevo) ppPremiosCandy(d, T.estrellas);   // racha, hucha y puntos del pase (js/comun/pase/pase.js y js/comun/tienda/ofertas.js)
   ppViasAlGanar(T, nuevo, presos);   // rescate, cofre, jefe y duelos dan compañeros (js/comun/coleccion/companeros-vias.js)

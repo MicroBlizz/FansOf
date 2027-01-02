@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 43 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-1.js (construir, ADR 276): 44 archivos; la tabla de líneas va en games/pop/paquetes/juego-1.js.lineas.json
 // Fans Of · La serie: las canciones. Están escritas como partituras (no hay archivos de sonido): el motor de música las toca nota a nota.
 // Una por facción, la del menú, una por jefe y las dos del final de la partida. Un juego puede añadir las suyas con Object.assign(TRACKS, {…}).
 'use strict';
@@ -3055,7 +3055,7 @@ const PP_RESETEO = Object.freeze((() => {
   const QUE = Object.freeze(['recursos', 'progreso', 'todo']);
   const RECURSOS = Object.freeze(['monedas', 'vidas', 'vidaT', 'huecos', 'ayudas', 'bandejas', 'bandeja', 'hucha', 'infinitas', 'infinitasProbador', 'infinitasResto', 'compras', 'bote', 'crea']);
   const PROGRESO = Object.freeze(['record', 'victorias', 'partidas', 'vistos', 'estrellas', 'tuto', 'run', 'mejor', 'cofres', 'dentro', 'memoria', 'fallos', 'racha', 'pase', 'primeros', 'estrenos', 'cole', 'mundos', 'excursion', 'traje', 'casita']);
-  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'agendaRegalos', 'invita']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588), sus regalos recogidos (tarea 823) y si entraste invitado (tarea 756: el servidor borra la invitación)
+  const QUITA_PROGRESO = Object.freeze(['marcasSubidas', 'amigosFoto', 'agenda', 'agendaRegalos', 'invita', 'premiosMundo']);   // las marcas del ranking ya subidas (el servidor las ha puesto a cero), la foto de por dónde iban tus amigos (tarea 384), las páginas nuevas de la agenda de Lola (tarea 588), sus regalos recogidos (tarea 823) y si entraste invitado (tarea 756: el servidor borra la invitación) y los premios de perfil ya ganados en la región 6 (tarea 744)
   // `nueva`: una partida recién creada (PP_NUEVA()); `partida`: la de ahora (solo se lee). Devuelve qué campos poner y cuáles quitar
   function cambios(que, nueva, partida) {
     if (!QUE.includes(que) || !nueva || typeof nueva !== 'object') return Object.freeze({ ok: false, error: 'que' });
@@ -3180,6 +3180,18 @@ const PP_PERFIL_CAT = Object.freeze({
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
     { id: 'estaciones', nombre: 'Las Estaciones', colores: ['#ffb347', '#ff8fc8', '#7be0a0', '#7ec8ff'], adorno: 'estrella', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
+    { id: 'mundo-fans', nombre: 'Mundo Fans Of', colores: ['#ff6fae', '#ffd166', '#3fcf98', '#7a6bff'], adorno: 'corazon', logro: 'pasaporte-r6', pasaporte: 6, alfa: true },
+    // los de la región 6 (tarea 744): uno por mundo, al ganar su jefe en pesadilla (premios-mundo.js; `mundo`: su etiqueta y su aviso en el perfil)
+    { id: 'jefe-colados', nombre: 'Andén nocturno', colores: ['#2f3f8f', '#7ec8ff', '#ffd166'], adorno: 'punto', logro: 'pes-51', mundo: 51, alfa: true },
+    { id: 'jefe-archivo', nombre: 'Carpeta sellada', colores: ['#f5d9a8', '#c98a5a', '#e0533f'], adorno: 'punto', logro: 'pes-52', mundo: 52, alfa: true },
+    { id: 'jefe-chatarra', nombre: 'Imán espacial', colores: ['#c9d2e8', '#8a5cd6', '#e8364f'], adorno: 'estrella', logro: 'pes-53', mundo: 53, alfa: true },
+    { id: 'jefe-altar', nombre: 'Runas encendidas', colores: ['#ffd64a', '#ff9f45', '#7a3fb0'], adorno: 'perla', logro: 'pes-54', mundo: 54, alfa: true },
+    { id: 'jefe-circuito', nombre: 'Bandera a cuadros', colores: ['#ffffff', '#e0533f', '#33304a'], adorno: 'punto', logro: 'pes-55', mundo: 55, alfa: true },
+    { id: 'jefe-horda', nombre: 'Pradera salvaje', colores: ['#c8f08a', '#5fbf7a', '#ffb347'], adorno: 'flor', logro: 'pes-56', mundo: 56, alfa: true },
+    { id: 'jefe-cielo', nombre: 'Islas flotantes', colores: ['#d9f4ff', '#45a9f0', '#7be0a0'], adorno: 'estrella', logro: 'pes-57', mundo: 57, alfa: true },
+    { id: 'jefe-serpiente', nombre: 'Escamas de oro', colores: ['#ffe07a', '#3fb57a', '#1f7a55'], adorno: 'perla', logro: 'pes-58', mundo: 58, alfa: true },
+    { id: 'jefe-laberinto', nombre: 'Almenas', colores: ['#b8c0e0', '#5a6fd6', '#ff8a2a'], adorno: 'punto', logro: 'pes-59', mundo: 59, alfa: true },
+    { id: 'jefe-jefazo', nombre: 'Corona del Jefazo', colores: ['#fff3a0', '#f0a400', '#c43a84'], adorno: 'estrella', logro: 'pes-60', mundo: 60, alfa: true },
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
     // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
@@ -3214,6 +3226,17 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'trotamundos', texto: 'Trotamundos', logro: 'medalla-nivel', alfa: true },
     { id: 'iman', texto: 'Imán de amigos', logro: 'medalla-amigos', alfa: true },
     { id: 'rompejefes', texto: 'Terror de jefes', logro: 'medalla-jefes', alfa: true },
+    // los de la región 6 (tarea 744): uno al pasar cada mundo (premios-mundo.js)
+    { id: 'mundo-colados', texto: 'Cazacolados', logro: 'mundo-51', mundo: 51, alfa: true },
+    { id: 'mundo-archivo', texto: 'Sin papeleo pendiente', logro: 'mundo-52', mundo: 52, alfa: true },
+    { id: 'mundo-chatarra', texto: 'Chatarra con estilo', logro: 'mundo-53', mundo: 53, alfa: true },
+    { id: 'mundo-altar', texto: 'Luz de las runas', logro: 'mundo-54', mundo: 54, alfa: true },
+    { id: 'mundo-circuito', texto: 'Derrape perfecto', logro: 'mundo-55', mundo: 55, alfa: true },
+    { id: 'mundo-horda', texto: 'Horda domada', logro: 'mundo-56', mundo: 56, alfa: true },
+    { id: 'mundo-cielo', texto: 'Vuelo en espejo', logro: 'mundo-57', mundo: 57, alfa: true },
+    { id: 'mundo-serpiente', texto: 'Encantadora de serpientes', logro: 'mundo-58', mundo: 58, alfa: true },
+    { id: 'mundo-laberinto', texto: 'Torre en guardia', logro: 'mundo-59', mundo: 59, alfa: true },
+    { id: 'mundo-jefazo', texto: 'Por encima del Jefazo', logro: 'mundo-60', mundo: 60, alfa: true },
   ],
   pegatina: [
     { id: 'corazon', img: 'pg-corazon', serie: true },
@@ -3257,6 +3280,18 @@ const PP_PERFIL_CAT = Object.freeze({
     // la postal B de Yoshi (tarea 753; herramientas/comfyui/pop/preparar_region4.py), que solo se carga en pruebas (js/comun/dibujo/sprites.js)
     { id: 'postal-espacio-profundo', nombre: 'Postal del Espacio Profundo', img: 'postal-espacio-profundo', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
     { id: 'postal-estaciones', nombre: 'Postal de las Estaciones', img: 'postal-estaciones', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
+    { id: 'postal-mundo-fans', nombre: 'Postal del Mundo Fans Of', img: 'fondo-jefazo', logro: 'pasaporte-r6', pasaporte: 6, alfa: true },
+    // el fondo de cada mundo de la región 6 (tarea 744): al pasarlo (premios-mundo.js)
+    { id: 'mundo-colados', img: 'fondo-colados', logro: 'mundo-51', mundo: 51, alfa: true },
+    { id: 'mundo-archivo', img: 'fondo-archivo', logro: 'mundo-52', mundo: 52, alfa: true },
+    { id: 'mundo-chatarra', img: 'fondo-chatarra', logro: 'mundo-53', mundo: 53, alfa: true },
+    { id: 'mundo-altar', img: 'fondo-altar', logro: 'mundo-54', mundo: 54, alfa: true },
+    { id: 'mundo-circuito', img: 'fondo-circuito', logro: 'mundo-55', mundo: 55, alfa: true },
+    { id: 'mundo-horda', img: 'fondo-horda', logro: 'mundo-56', mundo: 56, alfa: true },
+    { id: 'mundo-cielo', img: 'fondo-cielo', logro: 'mundo-57', mundo: 57, alfa: true },
+    { id: 'mundo-serpiente', img: 'fondo-serpiente', logro: 'mundo-58', mundo: 58, alfa: true },
+    { id: 'mundo-laberinto', img: 'fondo-laberinto', logro: 'mundo-59', mundo: 59, alfa: true },
+    { id: 'mundo-jefazo', img: 'fondo-jefazo', logro: 'mundo-60', mundo: 60, alfa: true },
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },
@@ -3370,6 +3405,31 @@ const PP_PERFIL = Object.freeze((() => {
 })());
 
 ;
+// Fans of Pop · LOS PREMIOS DE PERFIL DE CADA MUNDO DE LA REGIÓN 6 (dominio puro; tarea 744): qué logros da el avance. Al PASAR un mundo
+// (ganar su jefe en cualquier dificultad), 'mundo-<n>' (su fondo y su título); al ganar su jefe en PESADILLA, 'pes-<n>' (su marco). `n` es el
+// número del mundo (51 a 60). Qué da cada logro, en perfil-catalogo.js; quién lo guarda, perfil-juego.js. Sin SAVE, DOM, reloj ni azar.
+'use strict';
+const PP_PREMIOS_MUNDO = (() => {
+  const MUNDOS = Object.freeze(Array.from({ length: 10 }, (_, i) => 51 + i));
+  // `niveles`: los de cada mundo (índice 0 = mundo 1; el que no esté, no da nada); `vaPor(m, dif)`: niveles ganados (PP_AVANCE.vaPor);
+  // `pendientes`: los mundos cuyo jefe fácil se saltó con perlas (no cuentan como pasados en fácil, aunque el avance antiguo los dé por hechos)
+  function delAvance(niveles, vaPor, pendientes = []) {
+    const out = {};
+    for (const n of MUNDOS) {
+      const m = n - 1, total = niveles[m];
+      if (!(total > 0)) continue;
+      const hecho = dif => vaPor(m, dif) >= total && !(dif === 0 && pendientes.includes(m));
+      if ([0, 1, 2].some(hecho)) out['mundo-' + n] = true;
+      if (hecho(2)) out['pes-' + n] = true;
+    }
+    return out;
+  }
+  // lo ya guardado más lo nuevo: nunca se pierde nada (empezar de nuevo el camino no quita un premio)
+  const junta = (guardado, nuevo) => ({ ...(guardado && typeof guardado === 'object' ? guardado : {}), ...nuevo });
+  return Object.freeze({ MUNDOS, delAvance, junta });
+})();
+
+;
 // Fans of Pop · MI PERFIL (composición; tarea #41, ADR 130): junta las reglas del perfil (js/comun/coleccion/perfil.js), el libro de perlas con el servidor
 // (js/comun/tienda/perlas-servidor.js) y la partida de este móvil. De aquí cuelgan:
 // Siempre activo (el flag de Pop de la tienda de gemas se retiró el 01-12-2026).
@@ -3404,12 +3464,25 @@ hook('probador-reseteo', que => {
   ppGuarda();
 });
 
+// los premios de cada mundo de la región 6 (premios-mundo.js): lo guardado en SAVE.premiosMundo más lo que ya dice el avance de la partida
+function ppPremiosMundoLogros() {
+  const f = ppAvanceFuente();
+  if (!f) return PP_PREMIOS_MUNDO.junta(SAVE.premiosMundo, {});
+  const e = ppAvanceEstado(f);
+  return PP_PREMIOS_MUNDO.junta(SAVE.premiosMundo, PP_PREMIOS_MUNDO.delAvance(ppAvanceCfg().niveles, (m, dif) => PP_AVANCE.vaPor(e, m, dif), e.pendientes));
+}
+// al ganar un nivel y antes de empezar de nuevo (partida.js): lo conseguido queda apuntado, aunque después se empiece de nuevo el camino
+function ppPremiosMundoApunta() {
+  const todo = ppPremiosMundoLogros();
+  if (Object.keys(todo).length) { SAVE.premiosMundo = todo; ppGuarda(); }
+}
+
 const PP_MI = (() => {
   // los personajes: Lola de serie y los amigos rescatables (gratis si ya lo rescataste). Los Animales del álbum (tarea #142) van marcados
   // `coleccion`: no se venden en el perfil; se ponen solo si los tienes (están en SAVE.vistos) y así el VS sabe pintar el del rival
   const nuevos = typeof PP_COMP === 'undefined' ? [] : Object.keys(PP_COMP.NUEVOS).map(id => ({ id, coleccion: true }));
   const cat = Object.freeze({ ...PP_PERFIL_CAT, personaje: Object.freeze([{ id: 'lola', serie: true }, ...PP_SLIME_IDS.filter(id => id !== 'lola').map(id => ({ id })), ...nuevos]) });
-  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros(), ...PP_LOGROS.perfil() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas), evento: typeof ppEventoPerfil === 'function' ? ppEventoPerfil() : {} });   // logros: los de combo (tarea 396), el pasaporte y la agenda (tarea 823)
+  const yo = () => ({ comprados: PP_SRV.comprados(), rescatados: SAVE.vistos || {}, perlas: PP_SRV.paraPerfil(), logros: { ...PP_COMBO.titulos(), ...ppRetosLogros(), ...PP_AGENDA_REGALOS.logros(), ...PP_LOGROS.perfil(), ...ppPremiosMundoLogros() }, fundador: PP_APOYO_R.insignia(PP_CFG.apoyo.fundador.bandeja, SAVE.bandejas), evento: typeof ppEventoPerfil === 'function' ? ppEventoPerfil() : {} });   // logros: los de combo (tarea 396), el pasaporte, la agenda (tarea 823) y los de cada mundo de la región 6
   const perfil = () => PP_PERFIL.limpia(SAVE.perfil, cat, yo());
   const dato = (tipo, id) => PP_PERFIL.busca(cat, tipo, id);
   // lo puesto: en las cosas de premio (`pref`) vale cualquiera de las suyas (el marco de la raid de otra semana es el mismo marco)

@@ -3,7 +3,7 @@
 IDIOMA.add({
   "Como mucho 3 por turno": "3 at most per turn",
   "Mínimo 2 por turno, si quedan": "At least 2 per turn, if there are",
-  "No vale la línea que acaba de usar el otro": "You can't use the line the other just used",
+  "No repitas su línea: cruzarla sí vale": "Don't repeat their line: crossing it is fine",
   "Quien hace pop en la dorada repite": "Whoever pops the golden one goes again",
   "Puedes jugar en dos líneas a la vez": "You can play on two lines at once",
   "¡Hoy GANA quien haga pop en la última!": "Today whoever pops the last one WINS!",
@@ -28,7 +28,7 @@ IDIOMA.add({
   "¡En el Valle también vale en diagonal!": "In the Valley, diagonals count too!",
   "Manía del jefe: como mucho 3 por turno.": "Boss quirk: 3 at most per turn.",
   "Manía del jefe: 2 o más por turno, si quedan.": "Boss quirk: at least 2 per turn, if there are.",
-  "Manía del jefe: no repitas su línea.": "Boss quirk: don't repeat their line.",
+  "Manía del jefe: no repitas su línea. ¡Cruzarla sí vale!": "Boss quirk: don't repeat their line. Crossing it is fine!",
   "Quien haga pop en la dorada repite turno.": "Whoever pops the golden one goes again.",
   "Manía del jefe: puedes jugar en dos líneas.": "Boss quirk: you can play on two lines.",
   "Las de nata del jefe aguantan un pop.": "The boss's cream bubbles take one pop.",

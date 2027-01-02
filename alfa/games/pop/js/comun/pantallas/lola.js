@@ -38,7 +38,7 @@ const PP_TUTO = {
   diagonal: [{ t: '¡En el Valle también vale en diagonal!' }],
   mania_tope3: [{ t: 'Manía del jefe: como mucho 3 por turno.' }],
   mania_minimo2: [{ t: 'Manía del jefe: 2 o más por turno, si quedan.' }],
-  mania_candado: [{ t: 'Manía del jefe: no repitas su línea.' }],
+  mania_candado: [{ t: 'Manía del jefe: no repitas su línea. ¡Cruzarla sí vale!' }],
   mania_dorada: [{ t: 'Quien haga pop en la dorada repite turno.' }],
   mania_dosfilas: [{ t: 'Manía del jefe: puedes jugar en dos líneas.' }],
   mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],

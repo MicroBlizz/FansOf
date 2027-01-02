@@ -1,8 +1,8 @@
 {
- "build": 2219,
- "hash": "682c508",
- "fecha": "2027-01-02T12:53:07Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2220,
+ "hash": "0473172",
+ "fecha": "2027-01-02T13:56:29Z",
+ "mensaje": "Pop: la manía del candado dice que cruzar su línea sí vale",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

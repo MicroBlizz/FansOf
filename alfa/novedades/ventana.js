@@ -1,18 +1,15 @@
-// Fans Of · la ventana NOVEDADES de la librería (index.html de la raíz) y la carga de la versión y las novedades de cada juego.
-// Usa lo que define index.html antes: text(), grab(), show() y fail(). Lo que guarda (ENTRADAS, NOV_BOLETIN) lo usa también biblioteca/tienda.js.
+// Fans Of · la ventana NOVEDADES de /juegos/ y la carga de la versión y las novedades de cada juego.
+// Usa t() y esc() (biblioteca/textos-web.js) y lo que define juegos/index.html antes: text(), grab(), show() y fail(). Lo que guarda (ENTRADAS, NOV_BOLETIN) lo usa también biblioteca/tienda.js.
 'use strict';
 // ---------- la ventana NOVEDADES ----------
 // Nunca se abre sola (ADR 101): si hay algo nuevo desde la última visita en este navegador (un boletín nuevo o la versión nueva de algún juego)
 // el menú y la barra de abajo llevan un número («N nuevas») que la abre al pulsar. Desde la pestaña Novedades del menú se abre siempre, con todo.
 // JUEGOS NUEVOS sale de novedades/lista.js (escrito a mano) y ACTUALIZACIONES, de novedades/resumen.json (el js/novedades.js de cada juego de la portada): la nota entera de su
 // última versión. Siempre enseña todos los juegos.
-// tr() llega con el idioma, que se carga aparte: hasta entonces el texto va tal cual (y la página lo traduce sola al pintarlo)
-const t = (s, datos) => (typeof tr === 'function' ? tr(s, datos) : s);
-const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nov = { fondo: document.getElementById('novedades'), volver: null, pendiente: null };   // pendiente: dar por visto lo nuevo (mostrarAviso)
 const ENTRADAS = {};   // id de tarjeta → { ver, entries, propias, notas, fuente, diccionarios }: los informes de cada juego, para su ficha (biblioteca/tienda.js)
 // el botón de jugar: todo se puede jugar (ADR 106)
-function botonJugar(enlace) { return `<a class="ol" href="${esc(enlace)}">${esc(t('JUGAR'))}</a>`; }
+function botonJugar(enlace) { return `<a class="ol" href="${esc(RUTA_WEB(enlace))}">${esc(t('JUGAR'))}</a>`; }
 // JUEGOS NUEVOS: del boletín de novedades/lista.js (solo el primero), con el color de su tarjeta en la librería
 function pintarNuevos(b) {
   const caja = document.getElementById('nov-nuevos');
@@ -33,7 +30,7 @@ function mejorasHtml(b) {
 }
 // ACTUALIZACIONES: una línea por juego, que se rellena cuando llega su informe; los juegos que salen como nuevos no se repiten
 const nuevos = () => new Set(((NOV_BOLETIN && NOV_BOLETIN.nuevos) || []).map(j => j.tarjeta));
-let NOV_BOLETIN = null, NOV_BOLETINES = [];   // el último boletín (la ventana) y todos (el DESTACADO de biblioteca/tienda.js)
+let NOV_BOLETIN = null, NOV_BOLETINES = [];   // el último boletín (la ventana) y todos (las marcas NUEVO de biblioteca/tienda.js)
 function fila(id, nombre, ver, texto, html) {
   if (nuevos().has(id)) { const f = document.getElementById('act-' + id); if (f) f.remove(); return; }
   let f = document.getElementById('act-' + id);
@@ -68,7 +65,7 @@ function cerrarNovedades() {
   if (location.hash === '#novedades') history.replaceState(null, '', location.pathname + location.search);
   if (nov.volver) nov.volver.focus({ preventScroll: true });
 }
-document.getElementById('abrir-novedades').onclick = e => { e.preventDefault(); abrirNovedades(e.currentTarget); };
+for (const a of document.querySelectorAll('#abrir-novedades, .pn-barra a[data-pn="novedades"]')) a.onclick = e => { e.preventDefault(); abrirNovedades(a); };
 document.getElementById('nov-ok').onclick = cerrarNovedades;
 document.getElementById('nov-x').onclick = cerrarNovedades;
 nov.fondo.addEventListener('click', e => {
@@ -98,10 +95,10 @@ const JUEGOS = juegosDeLaPortada(document, NUCLEO.alfa);
 // fila en ACTUALIZACIONES ni cuentan en el aviso (ya los cuenta el juego de donde salen: propias = false). El historial completo de un juego y su inglés
 // se bajan con historialDe(id), solo cuando se abre su ficha o el desplegable «Novedades» de su tarjeta (lógica en novedades/resumen.js).
 const quitaFila = id => { const f = document.getElementById('act-' + id); if (f) f.remove(); };
-const RESUMEN = text('novedades/resumen.json').then(JSON.parse);
+const RESUMEN = text(RUTA_WEB('novedades/resumen.json')).then(JSON.parse);
 // si el inglés no llega, las notas salen en español (y se dice en la consola)
 const RESUMEN_EN = NUCLEO.idioma === 'es' ? Promise.resolve({})
-  : text('novedades/resumen-en.json').then(JSON.parse).catch(e => { console.warn('Novedades: no se pudo bajar novedades/resumen-en.json, las notas salen en español', e); return {}; });
+  : text(RUTA_WEB('novedades/resumen-en.json')).then(JSON.parse).catch(e => { console.warn('Novedades: no se pudo bajar novedades/resumen-en.json, las notas salen en español', e); return {}; });
 // se pinta con el código ya corrido: así el diccionario del idioma ya está y los textos salen traducidos (sin esperar a las imágenes)
 const cargada = new Promise(r => PUERTA_CARGA.alCodigo(r));
 for (const [id, , nombre] of JUEGOS) fila(id, nombre, '', t('Cargando…'));
@@ -125,7 +122,7 @@ const cargaScript = (() => {
     return hechos.get(src);
   };
 })();
-const historialDe = NOVEDADES_RESUMEN.crearHistorial({ entradas: ENTRADAS, text, grab, cargaScript, enEspanol: () => NUCLEO.idioma === 'es' });
+const historialDe = NOVEDADES_RESUMEN.crearHistorial({ entradas: ENTRADAS, text: ruta => text(RUTA_WEB(ruta)), grab, cargaScript: ruta => cargaScript(RUTA_WEB(ruta)), enEspanol: () => NUCLEO.idioma === 'es' });
 // el desplegable «Novedades» de una tarjeta: al abrirlo se baja el historial y se pinta entero. Un fallo deja lo que se ve (la última nota) y avisa en la consola;
 // al volver a abrirlo se reintenta. Con el historial ya bajado desde la ficha, se pinta sin pedir nada.
 const vistaTarjeta = id => ({ cargando() {}, pinta: entries => show(id, ENTRADAS[id].ver, entries), vigente: () => true,
@@ -137,17 +134,17 @@ function abrirTarjeta(d) {
 }
 document.addEventListener('toggle', e => { abrirTarjeta(e.target); }, true);
 // el boletín se pide sin caché, como los informes de los juegos, para que salga al día en cuanto se publica (una vez: lo usa también el aviso)
-const BOLETIN = text('novedades/lista.js');
-Promise.all([BOLETIN, cargada]).then(([src]) => { NOV_BOLETINES = grab(src, 'NOVEDADES_WEB', '];') || []; NOV_BOLETIN = NOV_BOLETINES[0] || null; for (const id of nuevos()) fila(id); pintarNuevos(NOV_BOLETIN); pintarDestacado(); })
-  .catch(() => { pintarNuevos(null); pintarDestacado(); });
+const BOLETIN = text(RUTA_WEB('novedades/lista.js'));
+Promise.all([BOLETIN, cargada]).then(([src]) => { NOV_BOLETINES = grab(src, 'NOVEDADES_WEB', '];') || []; NOV_BOLETIN = NOV_BOLETINES[0] || null; for (const id of nuevos()) fila(id); pintarNuevos(NOV_BOLETIN); marcarNuevos(); })
+  .catch(() => { pintarNuevos(null); marcarNuevos(); });
 
 // ---------- ¿hay algo nuevo desde la última visita? ----------
 // Se recuerda en este navegador qué boletín y qué versión de cada juego viste. Si cambió algo, sale un número en «Novedades» (la ventana nunca se abre sola, ADR 101).
 const VISTO = 'fansof-novedades-visto';
 const leerVisto = () => { try { const v = JSON.parse(localStorage.getItem(VISTO) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
-// lo nuevo desde la última visita: el número lo pone biblioteca/portada-nueva.js en «Novedades» del menú y de la barra (aviso 'novedades:nuevas'); abrir la ventana lo da por visto
+// lo nuevo desde la última visita: el número lo pone biblioteca/insignia-novedades.js en «Novedades» del menú y de la barra (aviso 'novedades:nuevas'); abrir la ventana lo da por visto
 function mostrarAviso(cambios, guardar) {
-  const nuevas = n => { document.documentElement.dataset.novedadesNuevas = String(n); document.dispatchEvent(new CustomEvent('novedades:nuevas', { detail: { n } })); };
+  const nuevas = n => document.dispatchEvent(new CustomEvent('novedades:nuevas', { detail: { n } }));
   nov.pendiente = () => { nov.pendiente = null; guardar(); nuevas(0); };
   nuevas(cambios.length);
 }

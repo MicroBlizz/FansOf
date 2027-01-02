@@ -32,7 +32,7 @@ const GESTION_NAV = (() => {
   const EN_BARRA = GRUPOS.filter(([g]) => g !== 'ajustes');
   const S = [], el = id => document.getElementById(id);
   const recuerda = {};   // la pestaña abierta en cada grupo o juego
-  let grupo = 'inicio', juego = null, catalogo = [], abiertas = {}, marcas = {}, secciones = {}, avisoMarcas = '', filtroJuegos = '', textoJuegos = '';
+  let grupo = 'inicio', juego = null, catalogo = [], abiertas = {}, marcas = {}, secciones = {}, avisoMarcas = '', avisoCatalogo = '', filtroJuegos = '', textoJuegos = '';
   let mostrada = null, historial = null, pedidoCatalogo = 0, marcador = null, pedidoMarcas = 0;   // la pestaña que se ve, el adaptador del historial, la última petición del catálogo, quien da las marcas y su última petición
   const seccion = s => { S.push(s); };
   const grupoDe = s => s.grupo || GRUPO_DE[s.id] || 'ajustes';
@@ -46,7 +46,7 @@ const GESTION_NAV = (() => {
   const pestana = (s, id) => `<button type="button" data-s="${s.id}"${s.id === id ? ' class="activa"' : ''}>${s.etiqueta}</button>`;
   const opcionesJuegos = () => ({ texto: textoJuegos, filtro: filtroJuegos, secciones, propias: propias(), abiertas, marcas, avisoMarcas });
   function pintaJuegos() {
-    el('pan-juegos').innerHTML = GESTION_CATALOGO.html(catalogo, opcionesJuegos(), esc);
+    el('pan-juegos').innerHTML = (avisoCatalogo ? `<div class="caja aviso">${esc(avisoCatalogo)}</div>` : '') + GESTION_CATALOGO.html(catalogo, opcionesJuegos(), esc);
   }
   function pinta() {
     el('menu').innerHTML = EN_BARRA.map(boton).join('');
@@ -124,12 +124,18 @@ const GESTION_NAV = (() => {
     const s = buscar(id, j); if (!s) return;
     s.etiqueta = texto; const b = el('tabs').querySelector(`button[data-s="${id}"]`); if (b && (!j || j === juego)) b.textContent = texto;
   }
-  // La lista de juegos sale de la biblioteca y el número de tareas, del tablero; si algo falla, se ven los juegos de siempre sin cifras
+  // La lista de juegos sale de biblioteca/juegos.json y el número de tareas, del tablero. Sin catálogo se ven los juegos de siempre y se dice; sin tablero, sin cifras
   // Si se pide otra vez antes de acabar (al abrirse la sesión), solo cuentan las cifras de la última petición: las de antes pueden ser de sin sesión
   async function cargaCatalogo() {
     const esta = ++pedidoCatalogo;
-    try { const r = await fetch('../index.html', { cache: 'no-store' }); catalogo = GESTION_CATALOGO.leer(await r.text()); }
-    catch (e) { catalogo = JUEGOS.map(([id, nombre]) => ({ id, nombre, tipo: 'Prototipo', color: '#56ccf2' })); }
+    try {
+      const r = await fetch('../biblioteca/juegos.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      catalogo = GESTION_CATALOGO.leer(await r.json()); avisoCatalogo = '';
+    } catch (e) {
+      catalogo = JUEGOS.map(([id, nombre]) => ({ id, nombre, tipo: 'Prototipo', color: '#56ccf2' }));
+      avisoCatalogo = `No se ha podido leer el catálogo de juegos (${e.message}): se ven solo los de siempre.`;
+    }
     let cifras = {};
     try { cifras = GESTION_CATALOGO.abiertasPorJuego((await rpc('gestion_tareas', { p_token: leerToken() })).tareas); } catch (e) { cifras = {}; }
     if (esta !== pedidoCatalogo) return;

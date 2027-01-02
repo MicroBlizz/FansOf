@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es" data-raiz="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Juegos en alfa · Fans Of</title>
+<meta name="description" content="La copia de pruebas de los juegos de Fans Of, para probadores.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1730">
+<link rel="icon" href="../core/img/fog-192.png">
+<link rel="stylesheet" href="../core/fuentes/baloo-2.css">
+<link rel="stylesheet" href="../core/fuentes/luckiest-guy.css">
+<link rel="stylesheet" href="../core/css/base.css">
+<link rel="stylesheet" href="../estilo/web.css">
+<link rel="stylesheet" href="../estilo/pie.css">
+<link rel="stylesheet" href="../biblioteca/lista-juegos.css">
+</head>
+<body>
+<script src="../core/js/sistema/splash-web-reglas.js"></script>
+<script src="../core/js/sistema/splash-web.js"></script>
+<script src="../core/js/sistema/idioma-regla.js"></script>
+<script src="../idioma-web.js"></script>
+<script src="../menu.js" data-base="../" data-core="1" data-pagina="juegos-alfa"></script>
+<main>
+  <h1>JUEGOS EN ALFA</h1>
+  <p class="lj-intro" id="ja-intro">Solo para probadores. Comprobando tu cuenta…</p>
+  <div class="ja-lista" id="ja-lista"></div>
+</main>
+<script src="../core/js/nucleo.js?v=0-a2214.58b3510"></script>
+<script src="../core/js/novedades.js"></script>
+<script>
+// La cuenta de la web es la misma de los juegos (core/js/sistema/cuenta.js, mismo navegador = misma sesión). Aquí no hay partida que subir.
+const AJUSTES = { id: 'web', guardado: 'fansof-web' }, SAVE_KEY = AJUSTES.guardado, SAVE = {};
+// los huecos con nombre que usa cuenta.js (en los juegos los pone core/js/sistema/utiles.js, que esta página no carga)
+const HOOKS = {};
+function hook(name, fn) { (HOOKS[name] = HOOKS[name] || []).push(fn); }
+function fire(name, ...a) { let out = ''; for (const fn of HOOKS[name] || []) { const r = fn(...a); if (typeof r === 'string') out += r; } return out; }
+</script>
+<script src="../core/js/cuenta/invitado-prueba.js"></script>
+<script src="../core/js/cuenta/dominio/eleccion.js"></script>
+<script src="../core/js/cuenta/dominio/sincronia.js"></script>
+<script src="../core/js/cuenta/dominio/nombre.js"></script>
+<script src="../core/js/sistema/red-tope.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-almacen.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-ventana.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-duena.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-sesion.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-entrada.js"></script>
+<script src="../core/js/sistema/cuenta.js"></script>
+<script src="../core/js/cuenta/dominio/roles.js"></script>
+<script src="../core/js/cuenta/aplicacion/roles-casos.js"></script>
+<script src="../core/js/cuenta/adaptadores/roles-servidor.js"></script>
+<script src="../core/js/cuenta/adaptadores/roles-almacen.js"></script>
+<script src="../core/js/cuenta/roles.js"></script>
+<script src="../core/js/sistema/flags.js"></script>
+<script src="../core/js/sistema/juegos-portada.js"></script>
+<script src="../core/js/sistema/juegos-portada-datos.js"></script>
+<script>NUCLEO.idiomaSolo({ en: ['../core/idioma/en-raiz.js', '../biblioteca/en.js'] })</script>
+<script>for (const a of document.querySelectorAll('[data-idioma]')) a.onclick = e => { e.preventDefault(); NUCLEO.elegirIdioma(a.dataset.idioma); };</script>
+<script src="../biblioteca/ruta-web.js"></script>
+<script src="../biblioteca/textos-web.js"></script>
+<script src="juegos-alfa.js"></script>
+<script src="../core/js/sistema/analitica.js"></script>
+<script src="../core/js/sistema/visitas.js"></script>
+<script src="../pie.js" defer></script>
+</body>
+</html>

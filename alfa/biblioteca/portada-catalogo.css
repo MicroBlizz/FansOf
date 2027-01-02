@@ -1,9 +1,9 @@
-/* Fans Of · LA PORTADA NUEVA · el catálogo con buscador y orden, la fila de NOVEDADES y LOS MÁS PEDIDOS en fila (tarea #277, ADR 188).
+/* Fans Of · LA PÁGINA DE JUEGOS · el catálogo con buscador y orden (tarea #277, ADR 188).
    Lo pinta biblioteca/portada-catalogo.js (ADR 324).
-   Los grupos de siempre (Nuestros favoritos y Prototipos) se esconden: sus juegos salen todos en la rejilla del catálogo y los favoritos, además, en su fila. El Archivo sigue igual. */
+   Los grupos de tarjetas (favoritos, prototipos y Archivo) no se ven: son los datos del catálogo y de las fichas (agrupar.js). */
 
-#lista-favoritos, #lista-prototipos { display: none; }
-.pn-catalogo [hidden], .pn-fila[hidden], .pn-hoja[hidden], .pn-velo[hidden] { display: none !important; }
+#lista-favoritos, #lista-prototipos, #lista-archivo { display: none; }
+.pn-catalogo [hidden], .pn-hoja[hidden], .pn-velo[hidden] { display: none !important; }
 
 /* ---------- las tarjetas pequeñas: la captura de fondo, el nombre encima y JUGAR abajo ---------- */
 .pn-mini { position: relative; display: flex; flex-direction: column; border: 3px solid var(--outline); border-radius: 16px; overflow: hidden;
@@ -29,7 +29,6 @@
 .pn-mini-img > .pn-sello { top: 46px; }
 .pn-votos { position: absolute; top: 32px; right: 6px; display: flex; gap: 4px; }
 .pn-mini-img:not(:has(.pn-puntos)) .pn-votos { top: 6px; }
-.pn-carril .pn-votos { display: none; }   /* en las filas que se deslizan la tarjeta es estrecha: SÍ / NO solo en la rejilla y en la ficha */
 .pn-votos button { width: 32px; height: 30px; padding: 2px 0 0; border-radius: 9px; }
 .pn-votos svg { width: 20px; height: 20px; }
 .pn-votos button[data-v="1"][aria-pressed="true"] { background: linear-gradient(to bottom, #7be07b, #2f9a3a); }
@@ -38,26 +37,6 @@
 .pn-acciones button:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 .pn-mini-jugar { display: block; text-align: center; text-decoration: none; background: var(--player); color: #fff; border-top: 3px solid var(--outline);
   padding: 9px 4px 6px; font-size: 17px; }
-
-/* ---------- NOVEDADES y LOS MÁS PEDIDOS: filas que se deslizan de lado ---------- */
-.pn-fila { margin-top: 18px; text-align: left; align-self: stretch; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }   /* sin esto, la fila larga estira la página en el móvil */
-.pn-fila > h3.grupo { margin: 0 0 8px; text-align: left; }
-.pn-fila-favoritos { margin-top: 0; }   /* NUESTROS FAVORITOS es un grupo de la biblioteca (subsec), con su título de siempre, no una fila más */
-.pn-fila-favoritos > h3.grupo { text-align: center; }
-.pn-carril, #mas-pedidos .rejilla { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory;
-  padding: 2px 2px 10px; margin: 0 -2px; scrollbar-width: none; overscroll-behavior-x: contain; }
-.pn-carril::-webkit-scrollbar, #mas-pedidos .rejilla::-webkit-scrollbar { display: none; }
-.pn-carril > .pn-mini { flex: none; width: 138px; scroll-snap-align: start; }
-#mas-pedidos .rejilla > .game { flex: none; width: 250px; scroll-snap-align: start; }
-/* en PC caben todos: LOS MÁS PEDIDOS en columnas iguales, sin la cuarta cortada por el borde (Arkioner, 23-11-2026), y los favoritos más grandes */
-@media (min-width: 701px) {
-  #mas-pedidos .rejilla { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; overflow: visible; }
-  #mas-pedidos .rejilla > .game { width: auto; }
-  .pn-fila-favoritos .pn-carril, .pn-fila-jugados .pn-carril { justify-content: center; }
-  .pn-fila-jugados > h3.grupo { text-align: center; }
-  .pn-fila-jugados .pn-carril > .pn-mini { width: 150px; }   /* 6 caben en el ancho de la portada con su borde */
-  .pn-fila-favoritos .pn-carril > .pn-mini { width: 200px; }
-}
 
 /* ---------- TODOS LOS JUEGOS: la barra fija y la rejilla ---------- */
 .pn-catalogo { margin-top: 26px; }

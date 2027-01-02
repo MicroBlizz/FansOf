@@ -1,0 +1,7 @@
+/* Fans Of · LA PÁGINA DE JUEGOS (/juegos/, tarea 925): el ancho de la página y el enlace al Archivo. El bloque de votar, en evoluciona.css; el catálogo, en portada-catalogo.css. */
+html body main { max-width: 1240px; }
+main > section.sec#evoluciona { padding-top: 88px; }
+#biblioteca > h2 { align-self: flex-start; }
+.pn-catalogo { width: 100%; margin-top: 0; }
+.ev-archivo { margin: 0; padding: 26px 0; text-align: center; }
+.ev-archivo a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-weight: 700; font-size: 16px; text-underline-offset: 4px; }

@@ -1,0 +1,23 @@
+/* Fans Of · las páginas de lista de juegos: el Archivo (archivo/, piezas «lj-») y los juegos en alfa (juegos-alfa/, piezas «ja-»). Tarea 925. El menú y la paleta, en estilo/web.css. */
+body { overflow: auto; touch-action: auto; display: block; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 40px; box-sizing: border-box; text-align: left; }
+main h1 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1; color: var(--ink); }
+.lj-intro { margin: 0 0 24px; max-width: 640px; font-size: 17px; font-weight: 600; line-height: 1.45; color: var(--ink-dim); }
+.lj-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.lj-juego { display: flex; overflow: hidden; border: 3px solid var(--outline); border-radius: 18px; background: linear-gradient(170deg, var(--wc), var(--tray) 75%); }
+.lj-juego > img { flex: none; width: 36%; object-fit: cover; }
+.lj-juego > div { display: flex; flex-direction: column; min-width: 0; padding: 16px 18px 18px; }
+.lj-juego h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 23px; line-height: 1.1; color: #fff; }
+.lj-juego p { margin: 8px 0 14px; font-size: 15px; font-weight: 600; line-height: 1.4; color: #fff; }
+.lj-juego p.lj-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: auto 0 0; }
+.lj-jugar { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 5px 20px 0; border: 3px solid var(--outline); border-radius: 14px; box-shadow: 0 4px 0 var(--outline);
+  background: var(--player); color: var(--outline); font-family: var(--font-display); font-size: 18px; text-decoration: none; }
+.lj-enlace { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 700; font-size: 16px; text-underline-offset: 4px; }
+.lj-aviso { font-size: 17px; font-weight: 700; color: var(--ink); }
+.ja-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.ja-lista a { padding: 12px 14px; border: 3px solid var(--outline); border-radius: 14px; background: var(--tray); color: var(--ink); text-decoration: none; }
+.ja-lista b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 20px; color: var(--gold); }
+.ja-lista span { font-size: 14px; font-weight: 600; color: var(--ink-dim); }
+.lj-jugar:focus-visible, .lj-enlace:focus-visible, .ja-lista a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 800px) { .lj-lista { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { main h1 { font-size: 34px; } }

@@ -12,19 +12,19 @@ const ASISTENTE_GUIAS = [
     { donde: ['#m-cuenta'], texto: 'Hay caras de muchos juegos, ordenadas por juego. ¡Yo también salgo!' },
   ] },
   { id: 'buscar', titulo: 'Encontrar un juego', pasos: [
-    { donde: ['#pn-busca', '#biblioteca'], texto: 'Escribe aquí el nombre de un juego o una etiqueta.' },
-    { donde: ['#pn-etiquetas', '#biblioteca'], texto: 'O toca una etiqueta, como Pixel art o Cartas.' },
-    { donde: ['#pn-ordenar', '#biblioteca'], texto: 'Aquí los ordenas: los nuevos, por nombre, los más votados o tus favoritos.' },
+    { donde: ['#pn-busca', 'nav a[href$="juegos/"]'], texto: 'Escribe aquí el nombre de un juego o una etiqueta.' },
+    { donde: ['#pn-etiquetas', 'nav a[href$="juegos/"]'], texto: 'O toca una etiqueta, como Pixel art o Cartas.' },
+    { donde: ['#pn-ordenar', 'nav a[href$="juegos/"]'], texto: 'Aquí los ordenas: los nuevos, por nombre, los más votados o tus favoritos.' },
   ] },
   { id: 'votar', titulo: 'Votar', pasos: [
-    { donde: ['nav.pn-barra a[data-pn="votar"]', '#catalogo', '#biblioteca'], texto: 'Lo que votáis decide en qué juegos nos centramos.' },
-    { donde: ['#pn-rejilla [data-accion="votar"]', '#catalogo', '#biblioteca'], texto: 'Vota SÍ o NO en cada juego. Para votar hace falta cuenta.' },
+    { donde: ['nav.pn-barra a[data-pn="votar"]', '#catalogo', 'nav a[href$="juegos/"]'], texto: 'Lo que votáis decide en qué juegos nos centramos.' },
+    { donde: ['#pn-rejilla [data-accion="votar"]', '#catalogo', 'nav a[href$="juegos/"]'], texto: 'Vota SÍ o NO en cada juego. Para votar hace falta cuenta.' },
   ] },
   { id: 'guardar', titulo: 'Guardar un juego', pasos: [
-    { donde: ['#pn-rejilla .pn-marca', '#catalogo', '#biblioteca'], texto: 'Toca el marcapáginas de un juego para guardarlo. Sin cuenta se guarda en este navegador.' },
+    { donde: ['#pn-rejilla .pn-marca', '#catalogo', 'nav a[href$="juegos/"]'], texto: 'Toca el marcapáginas de un juego para guardarlo. Sin cuenta se guarda en este navegador.' },
   ] },
   { id: 'novedades', titulo: 'Ver las novedades', pasos: [
-    { donde: ['nav.pn-barra a[data-pn="novedades"]', '#pn-fila-novedades'], texto: 'Aquí ves lo último que hemos cambiado en cada juego.' },
+    { donde: ['nav.pn-barra a[data-pn="novedades"]', 'nav a[href*="novedades"]'], texto: 'Aquí ves lo último que hemos cambiado en cada juego.' },
   ] },
   { id: 'lore', titulo: 'La historia', pasos: [
     { donde: ['nav.pn-barra [data-pn="mas"]', 'nav.menu a[href$="lore/"]'], texto: 'Aquí te cuento quién es quién y por qué Microblizz nos quiere cerrar.' },

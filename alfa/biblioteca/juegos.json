@@ -1,5 +1,5 @@
 {
- "que_es": "Catálogo de juegos (ADR 198): lo genera herramientas/juegos_catalogo.py a partir de las tarjetas de index.html y de biblioteca/anuncios/. No se edita a mano.",
+ "que_es": "Catálogo de juegos (ADR 198): lo genera herramientas/juegos_catalogo.py a partir de las fichas de juegos/index.html y de biblioteca/anuncios/. No se edita a mano.",
  "juegos": [
   {
    "id": "rumble",
@@ -11,7 +11,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": true
+   "favorito": true,
+   "color": "#8a3a12",
+   "etiqueta": "Estrategia"
   },
   {
    "id": "td",
@@ -22,7 +24,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#1d3f8a",
+   "etiqueta": "Defensa de torres"
   },
   {
    "id": "rouflage",
@@ -34,7 +38,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": true
+   "favorito": true,
+   "color": "#7a8c1c",
+   "etiqueta": "Escondite"
   },
   {
    "id": "karts",
@@ -46,7 +52,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": true
+   "favorito": true,
+   "color": "#b3261e",
+   "etiqueta": "Carreras"
   },
   {
    "id": "ratkov",
@@ -57,7 +65,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#c4581a",
+   "etiqueta": "Extracción"
   },
   {
    "id": "jump",
@@ -68,7 +78,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#8a68d8",
+   "etiqueta": "Saltos"
   },
   {
    "id": "crush",
@@ -79,7 +91,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#c35b9e",
+   "etiqueta": "Puzle"
   },
   {
    "id": "survivors",
@@ -90,7 +104,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2f7a2a",
+   "etiqueta": "Acción"
   },
   {
    "id": "tacticas",
@@ -101,7 +117,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#5b2a9a",
+   "etiqueta": "Por turnos"
   },
   {
    "id": "roguelite",
@@ -112,7 +130,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#9a2f86",
+   "etiqueta": "Roguelite"
   },
   {
    "id": "dungeons",
@@ -123,7 +143,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#5a2a9a",
+   "etiqueta": "Roguelike"
   },
   {
    "id": "recruit",
@@ -135,7 +157,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#c98a12",
+   "etiqueta": "Acción"
   },
   {
    "id": "nova",
@@ -149,7 +173,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#1b3a8c",
+   "etiqueta": "Espacial"
   },
   {
    "id": "armada",
@@ -160,7 +186,9 @@
    ],
    "cartel": false,
    "estado": "alfa",
-   "favorito": false
+   "favorito": false,
+   "color": "#12324a",
+   "etiqueta": "Espacial"
   },
   {
    "id": "shelter",
@@ -171,7 +199,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2f8a3c",
+   "etiqueta": "Aventura"
   },
   {
    "id": "soccer",
@@ -182,7 +212,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2d9a46",
+   "etiqueta": "Deportes"
   },
   {
    "id": "basement",
@@ -193,7 +225,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#ff8a2a",
+   "etiqueta": "Acción"
   },
   {
    "id": "zombies",
@@ -204,7 +238,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#6a9a3a",
+   "etiqueta": "Supervivencia"
   },
   {
    "id": "wings",
@@ -215,7 +251,9 @@
    ],
    "cartel": false,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2a62c8",
+   "etiqueta": "Acción"
   },
   {
    "id": "spy",
@@ -226,7 +264,9 @@
    ],
    "cartel": false,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#0e9f8a",
+   "etiqueta": "Sigilo"
   },
   {
    "id": "auto",
@@ -237,7 +277,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#b8501a",
+   "etiqueta": "Acción"
   },
   {
    "id": "asalto",
@@ -248,7 +290,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#7c4b2a",
+   "etiqueta": "Autobatalla"
   },
   {
    "id": "kingdom",
@@ -259,7 +303,9 @@
    ],
    "cartel": false,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2f6b3a",
+   "etiqueta": "Autobatalla"
   },
   {
    "id": "goose",
@@ -270,7 +316,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#8a5a1e",
+   "etiqueta": "Acción"
   },
   {
    "id": "vikings",
@@ -281,7 +329,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#8a5a32",
+   "etiqueta": "Estrategia"
   },
   {
    "id": "merge",
@@ -292,7 +342,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#4f9a32",
+   "etiqueta": "Puzle"
   },
   {
    "id": "swipe",
@@ -303,7 +355,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#c2432e",
+   "etiqueta": "Roguelike"
   },
   {
    "id": "panic",
@@ -314,7 +368,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#ff5fa2",
+   "etiqueta": "Arcade"
   },
   {
    "id": "pop",
@@ -326,6 +382,8 @@
    "cartel": true,
    "estado": "vivo",
    "favorito": true,
+   "color": "#ff6ec7",
+   "etiqueta": "Puzle",
    "play": {
     "paquete": "games.fansof.pop",
     "grupo": "https://groups.google.com/g/fansof-probadores",
@@ -344,7 +402,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#1f8a4c",
+   "etiqueta": "Arcade"
   },
   {
    "id": "beams",
@@ -356,7 +416,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#0b4a8a",
+   "etiqueta": "Matamarcianos"
   },
   {
    "id": "decks",
@@ -367,7 +429,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#5b2a9a",
+   "etiqueta": "Cartas"
   },
   {
    "id": "boom",
@@ -378,7 +442,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#d9631a",
+   "etiqueta": "Artillería"
   },
   {
    "id": "cooking",
@@ -389,7 +455,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#ffcb3d",
+   "etiqueta": "Cocina"
   },
   {
    "id": "taxi",
@@ -400,7 +468,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#e0a20f",
+   "etiqueta": "Conducción"
   },
   {
    "id": "paperwork",
@@ -411,7 +481,9 @@
    ],
    "cartel": false,
    "estado": "alfa",
-   "favorito": false
+   "favorito": false,
+   "color": "#3a2b52",
+   "etiqueta": "Idle"
   },
   {
    "id": "tiny",
@@ -422,7 +494,9 @@
    ],
    "cartel": false,
    "estado": "alfa",
-   "favorito": false
+   "favorito": false,
+   "color": "#2f5f8a",
+   "etiqueta": "Supervivencia"
   },
   {
    "id": "toys",
@@ -433,7 +507,9 @@
    ],
    "cartel": false,
    "estado": "alfa",
-   "favorito": false
+   "favorito": false,
+   "color": "#124a44",
+   "etiqueta": "Roguelike"
   },
   {
    "id": "rally",
@@ -444,7 +520,9 @@
    ],
    "cartel": false,
    "estado": "alfa",
-   "favorito": false
+   "favorito": false,
+   "color": "#c9560a",
+   "etiqueta": "Carreras"
   },
   {
    "id": "puertas",
@@ -455,7 +533,9 @@
    ],
    "cartel": false,
    "estado": "alfa",
-   "favorito": false
+   "favorito": false,
+   "color": "#e2452f",
+   "etiqueta": "Arcade"
   },
   {
    "id": "squish",
@@ -466,7 +546,9 @@
    ],
    "cartel": false,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#0f8f7c",
+   "etiqueta": "Puzle"
   },
   {
    "id": "tapas",
@@ -477,7 +559,9 @@
    ],
    "cartel": false,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#c4512f",
+   "etiqueta": "Ritmo"
   },
   {
    "id": "pinball",
@@ -488,7 +572,9 @@
    ],
    "cartel": false,
    "estado": "alfa",
-   "favorito": false
+   "favorito": false,
+   "color": "#135fcd",
+   "etiqueta": "Pinball"
   },
   {
    "id": "chef",
@@ -499,7 +585,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#8a4a1a",
+   "etiqueta": "Cocina"
   },
   {
    "id": "rumble-v2",
@@ -510,7 +598,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2f7a4a",
+   "etiqueta": "Estrategia"
   },
   {
    "id": "rumble-3d",
@@ -521,7 +611,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#a3325e",
+   "etiqueta": "3D"
   },
   {
    "id": "tactics-advance",
@@ -532,7 +624,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2f4fae",
+   "etiqueta": "Tácticas"
   },
   {
    "id": "terminal-shock",
@@ -543,7 +637,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#0f5450",
+   "etiqueta": "Terror"
   },
   {
    "id": "dark",
@@ -554,7 +650,10 @@
    ],
    "cartel": false,
    "estado": "archivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#4a1f7a",
+   "etiqueta": "Mazmorras",
+   "archivo": "Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vota aquí."
   },
   {
    "id": "island",
@@ -565,7 +664,9 @@
    ],
    "cartel": true,
    "estado": "vivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#c9741a",
+   "etiqueta": "Plataformas"
   },
   {
    "id": "pets",
@@ -576,7 +677,10 @@
    ],
    "cartel": true,
    "estado": "archivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#6a3fb8",
+   "etiqueta": "Mascota virtual",
+   "archivo": "Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vota aquí."
   },
   {
    "id": "skate",
@@ -587,7 +691,10 @@
    ],
    "cartel": false,
    "estado": "archivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#e8731a",
+   "etiqueta": "Runner",
+   "archivo": "Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vota aquí."
   },
   {
    "id": "air",
@@ -598,7 +705,10 @@
    ],
    "cartel": false,
    "estado": "archivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#2a62c8",
+   "etiqueta": "Acción",
+   "archivo": "Lo sustituye Fans of Wings y lo archivamos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vota aquí."
   },
   {
    "id": "rumble-clasico",
@@ -609,7 +719,10 @@
    ],
    "cartel": false,
    "estado": "archivo",
-   "favorito": false
+   "favorito": false,
+   "color": "#8a3a12",
+   "etiqueta": "Estrategia",
+   "archivo": "Guardado como recuerdo: es Fans of Rumble con los dibujos de siempre, de antes del arte pintado. Se juega tal cual está."
   }
  ]
 }

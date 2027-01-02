@@ -1,5 +1,7 @@
 // Fans of Pop · el DIBUJO de las mecánicas de mundo (tarea 1012): la bola de nieve y sus flechas, el aro del carrusel y la tetera con su nivel de té;
-// de la región 6 (tarea 744), las escondidas, los números de los expedientes, las cerradas atenuadas y el destello al destaparse.
+// de la región 6 (tarea 744), las escondidas, los números de los expedientes, las cerradas atenuadas y el destello al destaparse
+// (la muralla, las antorchas y la grúa, en mecanicas-r6-dibujo.js; los charcos, en mecanicas-r6b-dibujo.js; las islas espejo y
+// la serpiente, en mecanicas-r6c-dibujo.js).
 // Con los dibujos de Yoshi (mec-bola, mec-tetera, mec-carrusel) si han llegado; si no, pintados aquí. Las reglas, en mundos/mecanicas/mecanicas.js.
 // Lo llaman ppPintaTablero (pintar.js: pinta y centro) y ppFxToque (efectos.js: toque).
 'use strict';
@@ -13,10 +15,16 @@ const PP_MEC_DIBUJO = (() => {
     if (anim.t0 === null) anim.t0 = t;
     return Math.min(1, (t - anim.t0) / dura);
   };
-  function destapa(T, celdas) { if (T.mec && celdas.length) brillo = { e: T.mec, celdas, t0: null }; }
+  function destapa(T, celdas) {
+    if (!T.mec || !celdas.length) return;
+    brillo = { e: T.mec, celdas, t0: null };
+    if (T.mec.muro) { ppFlota(tr('¡Se abre la muralla!'), null, 'medio', '#e07a00'); play('ppPremio'); }
+  }
   function toque(T, r) {
     const e = T.mec; if (!e) return;
     if (r.destapadas) destapa(T, r.destapadas);
+    if (r.resbala) PP_MEC_R6B_DIBUJO.resbala(e, r.resbala);
+    PP_MEC_R6C_DIBUJO.toque(e, r);
     if (r.camino) anim = { e, tipo: 'rueda', desde: r.desde, t0: null };
     else if (r.chorro !== null) anim = { e, tipo: 'chorro', fila: r.chorro, t0: null };
     else if (r.gira) anim = { e, tipo: 'gira', t0: null };
@@ -115,8 +123,9 @@ const PP_MEC_DIBUJO = (() => {
     for (let k = 0; k < 6; k++) disco(c, ax + (punta - ax) * (k + 0.5) / 6, ay - g.celda * (0.4 + f * 1.2 + (k % 2) * 0.3), g.celda * 0.16, 'rgba(255,255,255,0.7)');
     c.restore();
   }
-  // una escondida: en vez de burbuja, un hueco con el borde a trazos (true: no pintes la burbuja)
+  // una escondida o una de detrás de la muralla: en vez de burbuja, un hueco a trazos o un sillar (true: no pintes la burbuja)
   function tapa(c, T, g, i, x, y) {
+    if (T.mec && T.mec.muro && T.mec.muro.includes(i)) { PP_MEC_R6_DIBUJO.piedra(c, g, i, x, y); return true; }
     if (!T.mec || !T.mec.ocultas || !T.mec.ocultas.includes(i)) return false;
     const r = g.celda * 0.4;
     c.save();
@@ -155,6 +164,12 @@ const PP_MEC_DIBUJO = (() => {
   const PINTA = {
     bola, carrusel: aro, tetera: (c, T, g, t) => { tetera(c, T, g, t); chorro(c, T, g, t); },
     camuflaje: destello, orden: (c, T, g, t) => { numeros(c, T, g, t); destello(c, T, g, t); },
+    grua: (c, T, g, t) => { destello(c, T, g, t); PP_MEC_R6_DIBUJO.grua(c, T, g, t); },
+    muralla: (c, T, g, t) => { PP_MEC_R6_DIBUJO.antorchas(c, T, g, t); destello(c, T, g, t); },
+    charco: (c, T, g, t) => PP_MEC_R6B_DIBUJO.charcos(c, T, g, t),
+    horda: () => {},   // lo suyo va fuera del tablero: el marcador (ppPintaSala) y la ventana (partida/horda.js)
+    espejo: (c, T, g, t) => PP_MEC_R6C_DIBUJO.espejo(c, T, g, t),
+    serpiente: (c, T, g, t) => PP_MEC_R6C_DIBUJO.serpiente(c, T, g, t),
   };
   function pinta(c, T, g, t) { if (T.mec) PINTA[T.mec.tipo](c, T, g, t); }
   return Object.freeze({ pinta, centro, toque, tapa, destapa });

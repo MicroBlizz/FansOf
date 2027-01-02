@@ -1,864 +1,1434 @@
-// Fans Of · paquete paquetes/portada-5.js (construir, ADR 276): 6 archivos; la tabla de líneas va en paquetes/portada-5.js.lineas.json
-// Fans Of · web · las REGLAS del asistente CrazyBunny (tarea 659): qué saludo toca por la hora, qué fiesta es hoy, qué curiosidad sale,
-// cuántos toques rápidos llevas, qué palabra secreta has escrito y qué secretos se desbloquean al visitar o al descubrir.
-// Puro: sin pantalla, reloj, azar ni almacenamiento (la hora, la fecha y el azar se le pasan). Lo usa asistente.js; se prueba con node:test.
+// Fans Of · paquete paquetes/portada-5.js (construir, ADR 276): 28 archivos; la tabla de líneas va en paquetes/portada-5.js.lineas.json
+// Fans Of · LA WEB · la ruta de un archivo de la web desde cualquier página (tarea 925): la portada está en la raíz y /juegos/ y /archivo/, una carpeta más adentro.
+// Cada página lo dice en su <html data-raiz="../">; sin nada, está en la raíz. RUTA_WEB('games/pop/') → 'games/pop/' en la portada y '../games/pop/' en /juegos/.
 'use strict';
-const ASISTENTE_REGLAS = (() => {
-  const TOTAL = 30;                 // secretos que hay (ASISTENTE_FRASES.SECRETOS)
-  const COLECCIONISTA = 15;         // con estos secretos el dron se vuelve dorado
-  const GUIAS = 8;                  // guías de AYÚDAME (asistente-guias.js)
-  const RAPIDO_MS = 650;            // dos toques más separados que esto ya no cuentan como seguidos
-  const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
-  const PALABRAS = { microblizz: 'microblizz', zanahoria: 'zanahoria', lola: 'lola' };
+const RUTA_WEB = ruta => (document.documentElement.dataset.raiz || '') + ruta;
 
-  /** La franja del saludo según la hora (0-23): 6-13 días, 14-20 tardes, el resto noches. */
-  const franja = hora => (hora >= 6 && hora < 14 ? 'dias' : hora >= 14 && hora < 21 ? 'tardes' : 'noches');
+;
+// Fans Of · LA WEB · los dos ayudantes de texto de las páginas con núcleo: t(frase, datos) traduce y esc(x) deja un texto listo para meterlo en HTML.
+// tr() llega con el idioma, que se carga aparte: hasta entonces el texto va tal cual (y la página lo traduce sola al pintarlo).
+'use strict';
+const t = (s, datos) => (typeof tr === 'function' ? tr(s, datos) : s);
+const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  /** La fiesta de hoy (mes 1-12, día 1-31) o null. */
-  function fiesta(mes, dia) {
-    if (mes === 10 && dia === 31) return 'halloween';
-    if (mes === 12 && dia >= 24 && dia <= 26) return 'navidad';
-    if (mes === 12 && dia === 28) return 'inocentes';
-    if ((mes === 12 && dia === 31) || (mes === 1 && dia === 1)) return 'anonuevo';
-    if (mes === 2 && dia === 14) return 'sanvalentin';
-    return null;
+;
+// Fans Of · LA WEB · lo público del servidor (votos, guardados y puntos), sin sesión: así quien solo mira no crea una cuenta de invitado.
+// SERVIDOR_PUBLICO.pide(función, alLlegar, alRendirse): si no contesta, se vuelve a pedir a los 5, 15 y 45 s; agotados, alRendirse(error). Lo usan votos.js, pagina-juegos.js y portada.js.
+'use strict';
+const SERVIDOR_PUBLICO = (() => {
+  const URL_BASE = 'https://awivkedbmumwnkqlfixm.supabase.co', CLAVE = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';   // públicos: las reglas las pone la base de datos
+  const REINTENTOS = [5, 15, 45];
+  const avisa = e => console.warn('servidor: no ha contestado', e);
+  function pide(rpc, alLlegar, alRendirse = avisa, intento = 0) {
+    const fallo = e => { if (intento < REINTENTOS.length) setTimeout(() => pide(rpc, alLlegar, alRendirse, intento + 1), REINTENTOS[intento] * 1000); else alRendirse(e); };
+    fetch(URL_BASE + '/rest/v1/rpc/' + rpc, { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(rpc + ': ' + r.status))))
+      .then(alLlegar, fallo);   // un fallo dentro de alLlegar no se reintenta: es de programación y sale en la consola
+  }
+  return Object.freeze({ pide });
+})();
+
+;
+// Fans Of · LA PORTADA · qué marcas lleva cada tarjeta tras los cambios de /gestion → Juegos (ADR 203). Regla pura: sin pantalla, almacenamiento ni red.
+// La usa biblioteca/portada-juegos.js. Cada tarjeta se describe con lo que dice el repo en su <section> de index.html:
+//   { id, tipo: 'Prototipo'|'Archivo', favorito, archivo: texto de data-archivo, alfa: lleva data-alfa }.
+// De ahí sale el catálogo que pide JUEGOS_PORTADA (core/js/sistema/juegos-portada.js), con el mismo estado que herramientas/juegos_catalogo.py,
+// y, con las filas y la plataforma, las marcas que hacen que grupos.js, agrupar.js y tienda.js la pinten en su sitio:
+//   archivo    → data-tipo «Archivo», sin data-favorito (un favorito archivado deja de serlo) y data-archivo con su motivo (el del repo o, si no tenía, el de siempre).
+//   favoritos  → data-tipo «Prototipo», con data-favorito y sin data-archivo.
+//   prototipos → data-tipo «Prototipo», sin data-favorito ni data-archivo.
+//   oculta     → fuera de la portada (hidden).
+'use strict';
+const PORTADA_JUEGOS_REGLA = (() => {
+  const TEXTO_ARCHIVO = 'Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vota aquí.';   // su inglés, en biblioteca/en.js
+
+  const estadoDe = r => {
+    if (r.tipo === 'Archivo') return 'archivo';
+    return r.alfa ? 'alfa' : 'vivo';
+  };
+  const catalogoDe = repos => repos.map(r => ({ id: r.id, estado: estadoDe(r), favorito: !!r.favorito }));
+
+  const marcasDe = (repo, seccion) => {
+    if (seccion === 'archivo') return { tipo: 'Archivo', favorito: false, archivo: repo.archivo || TEXTO_ARCHIVO };
+    return { tipo: 'Prototipo', favorito: seccion === 'favoritos', archivo: '' };
+  };
+
+  // Una entrada congelada por tarjeta, en su orden: { id, seccion, tipo, favorito, archivo, oculta }. Sin filas, las marcas son las del repo.
+  const plan = (repos, filas, plataforma) => JUEGOS_PORTADA.aplica(catalogoDe(repos), filas, plataforma).map((a, i) => Object.freeze({
+    id: a.id, seccion: a.seccion, ...marcasDe(repos[i], a.seccion), oculta: !a.enPortada,
+  }));
+
+  // ¿Cambia algo de lo que se ve entre dos planes? (para recolocar solo si hace falta)
+  const difieren = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+
+  return Object.freeze({ catalogoDe, plan, difieren, TEXTO_ARCHIVO });
+})();
+
+;
+// Fans Of · LA WEB · los juegos como datos (tarea 925): del catálogo (biblioteca/juegos.json) y los cambios de /gestion → Juegos (ADR 203) a lo que pintan la portada, el Archivo
+// y Mi cuenta. Regla pura: sin pantalla, red ni almacenamiento. Usa PORTADA_JUEGOS_REGLA (portada-juegos-regla.js); la ruta de cada archivo se la dan (ruta-web.js).
+'use strict';
+const JUEGOS_DATOS_REGLA = (() => {
+  const repoDe = j => ({ id: j.id, tipo: j.estado === 'archivo' ? 'Archivo' : 'Prototipo', favorito: j.favorito, archivo: j.archivo || '', alfa: j.estado === 'alfa' });
+  // un juego listo para pintar: seccion es 'favoritos', 'prototipos' o 'archivo'; cartel, su dibujo o su primera captura
+  function juegoDe(j, p, ruta) {
+    const captura = ruta('biblioteca/capturas/' + j.capturas[0]);
+    return Object.freeze({ id: j.id, tarjeta: 'g-' + j.id, nombre: j.nombre, color: j.color, etiqueta: j.etiqueta, seccion: p.seccion, archivo: p.archivo,
+      jugar: ruta(`games/${j.id}/`), ficha: ruta('juegos/#juego-' + j.id), captura, cartel: j.cartel ? ruta(`biblioteca/anuncios/${j.id}.jpg`) : captura });
+  }
+  // los que se ven, en el orden del catálogo: fuera los que /gestion quita y, en la web pública, los que solo existen en la alfa
+  function visibles(catalogo, filas, plataforma, ruta) {
+    const juegos = catalogo.juegos.filter(j => j.estado !== 'alfa' || plataforma === 'alfa');
+    const plan = PORTADA_JUEGOS_REGLA.plan(juegos.map(repoDe), filas, plataforma);
+    return juegos.map((j, i) => (plan[i].oculta ? null : juegoDe(j, plan[i], ruta))).filter(Boolean);
+  }
+  return Object.freeze({ visibles });
+})();
+
+;
+// Fans Of · LA WEB · baja el catálogo de juegos (biblioteca/juegos.json) una vez y lo da listo para pintar (tarea 925). JUEGOS_DATOS.lista() es una promesa con los juegos que se
+// ven, con los cambios de /gestion que haya guardados en este navegador. Si no llega, la promesa falla y quien la pide decide qué enseñar; la siguiente vez se vuelve a pedir.
+'use strict';
+const JUEGOS_DATOS = (() => {
+  let bajada = null;
+  const baja = () => fetch(RUTA_WEB('biblioteca/juegos.json'), { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('juegos.json: ' + r.status); return r.json(); });
+  function lista() {
+    if (!bajada) { bajada = baja(); bajada.catch(() => { bajada = null; }); }   // el fallo lo recibe quien llama: aquí solo se olvida para poder reintentar
+    return bajada.then(c => JUEGOS_DATOS_REGLA.visibles(c, JUEGOS_PORTADA_DATOS.filas(), JUEGOS_PORTADA_DATOS.plataforma(), RUTA_WEB));
+  }
+  return Object.freeze({ lista });
+})();
+
+;
+// Fans Of · TRANSICION_PESTANAS (tarea 517, paso 3): al cambiar de pestaña en Mi cuenta (MIS JUEGOS, AJUSTES) el contenido se desliza desde el lado
+// al que se va: hacia la derecha entra por la derecha, hacia la izquierda por la izquierda. El movimiento lo hace
+// biblioteca/transicion-pestanas.css con la clase del panel. Lo llama pintarPestana() de biblioteca/cuenta-web.js; devuelve true si animó.
+'use strict';
+const TRANSICION_PESTANAS = (() => {
+  const activa = () => !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // entra(panel, orden, desde, hasta): `orden` es la lista de pestañas de izquierda a derecha; `desde` y `hasta` son dos de ellas.
+  function entra(panel, orden, desde, hasta) {
+    const a = orden.indexOf(desde), b = orden.indexOf(hasta);
+    if (a < 0 || b < 0 || a === b || !activa()) return false;
+    panel.classList.remove('tp-der', 'tp-izq');
+    void panel.offsetWidth;   // sin esto, volver a poner la misma clase no repite la animación
+    panel.classList.add(b > a ? 'tp-der' : 'tp-izq');
+    return true;
+  }
+  return { entra };
+})();
+if (typeof module !== 'undefined') module.exports = TRANSICION_PESTANAS;
+
+;
+// Fans Of · TRANSICION_CABECERA (tarea 517, paso 5): la cabecera de la web (el menú de arriba con su logo) se encoge al bajar y vuelve a su tamaño arriba del todo.
+// Pone la clase `menu-chico` en <html> pasados LIMITE píxeles de scroll (el tamaño lo cambia biblioteca/transicion-cabecera.css)
+// y mantiene --pn-menu-alto (lo que baja la barra del buscador pegada debajo) al día mientras el menú cambia de alto.
+'use strict';
+const TRANSICION_CABECERA = (() => {
+  const LIMITE = 40, CLASE = 'menu-chico';
+  let mira = null;
+  const raiz = () => document.documentElement;
+  const alScroll = () => raiz().classList.toggle(CLASE, scrollY > LIMITE);
+  const alto = menu => raiz().style.setProperty('--pn-menu-alto', menu.offsetHeight + 'px');
+  function encender() {
+    addEventListener('scroll', alScroll, { passive: true }); alScroll();
+    const menu = document.querySelector('nav.menu');
+    if (menu && typeof ResizeObserver === 'function') { mira = new ResizeObserver(() => alto(menu)); mira.observe(menu); }
+  }
+  encender();
+  return { CLASE, LIMITE };
+})();
+if (typeof module !== 'undefined') module.exports = TRANSICION_CABECERA;
+
+;
+// Fans Of · LA WEB · MIS_VOTOS: tus juegos guardados y lo que has votado hoy, recordados en este navegador (tarea 925). Los usan los botones de /juegos/ (votos.js) y
+// Mi cuenta → MIS JUEGOS (cuenta-pestanas.js), que también sale en la portada. Los ids son de tarjeta: 'g-pop'.
+'use strict';
+const MIS_VOTOS = (() => {
+  const GUARDADO = 'fansof-favoritos', CACHE = 'fansof-votos-hoy';
+  const lee = clave => { try { return localStorage.getItem(clave); } catch (e) { return null; /* sin almacenamiento */ } };
+  const escribe = (clave, v) => { try { localStorage.setItem(clave, JSON.stringify(v)); } catch (e) { /* sin almacenamiento: vale mientras la página esté abierta */ } };
+  const desJson = texto => { try { return JSON.parse(texto); } catch (e) { return null; /* guardado roto: como si no hubiera nada */ } };
+
+  // ---------- guardados ----------
+  function guardados() { const l = desJson(lee(GUARDADO)); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; }
+  const guarda = l => escribe(GUARDADO, l);
+  // los de la cuenta y los de este navegador se juntan, y los que solo estaban aquí suben. rpc: la llamada al servidor con la sesión; vale: ¿sigue siendo un juego de la web?
+  async function sincroniza(rpc, vale) {
+    const nube = ((await rpc('mis_favoritos', {})) || []).map(n => 'g-' + n).filter(vale), aqui = guardados();
+    for (const id of aqui.filter(x => !nube.includes(x) && vale(x))) {
+      rpc('poner_favorito', { p_juego: id.slice(2), p_si: true }).catch(e => console.warn('guardados: no ha subido ' + id, e));
+    }
+    const juntos = [...new Set([...aqui, ...nube])];
+    guarda(juntos);
+    return juntos;
   }
 
-  /** El estado guardado, siempre válido aunque venga roto o de una versión vieja. */
-  function limpia(e) {
-    const lista = (v, max) => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string'))].slice(-max) : []);
-    const o = e && typeof e === 'object' ? e : {};
-    return {
-      secretos: lista(o.secretos, TOTAL), dias: lista(o.dias, 10), guias: lista(o.guias, GUIAS),
-      hoy: typeof o.hoy === 'string' ? o.hoy : '', vecesHoy: Number.isInteger(o.vecesHoy) && o.vecesHoy > 0 ? o.vecesHoy : 0,
-      voz: o.voz !== false, esquina: o.esquina === true,
+  // ---------- lo votado hoy ----------
+  // Se apunta aquí para marcar el botón; el servidor es quien manda (si ya habías votado, contesta ya_votado).
+  // El formateador se crea una vez: crearlo cuesta (en un móvil, varios ms) y se pregunta por cada tarjeta al pintar (tarea 510 del tablero)
+  const FECHA_MADRID = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });
+  // Lo leído se recuerda mientras el texto guardado y el día no cambien: el catálogo pregunta por cada tarjeta a cada aviso. Nadie lo modifica (apunta() hace uno nuevo).
+  let leido = { texto: null, hoy: '', c: null };
+  function deHoy() {
+    const hoy = FECHA_MADRID.format(new Date()), texto = lee(CACHE);
+    if (leido.c && leido.texto === texto && leido.hoy === hoy) return leido.c;
+    const c = desJson(texto);
+    leido = { texto, hoy, c: c && c.dia === hoy ? c : { dia: hoy, v: {} } };
+    return leido.c;
+  }
+  const voto = (id, ver) => deHoy().v[id + '|' + ver] || 0;
+  function apunta(id, ver, v) { const c = deHoy(); escribe(CACHE, { ...c, v: { ...c.v, [id + '|' + ver]: v } }); }
+  // [{ tarjeta, voto }], uno por juego aunque se haya votado en varias versiones
+  function votosDeHoy() {
+    const v = new Map(Object.entries(deHoy().v).map(([k, x]) => [k.split('|')[0], x]));
+    return [...v].map(([tarjeta, x]) => ({ tarjeta, voto: x }));
+  }
+  return Object.freeze({ guardados, guarda, sincroniza, voto, apunta, votosDeHoy });
+})();
+
+;
+// Fans Of · las caras de cuenta: las caras que se pueden elegir para la cuenta en la web (menú y Mi cuenta), agrupadas por juego.
+// Solo datos y funciones puras: los grupos con sus ids y la ruta de cada imagen (biblioteca/caras/<grupo>/<personaje>.png, pintadas por
+// herramientas/caras/pintar-caras.js con el marco de avatar de core). La web usa esas imágenes y NO carga los dibujos de los personajes.
+// Las 24 de la serie llevan la id sin prefijo ('bunny'); las de un juego, 'juego:personaje' ('pop:lola'): es el formato que valida el servidor.
+'use strict';
+const CARAS_CUENTA = (() => {
+  const GRUPOS = [
+    { grupo: 'serie', nombre: 'Fans Of', ids: ['bunny', 'fox', 'squirrel', 'huron', 'necrolord', 'ghostmage', 'banshee', 'twitchking', 'hater', 'epicchampion', 'thundergod', 'medusa',
+      'cybermarine', 'hackerkid', 'memelord', 'synthcat', 'progamer', 'vikingo', 'heroe', 'detective', 'ceo', 'becario', 'soportebot', 'plusbot', 'beaver', 'meercat', 'junkcoon', 'mechavaca'] },
+    { grupo: 'pop', nombre: 'Fans of Pop', ids: ['pop:lola', 'pop:bunny', 'pop:becario', 'pop:cofre', 'pop:ceo', 'pop:copito', 'pop:medusa', 'pop:algodon',
+      'pop:nubecita', 'pop:hada', 'pop:sirena', 'pop:maneki', 'pop:astro'] },
+    { grupo: 'rouflage', nombre: 'Fans of Rouflage', ids: ['rouflage:colado'] },
+  ];
+  const grupos = Object.freeze(GRUPOS.map(g => Object.freeze({ ...g, ids: Object.freeze([...g.ids]) })));
+  const ids = Object.freeze(grupos.flatMap(g => g.ids));
+  const dentro = new Set(ids);
+  // el grupo de una id y su personaje: 'pop:lola' es del grupo pop y personaje lola; sin prefijo, de la serie
+  const partes = id => { const i = id.indexOf(':'); return i < 0 ? ['serie', id] : [id.slice(0, i), id.slice(i + 1)]; };
+  // la imagen de una cara; raiz es lo que lleva delante la página para llegar a la raíz de la web ('' o '../'); null si la id no está en la lista
+  const ruta = (id, raiz = '') => {
+    if (typeof id !== 'string' || !dentro.has(id)) return null;
+    const [grupo, personaje] = partes(id);
+    return raiz + 'biblioteca/caras/' + grupo + '/' + personaje + '.png';
+  };
+  const vale = id => typeof id === 'string' && dentro.has(id);
+  const caras = Object.freeze({ grupos, ids, ruta, vale, partes });
+  if (typeof module !== 'undefined') module.exports = caras;
+  return caras;
+})();
+
+;
+// Fans Of · MI CUENTA de la web · las reglas (dominio, tarea #299): qué cara se enseña, limpiar el nombre y el email, los juegos de la
+// biblioteca, tus guardados y tus votos, el nombre del archivo de DESCARGAR MIS DATOS, la palabra de BORRAR MI CUENTA y el aviso de cada motivo.
+// Puro: sin pantalla, red, reloj ni almacenamiento. Lo usan biblioteca/cuenta-casos.js (los casos de uso) y la pantalla (cuenta-web.js y sus pestañas).
+// Las caras son las de biblioteca/caras-cuenta.js (CARAS_CUENTA), que se le pasan: así se prueba con node:test sin navegador.
+'use strict';
+const CUENTA_PERFIL = (() => {
+  const CARA_POR_DEFECTO = 'bunny';
+  const PALABRA_BORRAR = 'BORRAR';
+  const texto = v => (typeof v === 'string' ? v : '');
+
+  // el perfil que da el servidor (perfil_leer: {nombre, cara, …} o null), siempre con nombre y cara y congelado
+  const perfil = datos => {
+    const d = datos && typeof datos === 'object' ? datos : {};
+    return Object.freeze({ nombre: texto(d.nombre), cara: texto(d.cara) });
+  };
+  const VACIO = perfil(null);
+  const conCambio = (p, cambio) => perfil({ ...p, ...cambio });
+
+  // qué cara se enseña: la elegida si tiene imagen; si no, la foto de Google (solo https); si no, la de por defecto. raiz: '' en la portada, '../' en las demás
+  function caraVisible({ cara, foto } = {}, caras, raiz = '') {
+    if (caras.vale(cara)) return Object.freeze({ tipo: 'cara', id: cara, src: caras.ruta(cara, raiz) });
+    if (/^https:\/\//.test(texto(foto))) return Object.freeze({ tipo: 'foto', id: '', src: foto });
+    return Object.freeze({ tipo: 'defecto', id: '', src: caras.ruta(CARA_POR_DEFECTO, raiz) });
+  }
+  // el nombre del personaje para el aria-label: 'pop:lola' → 'Lola'
+  const nombrePersonaje = (id, caras) => { const p = caras.partes(texto(id))[1] || ''; return p.charAt(0).toUpperCase() + p.slice(1); };
+
+  // el nombre y lo que contesta el servidor al cambiarlo: las reglas de core (core/js/cuenta/dominio/nombre.js, CUENTA_NOMBRE; en node se piden)
+  const NOMBRE = typeof CUENTA_NOMBRE !== 'undefined' ? CUENTA_NOMBRE : require('../core/js/cuenta/dominio/nombre.js');
+  const limpiarNombre = v => NOMBRE.limpiar(v);
+  const motivoDelNombre = mensaje => NOMBRE.motivo(mensaje).motivo;
+  const esperaDelNombre = mensaje => NOMBRE.motivo(mensaje).desde;   // con 'nombre_espera', desde cuándo se puede (texto ISO); si no, ''
+  function limpiarEmail(v, actual = '') {
+    const e = texto(v).trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return { ok: false, motivo: 'email_mal' };
+    if (e.toLowerCase() === texto(actual).toLowerCase()) return { ok: false, motivo: 'email_igual' };
+    return { ok: true, valor: e };
+  }
+  // ¿se enseña TU EMAIL? No si se entra solo con Google (lista no vacía sin 'email'); si no se sabe (sesión antigua, lista vacía), sí
+  const emailSeCambia = proveedores => !(Array.isArray(proveedores) && proveedores.length > 0 && !proveedores.includes('email'));
+  const confirmaBorrar = (escrito, palabra = PALABRA_BORRAR) => texto(escrito).trim().toUpperCase() === texto(palabra).toUpperCase() && !!palabra;
+
+  // DESCARGAR MIS DATOS: «fansof-mis-datos-AAAA-MM-DD.json» con la fecha que da quien llama ({ año, mes, dia })
+  const dos = n => String(n).padStart(2, '0');
+  const archivoDatos = ({ año, mes, dia }) => `fansof-mis-datos-${año}-${dos(mes)}-${dos(dia)}.json`;
+
+  // MIS JUEGOS: tus guardados (ids de tarjeta 'g-pop') y tus votos ([{ tarjeta, voto }]) como juegos de la biblioteca; lo que ya no está, fuera
+  function misJuegos({ guardados = [], votos = [] } = {}, juegos = []) {
+    const deTarjeta = id => juegos.find(j => j.tarjeta === id);
+    return Object.freeze({
+      guardados: guardados.map(deTarjeta).filter(Boolean),
+      votos: votos.map(v => { const j = deTarjeta(v.tarjeta); return j && Object.freeze({ ...j, voto: v.voto > 0 ? 1 : -1 }); }).filter(Boolean),
+    });
+  }
+
+  // SEGUIR JUGANDO: tus partidas en la nube ([{ juego, cambiado }]) como juegos de la biblioteca, la última primero. La copia de pruebas guarda aparte algunos
+  // juegos ('nova-alfa'): cuentan como el mismo, con la fecha más nueva. Lo que no está en la biblioteca, fuera. cuando: { clave: 'hoy'|'ayer'|'dias', n }
+  const medianoche = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  function cuandoFue(fecha, ahora) {
+    const n = Math.max(0, Math.round((medianoche(ahora) - medianoche(fecha)) / 86400000));
+    return Object.freeze({ clave: n === 0 ? 'hoy' : n === 1 ? 'ayer' : 'dias', n });
+  }
+  const MAXIMO_SEGUIR = 5;   // uno a lo grande y cuatro debajo: con más, los guardados y los votos quedarían enterrados
+  function seguirJugando(partidas, juegos, ahora) {
+    const ultima = new Map();
+    for (const p of Array.isArray(partidas) ? partidas : []) {
+      const id = texto(p && p.juego).replace(/-alfa$/, ''), ms = Date.parse(texto(p && p.cambiado));
+      if (Number.isFinite(ms) && ms > (ultima.get(id) || 0)) ultima.set(id, ms);
+    }
+    return Object.freeze([...ultima].sort((a, b) => b[1] - a[1]).map(([id, ms]) => {
+      const j = (juegos || []).find(x => x.id === id);
+      return j && Object.freeze({ ...j, cuando: cuandoFue(new Date(ms), ahora) });
+    }).filter(Boolean).slice(0, MAXIMO_SEGUIR));
+  }
+  // las primeras caras que se ofrecen: n repartidas entre los dos primeros grupos, y siempre la elegida (delante si no estaba)
+  function carasDeEntrada(caras, elegida, n) {
+    const [a, b] = caras.grupos, ids = [...a.ids.slice(0, Math.ceil(n / 2)), ...b.ids.slice(0, Math.floor(n / 2))];
+    return Object.freeze(!caras.vale(elegida) || ids.includes(elegida) ? ids : [elegida, ...ids.slice(0, n - 1)]);
+  }
+
+  // el aviso de cada motivo (la pantalla lo traduce con t()); 'red' lleva {m} con el mensaje
+  const AVISOS = Object.freeze({
+    sin_perfil: 'Antes pon tu nombre en TU NOMBRE: luego ya puedes elegir esto.',
+    sin_cuenta: 'Entra con tu cuenta para guardarlo.',
+    sin_sesion: 'Entra con tu cuenta para guardarlo.',
+    cara_no_vale: 'Esa cara no vale. Elige otra.',
+    nombre_corto: NOMBRE.AVISOS.nombre_corto, nombre_no_vale: NOMBRE.AVISOS.nombre_no_vale,   // los del nombre, de core (tarea 787)
+    nombre_espera: NOMBRE.AVISOS.nombre_espera, no_disponible: NOMBRE.AVISOS.no_disponible,   // {f}: el día (lo pone la pantalla)
+    email_mal: 'Ese email no parece bien escrito',
+    email_igual: 'Ese ya es tu email.',
+    email_espera: 'Podrás cambiar el email desde {f}.',   // {f}: el día (lo pone la pantalla)
+    sin_confirmar: 'Escribe {p} para confirmar.',   // {p}: la palabra, ya traducida (la pone la pantalla)
+    red: 'No ha salido bien: {m}',
+  });
+  const aviso = motivo => AVISOS[motivo] || AVISOS.red;
+
+  const reglas = Object.freeze({ CARA_POR_DEFECTO, PALABRA_BORRAR, AVISOS, VACIO, perfil, conCambio, caraVisible, nombrePersonaje,
+    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, misJuegos, seguirJugando, carasDeEntrada, aviso });
+  if (typeof module !== 'undefined') module.exports = reglas;
+  return reglas;
+})();
+
+;
+// Fans Of · MI CUENTA de la web · los casos de uso (aplicación, tarea #299): leer el perfil, elegir cara, cambiar el nombre y el email,
+// descargar mis datos, cerrar sesión (aquí o en todos los aparatos) y borrar la cuenta. Cada uno devuelve un resultado con nombre:
+// { ok: true, … } o { ok: false, motivo } (los motivos y sus avisos, en CUENTA_PERFIL). Sin pantalla: lo de fuera llega por puertos.
+// Guarda el último perfil en memoria y lo cambia al momento cuando el servidor dice que sí, así la cara nueva se ve sin volver a pedirlo.
+// Puertos (los pone cuenta-web.js con CUENTA de core; los tests, de mentira):
+//   servidor: { leer(), ponerCara(id), ponerNombre(nombre), misDatos(), cambiarEmail(email), emailPuede(), cerrar(alcance 'local'|'global'), borrar(), partidas() }
+//   caras: CARAS_CUENTA · reglas: CUENTA_PERFIL
+'use strict';
+const CUENTA_WEB_CASOS = (() => {
+  function crear({ servidor, caras, reglas }) {
+    let actual = reglas.VACIO;
+    const mensaje = e => String((e && e.message) || '?');
+    const red = e => ({ ok: false, motivo: 'red', mensaje: mensaje(e) });
+    // lo que contesta perfil_poner_cara: {ok:true,…} o {ok:false, motivo}; otra cosa es un fallo
+    const respuesta = r => (r && r.ok === true ? null : { ok: false, motivo: (r && r.motivo) || 'red', mensaje: '' });
+
+    async function cargar() {
+      try { actual = reglas.perfil(await servidor.leer()); return { ok: true, perfil: actual }; } catch (e) { return red(e); }
+    }
+    async function elegirCara(id) {
+      if (!caras.vale(id)) return { ok: false, motivo: 'cara_no_vale' };
+      let r; try { r = await servidor.ponerCara(id); } catch (e) { return red(e); }
+      const mal = respuesta(r); if (mal) return mal;
+      actual = reglas.conCambio(actual, { cara: id }); return { ok: true, perfil: actual };
+    }
+    async function cambiarNombre(escrito) {
+      const n = reglas.limpiarNombre(escrito); if (!n.ok) return n;
+      try {
+        const r = await servidor.ponerNombre(n.valor);
+        actual = reglas.conCambio(actual, { nombre: (r && r.nombre) || n.valor }); return { ok: true, perfil: actual };
+      } catch (e) { const motivo = reglas.motivoDelNombre(mensaje(e)); return { ok: false, motivo, mensaje: mensaje(e), desde: reglas.esperaDelNombre(mensaje(e)) }; }
+    }
+    // la ficha (nombre y cara a la vez): solo manda lo que cambia, porque cambiar el nombre tiene espera. El nombre va antes: sin él no hay perfil donde
+    // guardar la cara. cambiado: si algo ha llegado a guardarse, aunque lo otro falle
+    async function guardarPerfil({ nombre, cara }) {
+      const antes = actual, n = reglas.limpiarNombre(nombre);
+      if (!n.ok) return { ...n, cambiado: false };
+      let r = { ok: true, perfil: actual };
+      if (n.valor !== actual.nombre) r = await cambiarNombre(nombre);
+      if (r.ok && cara && cara !== actual.cara) r = await elegirCara(cara);
+      return { ...r, cambiado: actual !== antes };
+    }
+    // tus partidas en la nube como juegos, la última primero
+    async function seguirJugando(juegos, ahora) {
+      try { return { ok: true, juegos: reglas.seguirJugando(await servidor.partidas(), juegos, ahora) }; } catch (e) { return red(e); }
+    }
+    // el email nuevo no cambia hasta que se abre el enlace que llega a ese correo. Antes se pregunta al servidor si puede (solo para dar un buen aviso: él manda)
+    async function cambiarEmail(escrito, emailActual) {
+      const e = reglas.limpiarEmail(escrito, emailActual); if (!e.ok) return e;
+      let p = null;
+      try { p = await servidor.emailPuede(); } catch (x) { p = null; /* sin red o sin la función en el servidor: se pide igual y el servidor decide */ }
+      if (p && p.ok === true && p.puede === false) return { ok: false, motivo: 'email_espera', desde: p.desde || '' };
+      try { await servidor.cambiarEmail(e.valor); return { ok: true, email: e.valor }; } catch (err) { return red(err); }
+    }
+    async function descargarDatos(fecha) {
+      let r; try { r = await servidor.misDatos(); } catch (e) { return red(e); }
+      if (!r || r.ok === false) return { ok: false, motivo: (r && r.motivo) || 'red', mensaje: '' };
+      return { ok: true, archivo: reglas.archivoDatos(fecha), texto: JSON.stringify(r, null, 2) };
+    }
+    async function cerrarSesion(enTodos) {
+      try { await servidor.cerrar(enTodos ? 'global' : 'local'); } catch (e) { return red(e); }
+      actual = reglas.VACIO; return { ok: true };
+    }
+    async function borrarCuenta(escrito, palabra) {
+      if (!reglas.confirmaBorrar(escrito, palabra)) return { ok: false, motivo: 'sin_confirmar' };
+      try { await servidor.borrar(); } catch (e) { return red(e); }
+      actual = reglas.VACIO; return { ok: true };
+    }
+    const olvidar = () => { actual = reglas.VACIO; };
+    return Object.freeze({ perfil: () => actual, cargar, elegirCara, cambiarNombre, guardarPerfil, seguirJugando, cambiarEmail, descargarDatos, cerrarSesion, borrarCuenta, olvidar });
+  }
+  const casos = Object.freeze({ crear });
+  if (typeof module !== 'undefined') module.exports = casos;
+  return casos;
+})();
+
+;
+// Fans Of · MI CUENTA de la web · lo de MIS JUEGOS que no es SEGUIR JUGANDO (pantalla, tarea #299): tus guardados y tus votos de hoy como enlaces
+// (los da biblioteca/votos.js, VOTOS_WEB) y el caos primordial ilimitado. Lo pinta biblioteca/cuenta-nueva.js con el ctx de cuenta-web.js.
+// Usa t(), esc(), CUENTA y CUENTA_PERFIL.
+'use strict';
+const CUENTA_PESTANAS = (() => {
+  const sub = texto => `<h4 class="cuenta-sub ol">${esc(t(texto))}</h4>`;
+  const enlace = (j, extra = '') => `<li><a href="${esc(j.jugar)}">${esc(j.nombre)}</a>${extra}</li>`;
+  function lista(guardados, votos) {
+    const voto = v => `<span class="cu-voto${v.voto > 0 ? ' si' : ''}">${esc(t(v.voto > 0 ? 'Lo recomiendas' : 'No lo recomiendas'))}</span>`;
+    return sub('GUARDADOS') + (guardados.length ? `<ul class="cu-lista">${guardados.map(j => enlace(j)).join('')}</ul>`
+      : `<p class="cu-vacio">${esc(t('Aún no has guardado ningún juego: toca el marcapáginas de su tarjeta.'))}</p>`)
+      + sub('TUS VOTOS DE HOY') + (votos.length ? `<ul class="cu-lista">${votos.map(v => enlace(v, voto(v))).join('')}</ul>`
+      : `<p class="cu-vacio">${esc(t('Hoy aún no has votado. Vota en la ficha de cada juego: un voto al día.'))}</p>`);
+  }
+  // el caos primordial ilimitado: es de la cuenta y vale en todos los juegos (la función pide un juego, pero el pase no depende de él)
+  function pase(caja) {
+    const p = document.createElement('p'); p.className = 'cuenta-pase'; caja.append(p);
+    CUENTA.rpc('pvp_energia', { p_juego: 'rumble' }).then(e => {
+      if (!e || !p.isConnected) return;
+      const vivo = e.pase_hasta && new Date(e.pase_hasta) > new Date();
+      if (!vivo && !e.activa) return;
+      const f = vivo ? new Date(e.pase_hasta).toLocaleDateString(IDIOMA.actual === 'en' ? 'en-GB' : 'es-ES') : '';
+      p.innerHTML = '<b>' + esc(t('CAOS PRIMORDIAL ILIMITADO')) + '</b>: ' + esc(vivo ? t('activo hasta el {f}. Vale en todos los juegos.', { f }) : t('sin activar. Se usa la energía de cada juego.'));
+    }).catch(() => { /* sin red o sin la función: no se enseña nada */ });
+  }
+  async function marcados(caja, ctx) {
+    const mios = CUENTA_PERFIL.misJuegos({ guardados: MIS_VOTOS.guardados(), votos: MIS_VOTOS.votosDeHoy() }, await ctx.juegos());
+    caja.innerHTML = '';   // si se ha pedido dos veces seguidas, vale la última
+    caja.insertAdjacentHTML('beforeend', lista(mios.guardados, mios.votos));
+  }
+  return Object.freeze({ marcados, pase });
+})();
+
+;
+// Fans Of · MI CUENTA de la web · la pestaña AJUSTES (pantalla, tarea #299). La abre biblioteca/cuenta-web.js con su ctx.
+//   · TU EMAIL: cambiarlo (llega un enlace al nuevo; hasta abrirlo sigue el de antes). No sale si se entra solo con Google (CUENTA.proveedores).
+//   · TUS DATOS: DESCARGAR MIS DATOS, todo lo que la base guarda de tu cuenta (mis_datos(), servidor/182) en «fansof-mis-datos-AAAA-MM-DD.json».
+//   · SESIÓN: CERRAR SESIÓN (este navegador) y CERRAR SESIÓN EN TODOS LOS APARATOS.
+//   · los enlaces por rol (alfa, gestión, beta en Android), BORRAR MI CUENTA en rojo (hay que escribir BORRAR) y Privacidad · Condiciones.
+// Usa t(), esc(), CUENTA, NUCLEO, CUENTA_PERFIL y avisar().
+'use strict';
+const CUENTA_AJUSTES = (() => {
+  const sub = (texto, clase = '') => `<h4 class="cuenta-sub ol${clase}">${esc(t(texto))}</h4>`;
+  const fila = (...botones) => { const f = document.createElement('div'); f.className = 'cuenta-botones'; f.append(...botones); return f; };
+
+  function seccionEmail(caja, ctx) {
+    caja.insertAdjacentHTML('beforeend', sub('TU EMAIL') + `<p>${t('Ahora entras con {e}.', { e: '<b>' + esc(CUENTA.email) + '</b>' })}</p>`
+      + (CUENTA.emailPendiente ? `<p class="cuenta-pendiente">${t('Te hemos enviado un enlace a {e}. Ábrelo para terminar el cambio.', { e: '<b>' + esc(CUENTA.emailPendiente) + '</b>' })}</p>` : '')
+      + `<input id="cu-email-nuevo" type="email" autocomplete="email" inputmode="email" placeholder="${esc(t('Tu email nuevo'))}" aria-label="${esc(t('Tu email nuevo'))}">`);
+    caja.append(fila(ctx.boton(t('CAMBIAR EMAIL'), 'boton sec', async () => {
+      const r = await ctx.casos.cambiarEmail(caja.querySelector('#cu-email-nuevo').value, CUENTA.email);
+      if (!r.ok) { window.avisar(ctx.aviso(r)); return; }
+      window.avisar(t('Mira el correo de {e} y abre el enlace para terminar.', { e: r.email }), true);
+      caja.innerHTML = ''; pintar(caja, ctx);   // sale el aviso de «te hemos enviado un enlace»
+    })));
+  }
+
+  // el archivo lo guarda el navegador (sin pasar por ningún servidor nuestro)
+  function guardarArchivo(nombre, texto) {
+    const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function seccionDatos(caja, ctx) {
+    caja.insertAdjacentHTML('beforeend', sub('TUS DATOS') + `<p>${esc(t('Todo lo que guardamos de tu cuenta, en un archivo.'))}</p>`);
+    const b = ctx.boton(t('DESCARGAR MIS DATOS'), 'boton sec', async () => {
+      b.disabled = true;
+      const hoy = new Date(), r = await ctx.casos.descargarDatos({ año: hoy.getFullYear(), mes: hoy.getMonth() + 1, dia: hoy.getDate() });
+      b.disabled = false;
+      if (!r.ok) { window.avisar(ctx.aviso(r)); return; }
+      guardarArchivo(r.archivo, r.texto); window.avisar(t('Descargado: {a}', { a: r.archivo }), true);
+    });
+    caja.append(fila(b));
+  }
+
+  function seccionSesion(caja, ctx) {
+    caja.insertAdjacentHTML('beforeend', sub('SESIÓN'));
+    const cierra = (enTodos, hecho) => async () => {
+      const r = await ctx.casos.cerrarSesion(enTodos);
+      if (r.ok) ctx.salir(t(hecho)); else window.avisar(ctx.aviso(r));
+    };
+    caja.append(fila(ctx.boton(t('CERRAR SESIÓN'), 'boton sec', cierra(false, 'Sesión cerrada')),
+      ctx.boton(t('CERRAR SESIÓN EN TODOS LOS APARATOS'), 'boton sec', cierra(true, 'Sesión cerrada en todos tus aparatos'))));
+  }
+
+  // enlaces directos para quien tiene el rol: «alfa» → la copia de pruebas, «admin» → el panel /gestion, «alfa», «beta» o «admin» → la beta de Android en Play (sin rol, sin función o sin red no se enseña nada)
+  async function rolEnlaces(caja, base) {
+    await CUENTA.roles.refrescar(['alfa', 'admin', 'beta']);   // una sola pregunta al servidor; sin red vale lo recordado
+    const [alfa, admin, beta] = [!NUCLEO.alfa && CUENTA.roles.tiene('alfa'), CUENTA.roles.tiene('admin'), CUENTA.roles.tiene('beta')];
+    if (!caja.isConnected || caja.querySelector('.cuenta-roles') || !(alfa || admin || beta)) return;
+    const f = document.createElement('div'); f.className = 'cuenta-botones cuenta-roles';
+    const enlace = (txt, href) => { const a = document.createElement('a'); a.className = 'boton sec'; a.href = href; a.textContent = txt; f.append(a); };
+    if (alfa) enlace(t('IR A LA ALFA'), base + 'alfa/');
+    if (alfa) enlace(t('JUEGOS EN ALFA'), base + 'juegos-alfa/');   // la lista con la versión de cada juego de la copia de pruebas (tarea 925)
+    if (admin) enlace(t('IR A GESTIÓN'), base + 'gestion/?seccion=tablero');   // directo al tablero; /gestion entra sola con esta misma sesión (tarea #146)
+    if (alfa || beta || admin) enlace(t('BETA EN ANDROID'), base + 'beta/');   // la página de la prueba cerrada de Play (web/beta/), en la misma pestaña; solo la ven los roles alfa, beta y admin
+    caja.querySelector('.cu-borrar-sub').before(f);
+  }
+
+  // BORRAR MI CUENTA: el botón rojo abre la confirmación; hay que escribir la palabra (BORRAR, o su traducción) y pulsar otra vez
+  function seccionBorrar(caja, ctx) {
+    const palabra = t(CUENTA_PERFIL.PALABRA_BORRAR);
+    caja.insertAdjacentHTML('beforeend', sub('BORRAR MI CUENTA', ' cu-borrar-sub') + `<p>${esc(t('Se borran tu cuenta y tus partidas en la nube, en todos los juegos. No se puede deshacer.'))}</p>`
+      + `<div class="cu-confirma" hidden><p>${esc(t('Escribe {p} para confirmar.', { p: palabra }))}</p><input id="cu-borrar" type="text" autocomplete="off" aria-label="${esc(t('Escribe {p} para confirmar.', { p: palabra }))}"></div>`);
+    const confirma = caja.querySelector('.cu-confirma');
+    const b = ctx.boton(t('BORRAR MI CUENTA'), 'boton cu-rojo', async () => {
+      if (confirma.hidden) { confirma.hidden = false; caja.querySelector('#cu-borrar').focus(); return; }
+      const r = await ctx.casos.borrarCuenta(caja.querySelector('#cu-borrar').value, palabra);
+      if (r.ok) ctx.salir(t('Cuenta borrada')); else window.avisar(r.motivo === 'sin_confirmar' ? t('Escribe {p} para confirmar.', { p: palabra }) : ctx.aviso(r));
+    });
+    caja.append(fila(b));
+  }
+
+  function pintar(caja, ctx) {
+    if (CUENTA_PERFIL.emailSeCambia(CUENTA.proveedores)) seccionEmail(caja, ctx);
+    seccionDatos(caja, ctx); seccionSesion(caja, ctx); seccionBorrar(caja, ctx);
+    caja.insertAdjacentHTML('beforeend', ctx.leyes());
+    rolEnlaces(caja, ctx.base).catch(() => { /* sin red: sin enlaces por rol */ });
+  }
+  return Object.freeze({ pintar });
+})();
+
+;
+// Fans Of · MI CUENTA de la web, las vistas de la ventana (tarea 1079, ADR 497); la abre cuenta-web.js.
+// La abre biblioteca/cuenta-web.js con su ctx. Cuatro vistas:
+//   · fuera: ENTRAR (Google primero) y, tras pedir el enlace, MIRA TU CORREO, que se queda hasta entrar o elegir otro email.
+//   · ficha: nombre y cara en una sola pantalla; sale sola la primera vez y desde «Cambiar cara o nombre».
+//   · dentro: MIS JUEGOS (SEGUIR JUGANDO, GUARDADOS y TUS VOTOS DE HOY) y AJUSTES (cuenta-ajustes.js).
+//   · espera: mientras llega el perfil.
+// Las reglas son CUENTA_PERFIL y los casos de uso CUENTA_WEB_CASOS. Usa t(), esc(), CUENTA, CARAS_CUENTA, CUENTA_PESTANAS, CUENTA_AJUSTES y avisar().
+'use strict';
+const CUENTA_NUEVA = (() => {
+  const PESTANAS = ['juegos', 'ajustes'], CARAS_DE_ENTRADA = 12;
+  const sub = texto => `<h4 class="cuenta-sub ol">${esc(t(texto))}</h4>`;
+  const titulo = texto => `<h3 class="ol" id="cuenta-titulo">${esc(texto)}</h3>`;
+  let enviado = '';   // el email al que se ha mandado el enlace en esta visita
+
+  // ---------- fuera: ENTRAR y MIRA TU CORREO ----------
+  async function pedirEnlace(caja, ctx, motivo, email, b) {
+    if (!CUENTA_PERFIL.limpiarEmail(email).ok) { window.avisar(t('Ese email no parece bien escrito')); return; }
+    b.disabled = true;
+    try { await ctx.enviarEnlace(email); enviado = email; fuera(caja, ctx, motivo); window.avisar(t('Mira tu correo y abre el enlace'), true); }
+    catch (e) { b.disabled = false; ctx.fallo(e); }
+  }
+  function correo(caja, ctx, motivo, email) {
+    caja.innerHTML = titulo(t('MIRA TU CORREO')) + `<p>${t('Te hemos enviado un enlace a {e}. Ábrelo en este aparato para terminar.', { e: '<b>' + esc(email) + '</b>' })}</p>`
+      + `<p class="cu-vacio">${esc(t('¿No llega? Mira en el correo no deseado.'))}</p>`;
+    const otra = ctx.boton(t('ENVIAR OTRA VEZ'), 'boton sec cu-ancho', () => pedirEnlace(caja, ctx, motivo, email, otra));
+    caja.append(otra, ctx.boton(t('USAR OTRO EMAIL'), 'cu-enlace', () => { enviado = ''; fuera(caja, ctx, motivo); caja.querySelector('#cuenta-email-web').focus(); }));
+  }
+  function fuera(caja, ctx, motivo) {
+    if (enviado) { correo(caja, ctx, motivo, enviado); return; }
+    caja.innerHTML = titulo(t('ENTRAR')) + `<p>${esc(motivo || t('Guarda tu partida, sigue en otro aparato y vota los prototipos. Sin contraseña.'))}</p>`
+      + (CUENTA.emailPendiente ? `<p class="cuenta-pendiente">${t('Te hemos enviado un enlace a {e}. Ábrelo en este aparato para terminar.', { e: '<b>' + esc(CUENTA.emailPendiente) + '</b>' })}</p>` : '');   // de otra visita: puede haber caducado, así que se ofrece todo
+    const google = document.createElement('div'); google.hidden = true;
+    google.append(ctx.boton(t('ENTRAR CON GOOGLE'), 'boton ol cu-ancho', () => CUENTA.entrarConGoogle().catch(ctx.fallo)));
+    google.insertAdjacentHTML('beforeend', `<p class="cu-o">${esc(t('o con tu email'))}</p>`);
+    const form = document.createElement('form'); form.noValidate = true;   // Intro también lo envía; el aviso de email mal escrito es el nuestro
+    form.innerHTML = '<input id="cuenta-email-web" type="email" autocomplete="email" inputmode="email" placeholder="tu@email.com" aria-label="Email">';
+    const b = ctx.boton(t('ENVIARME UN ENLACE'), 'boton ol cu-ancho', null); b.type = 'submit'; form.append(b);
+    form.onsubmit = e => { e.preventDefault(); pedirEnlace(caja, ctx, motivo, form.querySelector('input').value.trim(), b); };
+    caja.append(google, form);
+    caja.insertAdjacentHTML('beforeend', `<small class="cuenta-edad">${esc(t('Para guardar tu cuenta tienes que tener 14 años o más. Si eres menor, pide a tu padre, madre o tutor que lo haga contigo.'))}</small>` + ctx.leyes());
+    ctx.googleListo().then(si => { if (!si) return; google.hidden = false; b.className = 'boton sec cu-ancho'; });   // con Google, el email pasa a segundo
+  }
+
+  // ---------- ficha: nombre y cara ----------
+  const caraBoton = (id, elegida) => `<button type="button" class="cu-cara-op${id === elegida ? ' on' : ''}" data-cara="${esc(id)}" role="radio" aria-checked="${id === elegida}" aria-label="${esc(CUENTA_PERFIL.nombrePersonaje(id, CARAS_CUENTA))}">`
+    + `<img src="${esc(CARAS_CUENTA.ruta(id, RUTA_WEB('')))}" alt="" width="72" height="72"></button>`;
+  function ficha(caja, ctx, alAcabar) {
+    const p = ctx.casos.perfil(), nueva = !p.nombre;
+    let cara = p.cara, ids = CUENTA_PERFIL.carasDeEntrada(CARAS_CUENTA, cara, CARAS_DE_ENTRADA);
+    caja.innerHTML = titulo(t(nueva ? '¿CÓMO TE LLAMAS?' : 'TU NOMBRE Y TU CARA')) + `<p>${esc(t('Es el que ven los demás en las clasificaciones y las partidas. Se cambia en todos tus juegos.'))}</p>`
+      + `<form novalidate><input id="cuenta-nombre-web" type="text" maxlength="14" autocomplete="nickname" placeholder="${esc(t('Tu nombre'))}" aria-label="${esc(t('Tu nombre'))}" value="${esc(p.nombre)}">`
+      + sub('ELIGE TU CARA') + `<div class="cu-caras" role="radiogroup" aria-label="${esc(t('ELIGE TU CARA'))}"></div></form>`;
+    const form = caja.querySelector('form'), rejilla = caja.querySelector('.cu-caras');
+    const pinta = () => { rejilla.innerHTML = ids.map(id => caraBoton(id, cara)).join(''); };
+    rejilla.onclick = e => { const b = e.target.closest('.cu-cara-op'); if (!b) return; cara = b.dataset.cara; pinta(); rejilla.querySelector('.on').focus(); };
+    const mas = ctx.boton(t('Ver las {n} caras', { n: CARAS_CUENTA.ids.length }), 'cu-enlace', () => { ids = CARAS_CUENTA.ids; mas.remove(); pinta(); });
+    const listo = ctx.boton(t('GUARDAR Y SEGUIR'), 'boton ol cu-ancho', null); listo.type = 'submit';
+    form.append(mas, listo);
+    if (!nueva) form.append(ctx.boton(t('VOLVER'), 'cu-enlace', alAcabar));
+    form.onsubmit = async e => {
+      e.preventDefault(); listo.disabled = true;
+      const r = await ctx.casos.guardarPerfil({ nombre: form.querySelector('input').value, cara });
+      listo.disabled = false;
+      if (r.cambiado) ctx.alCambiarPerfil();
+      if (!r.ok) { window.avisar(ctx.aviso(r)); if (r.motivo !== 'red') form.querySelector('input').focus(); return; }
+      alAcabar();
+    };
+    pinta();
+  }
+
+  // ---------- dentro: MIS JUEGOS y AJUSTES ----------
+  const cuando = c => (c.clave === 'hoy' ? t('Hoy') : c.clave === 'ayer' ? t('Ayer') : t('Hace {n} días', { n: c.n }));
+  // el dibujo del juego: su cartel o, si aún no tiene, su primera captura (juegos-datos-regla.js)
+  function dibujo(j) {
+    const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.width = 1280; im.height = 720;
+    im.onerror = () => im.remove();
+    im.src = j.cartel;
+    return im;
+  }
+  function tarjeta(j, grande) {
+    const a = document.createElement('a'); a.className = 'cu-seguir' + (grande ? ' grande' : ''); a.href = j.jugar;
+    a.append(dibujo(j));
+    a.insertAdjacentHTML('beforeend', `<span class="cu-pie"><span><b>${esc(j.nombre)}</b><small>${esc(cuando(j.cuando))}</small></span>${grande ? `<span class="boton ol">${esc(t('JUGAR'))}</span>` : ''}</span>`);
+    return a;
+  }
+  async function seguir(hueco, ctx) {
+    const r = await ctx.juegos().then(juegos => ctx.casos.seguirJugando(juegos, new Date()), e => { console.warn('Mi cuenta: no ha llegado el catálogo de juegos', e); return { ok: false }; });
+    if (!hueco.isConnected) return;   // ha cambiado de pestaña mientras llegaba
+    hueco.innerHTML = sub('SEGUIR JUGANDO'); hueco.removeAttribute('aria-busy');
+    if (!r.ok) { hueco.insertAdjacentHTML('beforeend', `<p class="cu-vacio">${esc(t('No hemos podido leer tus partidas. Prueba otra vez en un rato.'))}</p>`); return; }
+    if (!r.juegos.length) { hueco.insertAdjacentHTML('beforeend', `<p class="cu-vacio">${esc(t('Cuando juegues con tu cuenta, tu partida saldrá aquí.'))}</p><a class="boton ol cu-ancho" href="${RUTA_WEB('games/pop/')}">${esc(t('JUGAR A {j}', { j: 'FANS OF POP' }))}</a>`); return; }
+    const fila = document.createElement('div'); fila.className = 'cu-seguir-fila';
+    fila.append(...r.juegos.map((j, i) => tarjeta(j, i === 0)));
+    hueco.append(fila);
+  }
+  function misJuegos(panel, ctx) {
+    const hueco = document.createElement('div'); hueco.className = 'cu-hueco'; hueco.setAttribute('aria-busy', 'true'); hueco.innerHTML = sub('SEGUIR JUGANDO');
+    // los guardados y los votos pueden llegar del servidor con la ventana ya abierta: se repintan mientras siga en pantalla
+    const marcados = document.createElement('div'), pinta = () => {
+      if (!marcados.isConnected) { document.removeEventListener('votos:cambio', pinta); return; }
+      CUENTA_PESTANAS.marcados(marcados, ctx).catch(e => console.warn('Mi cuenta: no ha llegado el catálogo de juegos', e));
+    };
+    panel.append(hueco, marcados); seguir(hueco, ctx); pinta(); document.addEventListener('votos:cambio', pinta);
+    CUENTA_PESTANAS.pase(panel);
+  }
+  function pestana(caja, ctx, cual, antes) {
+    caja.querySelectorAll('.cu-pestanas button').forEach(b => { const on = b.dataset.pestana === cual; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    const panel = caja.querySelector('.cu-panel'); panel.innerHTML = '';
+    (cual === 'ajustes' ? CUENTA_AJUSTES.pintar : misJuegos)(panel, ctx);
+    TRANSICION_PESTANAS.entra(panel, PESTANAS, antes, cual);
+  }
+  function dentro(caja, ctx) {
+    enviado = '';
+    let actual = 'juegos';
+    caja.innerHTML = `<div class="cu-cab"><img class="cu-cara" width="88" height="88" alt=""><div class="cu-quien"><h3 class="ol" id="cuenta-titulo"></h3></div></div>`
+      + `<div class="cu-pestanas" role="tablist"><button type="button" role="tab" data-pestana="juegos">${esc(t('MIS JUEGOS'))}</button><button type="button" role="tab" data-pestana="ajustes">${esc(t('AJUSTES'))}</button></div><div class="cu-panel" role="tabpanel"></div>`;
+    caja.querySelector('.cu-quien').append(ctx.boton(t('Cambiar cara o nombre'), 'cu-enlace', ctx.abrirFicha));
+    caja.querySelector('.cu-pestanas').onclick = e => { const b = e.target.closest('[data-pestana]'); if (!b || b.dataset.pestana === actual) return; const antes = actual; actual = b.dataset.pestana; pestana(caja, ctx, actual, antes); };
+    ctx.pintarCabecera(); pestana(caja, ctx, actual, actual);
+  }
+  const espera = caja => { caja.innerHTML = titulo(t('Mi cuenta')) + `<p class="cu-vacio">${esc(t('Cargando…'))}</p>`; };
+
+  // el tabulador no sale de la ventana mientras está abierta: del último control pasa al primero, y al revés. Se escucha en toda la página porque al
+  // repintar una vista desaparece el botón que tenía el foco
+  function encierraFoco(ventana, abierta) {
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Tab' || !abierta()) return;
+      const l = [...ventana.querySelectorAll('button, a[href], input, select')].filter(x => x.offsetParent && !x.disabled);
+      const borde = e.shiftKey ? l[0] : l[l.length - 1], foco = document.activeElement;
+      if (foco !== borde && foco !== ventana && ventana.contains(foco)) return;
+      e.preventDefault(); (e.shiftKey ? l[l.length - 1] : l[0]).focus();
+    });
+  }
+  return Object.freeze({ fuera, ficha, dentro, espera, encierraFoco });
+})();
+
+;
+// Fans Of · la CUENTA en la web de la librería (index.html de la raíz): entrar con Google o con un enlace al email y, dentro, la ventana MI CUENTA (tarea #299).
+// Es la misma cuenta que usan los juegos (core/js/sistema/cuenta.js: el mismo navegador comparte la sesión), así que entrar aquí es entrar en todos.
+// Sin contraseña. Un invitado (sin email) puede mirarlo todo; la cuenta hace falta para guardar favoritos en la nube y para votar (biblioteca/votos.js).
+// MI CUENTA: qué vista toca (entrar, la ficha de nombre y cara, o dentro); las vistas son CUENTA_NUEVA (cuenta-nueva.js), con los guardados, los votos y el pase de
+// cuenta-pestanas.js y los AJUSTES de cuenta-ajustes.js. Las reglas son CUENTA_PERFIL (cuenta-perfil.js) y los casos de uso CUENTA_WEB_CASOS (cuenta-casos.js);
+// aquí se juntan con CUENTA de core (los puertos). Tu cara también sale en el menú (menu.js, pintaMenuCuenta) y se recuerda en este navegador
+// ('fansof-cuenta-cara') para que el menú de las demás páginas la pinte sin preguntar al servidor.
+// Expone window.abrirCuenta(motivo), window.conCuenta() y window.avisar(); avisa con 'cuenta-cambio' cuando se entra o se sale.
+// La llevan la portada y /juegos/. Usa t() y esc() (textos-web.js), CUENTA, RUTA_WEB y JUEGOS_DATOS.
+'use strict';
+(() => {
+  const base = RUTA_WEB('');
+  const conCuenta = () => !!(CUENTA.activa && !CUENTA.invitado && CUENTA.email);
+  window.conCuenta = conCuenta;
+
+  // aviso corto abajo: lo usan también los favoritos y los votos
+  let reloj = 0;
+  window.avisar = (texto, bien) => {
+    let a = document.getElementById('aviso-web');
+    if (!a) { a = document.createElement('div'); a.id = 'aviso-web'; a.setAttribute('role', 'status'); document.body.appendChild(a); }
+    a.textContent = texto; a.className = 'on' + (bien ? ' bien' : ''); clearTimeout(reloj); reloj = setTimeout(() => { a.className = ''; }, 4500);
+  };
+  window.toast = (m, bien) => window.avisar(m, bien);   // cuenta.js avisa con toast() al volver del enlace del email
+
+  // los casos de uso con CUENTA de core como puertos
+  const casos = CUENTA_WEB_CASOS.crear({ caras: CARAS_CUENTA, reglas: CUENTA_PERFIL, servidor: {
+    leer: () => CUENTA.rpc('perfil_leer', {}),
+    ponerCara: id => CUENTA.rpc('perfil_poner_cara', { p_cara: id }),
+    ponerNombre: n => CUENTA.ponNombre(n),
+    misDatos: () => CUENTA.rpc('mis_datos', {}),
+    cambiarEmail: e => CUENTA.guardarConEmail(e),   // PUT /auth/v1/user con el email: Supabase manda el enlace de confirmación al nuevo
+    emailPuede: () => CUENTA.rpc('cuenta_email_puede', {}),
+    cerrar: alcance => CUENTA.cerrarSesion(alcance),
+    borrar: () => CUENTA.borrarCuenta(),
+    partidas: () => CUENTA.misPartidas(),
+  } });
+  const juegos = () => JUEGOS_DATOS.lista();   // promesa: si el catálogo no llega, lo dice quien pinta
+  const aviso = r => t(CUENTA_PERFIL.aviso(r.motivo), { m: r.mensaje || '?', f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) });   // f: desde cuándo, con 'nombre_espera' o 'email_espera'
+
+  // ---------- la cara del menú, recordada en este navegador para las demás páginas ----------
+  const CARA_GUARDADA = 'fansof-cuenta-cara';
+  let perfilListo = false;
+  function caraGuardada() {
+    try { const c = JSON.parse(localStorage.getItem(CARA_GUARDADA) || 'null'); return c && c.usuario === CUENTA.usuario && c.src ? (/^https?:/.test(c.src) ? c.src : base + c.src) : ''; } catch (e) { return ''; }
+  }
+  function recordarCara(vista) {
+    try {
+      if (vista.tipo === 'cara') localStorage.setItem(CARA_GUARDADA, JSON.stringify({ usuario: CUENTA.usuario, src: CARAS_CUENTA.ruta(vista.id) }));
+      else localStorage.removeItem(CARA_GUARDADA);
+    } catch (e) { /* sin almacenamiento: el menú de las demás páginas enseña la foto de Google, como antes */ }
+  }
+  const caraVisible = () => CUENTA_PERFIL.caraVisible({ cara: casos.perfil().cara, foto: CUENTA.foto }, CARAS_CUENTA, base);
+  function pintarMenu() {
+    const con = conCuenta(), vista = caraVisible();
+    const imagen = !con ? '' : (perfilListo ? (vista.tipo === 'defecto' ? '' : vista.src) : (caraGuardada() || CUENTA.foto));
+    window.pintaMenuCuenta(con, imagen, con ? t('Mi cuenta') : t('Entrar'));
+  }
+  // el perfil ha llegado o ha cambiado: el menú, lo recordado y la cabecera
+  function alCambiarPerfil() {
+    perfilListo = true; recordarCara(caraVisible()); pintarMenu(); pintarCabecera();
+  }
+  // los guardados de la cuenta, para MIS JUEGOS; en /juegos/ ya los trae votos.js
+  function traerGuardados() {
+    if (typeof VOTOS_WEB !== 'undefined') return;
+    juegos().then(l => MIS_VOTOS.sincroniza((f, x) => CUENTA.rpc(f, x), id => l.some(j => j.tarjeta === id)))
+      .then(() => document.dispatchEvent(new CustomEvent('votos:cambio')), e => console.warn('Mi cuenta: no han llegado tus guardados', e));
+  }
+  async function cargarPerfil() {
+    if (!conCuenta()) { casos.olvidar(); perfilListo = false; pintarMenu(); return; }
+    const r = await casos.cargar();
+    if (r.ok) { alCambiarPerfil(); traerGuardados(); }   // sin red se queda lo de antes (el menú con la cara recordada)
+    return r;
+  }
+
+  // ---------- la ventana ----------
+  const menu = document.getElementById('m-cuenta');
+  const modal = document.createElement('div');
+  modal.className = 'cuenta-fondo'; modal.hidden = true;
+  modal.innerHTML = '<div class="cuenta-caja cuenta-nueva" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="cuenta-titulo"><button type="button" class="nov-x ol" aria-label="Cerrar" data-x>✕</button><div id="cuenta-cuerpo"></div></div>';
+  document.body.appendChild(modal);
+  const caja = modal.querySelector('.cuenta-caja'), cuerpo = modal.querySelector('#cuenta-cuerpo');
+  CUENTA_NUEVA.encierraFoco(caja, () => !modal.hidden);
+  let abridor = null;   // quién abrió la ventana: al cerrarla recupera el foco
+  const cerrar = () => { modal.hidden = true; if (abridor) { abridor.focus(); abridor = null; } if (!document.getElementById('ficha') || document.getElementById('ficha').hidden) document.body.style.overflow = ''; };
+  modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-x]')) cerrar(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) { cerrar(); e.stopImmediatePropagation(); } }, true);
+
+  const fallo = e => window.avisar(e && e.prueba ? e.message : t('No ha salido bien: {m}', { m: (e && e.message) || '?' }));   // el invitado de prueba del panel DEV (ADR 227) lo dice tal cual
+  const leyes = () => `<small class="cuenta-leyes"><a href="${base}privacidad/?idioma=${IDIOMA.actual}" target="_blank" rel="noopener">${esc(t('Privacidad'))}</a> · <a href="${base}condiciones/?idioma=${IDIOMA.actual}" target="_blank" rel="noopener">${esc(t('Condiciones de uso'))}</a></small>`;
+  const boton = (texto, clase, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = clase; b.textContent = texto; b.onclick = fn; return b; };
+  // un solo botón para el email: si ya hay cuenta con él, entra; si no, la crea (guardando también lo del invitado de este navegador)
+  async function enviarEnlace(email) {
+    try { await CUENTA.entrarConEmail(email); } catch (err) {
+      if (!/signups? not allowed|not found/i.test(err.message)) throw err;
+      await CUENTA.guardarConEmail(email);
+    }
+  }
+  const googleListo = CUENTA.activa ? CUENTA.googleListo() : Promise.resolve(false);
+
+  // tras salir o borrar la cuenta: todo vuelve a «Entrar»
+  function salir(texto) {
+    window.avisar(texto, true); casos.olvidar(); perfilListo = false; recordarCara({ tipo: 'defecto' });
+    pintarMenu(); document.dispatchEvent(new CustomEvent('cuenta-cambio')); cerrar();
+  }
+  // lo que reciben las pestañas
+  const ctx = { casos, juegos, base, aviso, fallo, boton, leyes, alCambiarPerfil, salir, enviarEnlace, abrirFicha: () => abrirFicha(), googleListo: () => googleListo, pintarCabecera: () => pintarCabecera() };
+
+  function pintarCabecera() {
+    const cab = cuerpo.querySelector('.cu-cab'); if (!cab) return;
+    const p = casos.perfil(), vista = caraVisible();
+    const img = cab.querySelector('.cu-cara');
+    img.onerror = () => { const d = CARAS_CUENTA.ruta(CUENTA_PERFIL.CARA_POR_DEFECTO); if (!img.src.endsWith(d)) img.src = base + d; };   // la foto de Google que no carga
+    img.src = vista.src; img.referrerPolicy = vista.tipo === 'foto' ? 'no-referrer' : '';
+    img.alt = vista.tipo === 'cara' ? CUENTA_PERFIL.nombrePersonaje(vista.id, CARAS_CUENTA) : '';
+    cab.querySelector('h3').textContent = p.nombre || t('Aún sin nombre');
+  }
+
+  // ---------- qué vista toca ----------
+  function ver(vista) {
+    caja.classList.toggle('cuenta-dentro', vista === 'dentro'); caja.scrollTop = 0;
+    if (vista === 'ficha') CUENTA_NUEVA.ficha(cuerpo, ctx, () => ver('dentro')); else CUENTA_NUEVA[vista](cuerpo, ctx);
+    caja.focus({ preventScroll: true });
+  }
+  function verFuera(motivo) { caja.classList.remove('cuenta-dentro'); CUENTA_NUEVA.fuera(cuerpo, ctx, motivo); caja.focus({ preventScroll: true }); }
+  // el perfil, pidiéndolo si aún no ha llegado; avisa y dice false si no se puede leer: sin él no se sabe si la cuenta tiene nombre
+  async function tenerPerfil() {
+    if (perfilListo) return true;
+    const r = await cargarPerfil();
+    if (r && !r.ok) window.avisar(aviso(r));
+    return perfilListo;
+  }
+  async function abrirFicha() { if (await tenerPerfil() && !modal.hidden) ver('ficha'); }
+  async function abrir(motivo) {
+    if (modal.hidden) abridor = document.activeElement;
+    modal.hidden = false; document.body.style.overflow = 'hidden';
+    if (!conCuenta()) { verFuera(motivo); return; }
+    if (!perfilListo) ver('espera');
+    const hay = await tenerPerfil();
+    if (modal.hidden) return;
+    if (!conCuenta()) verFuera(motivo);   // la sesión había caducado y se ha sabido al pedir el perfil
+    else ver(!hay || casos.perfil().nombre ? 'dentro' : 'ficha');
+  }
+
+  window.abrirCuenta = motivo => { abrir(motivo); };
+  menu.onclick = e => { e.preventDefault(); window.abrirCuenta(); };
+  pintarMenu();
+  if (location.hash === '#cuenta') { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => window.abrirCuenta(), 300); }   // venías de otra página de la web con «Entrar»
+  cargarPerfil();
+  document.addEventListener('cuenta-cambio', () => { if (conCuenta() !== perfilListo) cargarPerfil(); });
+  // al volver del enlace del email la sesión llega en la dirección: cuenta.js la lee al cargar la página, un momento después
+  window.addEventListener('load', () => setTimeout(() => { pintarMenu(); document.dispatchEvent(new CustomEvent('cuenta-cambio')); }, 1500));
+})();
+
+;
+// Fans Of · ALFA, las reglas de la puerta de probadores (tarea 698, ADR 441): adónde manda la puerta a quien no puede jugar la copia de pruebas y qué
+// lee la librería de esa dirección. Solo datos y cuentas con textos: sin DOM, sin red, sin reloj. Lo usan core/js/sistema/alfa.js (el juego se va
+// a la librería de la alfa, así se para entero) y web/biblioteca/puerta-alfa.js (pinta el aviso y, con el rol, devuelve al juego).
+'use strict';
+const ALFA_PUERTA_REGLAS = (() => {
+  // por qué no se puede jugar: la clave va en la dirección y la frase la traduce quien la pinta
+  const MOTIVOS = Object.freeze({
+    'sin-red': 'No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.',
+    invitado: 'Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.',
+    'sin-rol': 'Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.',
+  });
+  const CARPETA = '/alfa/';
+
+  // la raíz de la alfa de una ruta («/alfa/» o «/FansOf/alfa/»), o null si la ruta no está dentro
+  function raiz(ruta) {
+    const i = String(ruta || '').indexOf(CARPETA);
+    return i < 0 ? null : ruta.slice(0, i + CARPETA.length);
+  }
+
+  // la vuelta, limpia, si es válida: una ruta de esta misma web (empieza por una sola «/», sin «\» ni caracteres de control ni espacios, que el
+  // navegador quitaría), dentro de la alfa y que no sea la propia librería de la alfa. Se pasa por el lector de direcciones con un origen de
+  // mentira y tiene que seguir en él. Si no, null.
+  const ORIGEN = 'https://misma-web.invalid';
+  function vuelta(v) {
+    if (typeof v !== 'string' || !v.startsWith('/') || v.startsWith('//') || /[\\\s\u0000-\u001F\u007F]/.test(v)) return null;
+    let u; try { u = new URL(v, ORIGEN); } catch (e) { return null; }   // una ruta que no se puede leer no es una vuelta (resultado con nombre: null)
+    if (u.origin !== ORIGEN) return null;
+    const r = raiz(u.pathname);
+    return r && u.pathname !== r ? u.pathname + u.search + u.hash : null;
+  }
+
+  // la dirección de la librería de la alfa con el motivo y la vuelta; null si no estamos en la alfa o el motivo no existe
+  // ubicacion: { pathname, search, hash } (el location de la página)
+  function destino(ubicacion, motivo) {
+    const r = raiz(ubicacion && ubicacion.pathname);
+    if (!r || !Object.hasOwnProperty.call(MOTIVOS, motivo)) return null;
+    const v = vuelta(ubicacion.pathname + (ubicacion.search || '') + (ubicacion.hash || ''));
+    return r + '?puerta=' + encodeURIComponent(motivo) + (v ? '&vuelta=' + encodeURIComponent(v) : '');
+  }
+
+  // lo que trae la dirección de la librería: { motivo, vuelta } (vuelta null si falta o no es válida), o null si no hay puerta
+  function lee(busqueda) {
+    const p = new URLSearchParams(busqueda || '');
+    const motivo = p.get('puerta');
+    if (!motivo || !Object.hasOwnProperty.call(MOTIVOS, motivo)) return null;
+    return { motivo, vuelta: vuelta(p.get('vuelta')) };
+  }
+
+  // la búsqueda sin los parámetros de la puerta (para dejar la dirección limpia al cerrar el aviso)
+  function sinPuerta(busqueda) {
+    const p = new URLSearchParams(busqueda || '');
+    p.delete('puerta'); p.delete('vuelta');
+    const s = p.toString();
+    return s ? '?' + s : '';
+  }
+
+  // la librería pública, por encima de la alfa (adonde lleva «VOLVER A LA LIBRERÍA»)
+  const publica = ruta => (raiz(ruta) || CARPETA).slice(0, -CARPETA.length + 1);
+
+  // qué hace la librería con una puerta pendiente: puerta { motivo, vuelta } o null; cuenta { comprobada, alfa, invitado } (comprobada: el servidor
+  // ha contestado; invitado: invitado de verdad, sin cuenta guardada). Devuelve { accion: 'nada' | 'volver' | 'cerrar' | 'aviso', a?, motivo? }
+  function decide(puerta, cuenta) {
+    if (!puerta) return { accion: 'nada' };
+    if (cuenta.alfa) return puerta.vuelta ? { accion: 'volver', a: puerta.vuelta } : { accion: 'cerrar' };   // con el rol (recordado o recién visto), a jugar
+    if (!cuenta.comprobada) return { accion: 'aviso', motivo: puerta.motivo };   // sin respuesta del servidor: el motivo con el que llegó
+    return { accion: 'aviso', motivo: cuenta.invitado ? 'invitado' : 'sin-rol' };
+  }
+
+  return Object.freeze({ MOTIVOS, raiz, vuelta, destino, lee, sinPuerta, publica, decide });
+})();
+if (typeof module !== 'undefined') module.exports = ALFA_PUERTA_REGLAS;
+
+;
+// Fans Of · la puerta de probadores en la librería de la alfa (tarea 698, ADR 441). Un juego de la alfa abierto sin el rol «alfa» se va aquí
+// (core/js/sistema/alfa.js) con ?puerta=<motivo>&vuelta=<juego>: se pinta el aviso «SOLO PROBADORES» encima de la librería, con ENTRAR CON GOOGLE
+// (sin cuenta guardada) y VOLVER A LA LIBRERÍA (la pública). Si la cuenta tiene el rol, vuelve sola al juego. La puerta pendiente se guarda en la
+// pestaña (sessionStorage) porque la vuelta de Google trae la página sin su búsqueda. Reglas puras en core/js/sistema/alfa-puerta-reglas.js.
+// Usa lo que define index.html: t(), CUENTA.
+'use strict';
+(() => {
+  const R = ALFA_PUERTA_REGLAS, CLAVE = 'fansof-alfa-puerta';
+  if (!R.raiz(location.pathname)) return;   // solo la librería de la alfa: la pública nunca pinta la puerta (ni con ?puerta= ni con una pendiente)
+  const guardada = () => { try { return R.lee(sessionStorage.getItem(CLAVE) || ''); } catch (e) { console.error('puerta alfa: no se lee la pestaña', e); return null; } };
+  const guarda = q => { try { if (q) sessionStorage.setItem(CLAVE, q); else sessionStorage.removeItem(CLAVE); } catch (e) { console.error('puerta alfa: no se guarda en la pestaña', e); } };
+
+  const deLaDireccion = R.lee(location.search);
+  if (deLaDireccion) guarda(location.search);
+  const puerta = deLaDireccion || guardada();
+  if (!puerta) return;
+  const conCuenta = typeof CUENTA !== 'undefined';
+  let caja = null;
+  // sin cuenta guardada: invitado de verdad, o ninguna cuenta (la librería no crea invitados; el juego sí)
+  const sinCuentaGuardada = () => conCuenta && (!CUENTA.usuario || !!CUENTA.invitadoDeVerdad);
+
+  function quita() { if (caja) caja.remove(); caja = null; document.body.style.overflow = ''; }
+  function cierra() {   // se olvida la puerta y la dirección queda limpia
+    guarda(null); quita();
+    history.replaceState(null, '', location.pathname + R.sinPuerta(location.search) + location.hash);
+  }
+  const boton = (txt, fn) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t(txt); b.addEventListener('click', fn);
+    b.style.cssText = 'font:800 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:3px solid #20102c;background:#ffcb3d;color:#20102c;cursor:pointer';
+    return b;
+  };
+  function aviso(motivo) {
+    quita();
+    caja = document.createElement('div'); caja.id = 'puerta-alfa'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true');
+    caja.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:#20102c;color:#fff;font:600 16px/1.4 system-ui,sans-serif;text-align:center;padding:24px';
+    const dentro = document.createElement('div'); dentro.style.cssText = 'max-width:420px';
+    const h = document.createElement('h1'); h.textContent = t('SOLO PROBADORES'); h.style.cssText = 'font:900 28px system-ui,sans-serif;margin:0 0 12px';
+    const p = document.createElement('p'); p.textContent = t(R.MOTIVOS[motivo]);
+    const botones = document.createElement('div'); botones.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px';
+    if (conCuenta && CUENTA.activa && sinCuentaGuardada()) botones.append(boton('ENTRAR CON GOOGLE', () => CUENTA.entrarConGoogle().catch(e => { p.textContent = e.message; })));
+    botones.append(boton('VOLVER A LA LIBRERÍA', () => { guarda(null); location.href = R.publica(location.pathname); }));
+    dentro.append(h, p, botones); caja.append(dentro); document.body.append(caja); document.body.style.overflow = 'hidden';
+  }
+  function actua(cuenta) {
+    const d = R.decide(puerta, cuenta);
+    if (d.accion === 'volver') { guarda(null); location.replace(d.a); }
+    else if (d.accion === 'cerrar') cierra();
+    else if (d.accion === 'aviso') aviso(d.motivo);
+  }
+
+  // primero lo que se sabe ya (el rol recordado), para que el aviso salga sin esperar a la red; luego lo que diga el servidor
+  const ahora = () => ({ comprobada: false, alfa: conCuenta && CUENTA.roles.tiene('alfa'), invitado: sinCuentaGuardada() });
+  async function comprueba() {
+    if (!conCuenta) return;
+    const r = await CUENTA.roles.refrescar(['alfa']);
+    actua(r.ok ? { comprobada: true, alfa: r.valor.roles.tiene('alfa'), invitado: sinCuentaGuardada() } : ahora());
+  }
+  actua(ahora());
+  comprueba();
+  document.addEventListener('cuenta-cambio', comprueba);   // al volver de entrar con Google, o al cambiar de cuenta
+})();
+
+;
+// Fans Of · LA PORTADA · en qué grupo de la biblioteca va cada tarjeta (ADR 102 y 104). Regla pura: sin pantalla ni almacenamiento. La usa biblioteca/agrupar.js.
+// Solo hay dos tipos (data-tipo): «Prototipo», todo lo vivo, y «Archivo», lo parado. Aparte, data-favorito marca a mano «Nuestros favoritos».
+//   favoritos  → «Nuestros favoritos»: los prototipos que eligen Arkioner o Pepins (hoy Rouflage y Karts).
+//   prototipos → todo lo demás que no está archivado.
+//   archivo    → lo parado; un favorito archivado deja de ser favorito.
+// De los prototipos, los 3 con más votos suben al podio de «Tú decides cuál evoluciona» (ADR 103, podio.js): masPedidos(). Ni los favoritos ni el Archivo entran.
+'use strict';
+const GRUPOS = (() => {
+  const de = (tipo, favorito) => {
+    if (tipo === 'Archivo') return 'archivo';
+    return favorito ? 'favoritos' : 'prototipos';
+  };
+  // datos: lo que contesta votos_destacados() (SQL 126), { idDelJuego: { puntos, ultimo } }; ids: los prototipos en el orden de la página.
+  // Gana quien tiene más puntos; si empatan, quien llegó más tarde a ellos (su voto contado más reciente); si aún empatan, el primero de la página. Sin puntos no entra.
+  const masPedidos = (datos, ids, cuantos) => ids
+    .map((id, orden) => { const d = (datos && datos[id]) || {}; return { id, orden, puntos: Number(d.puntos) || 0, llegada: Date.parse(d.ultimo) || 0 }; })
+    .filter(x => x.puntos > 0)
+    .sort((a, b) => b.puntos - a.puntos || b.llegada - a.llegada || a.orden - b.orden)
+    .slice(0, cuantos)
+    .map(x => ({ id: x.id, puntos: x.puntos }));
+  // ¿Un toque en la tarjeta abre su ficha? Sí, salvo que caiga en algo de DENTRO de la tarjeta que ya hace otra cosa (un enlace, su plegable de novedades).
+  // tarjeta y objetivo: elementos (closest y contains).
+  const tocaAbreFicha = (tarjeta, objetivo) => {
+    const propio = objetivo.closest('a, details');
+    return !propio || !tarjeta.contains(propio);
+  };
+  return { de, masPedidos, tocaAbreFicha };
+})();
+
+;
+// Fans Of · LA WEB · el podio de «Tú decides cuál evoluciona» (tarea 925): los tres prototipos con más votos, con su dibujo y su puesto. Sale en la portada y en /juegos/.
+// Quién sube lo decide GRUPOS.masPedidos (grupos.js). Tocar uno abre su ficha, donde se vota. Con menos de tres votados no hay podio y queda solo el texto.
+'use strict';
+const PODIO = (() => {
+  const PUESTOS = 3;
+  function escalon(j, puesto) {
+    const a = document.createElement('a'), im = document.createElement('img'), nombre = document.createElement('span'), n = document.createElement('b');
+    a.className = 'ev-p' + puesto; a.href = j.ficha;
+    im.alt = ''; im.width = 1280; im.height = 720; im.src = j.cartel;
+    nombre.textContent = j.nombre.replace(/^FANS OF /, ''); nombre.translate = false;
+    n.textContent = puesto;
+    a.append(im, nombre, n);
+    return a;
+  }
+  // los tres primeros, del 1.º al 3.º; el orden en pantalla (2, 1, 3) lo pone el CSS, así el teclado y el lector de pantalla van por puesto
+  function pinta(caja, juegos, votos) {
+    const prototipos = juegos.filter(j => j.seccion === 'prototipos');
+    const top = GRUPOS.masPedidos(votos, prototipos.map(j => j.id), PUESTOS);
+    caja.replaceChildren(...(top.length < PUESTOS ? [] : top.map((x, i) => escalon(prototipos.find(j => j.id === x.id), i + 1))));
+  }
+  return Object.freeze({ pinta });
+})();
+
+;
+// Fans Of · LA PORTADA · JUGADOS ÚLTIMAMENTE: la regla de qué juegos has abierto hace poco desde la web (Arkioner, 23-11-2026). Regla pura: sin pantalla,
+// reloj ni almacenamiento; la pantalla (biblioteca/portada-catalogo.js) le pasa la lista guardada, la hora y los juegos que se ven en la portada.
+// Una entrada es { id: 'karts', cuando: <ms> }; la lista va de la más reciente a la más vieja, sin repetir juego.
+'use strict';
+const JUGADOS = (() => {
+  const GUARDA = 8;   // se guardan algunos más de los que se enseñan: si uno sale de la portada, el siguiente ocupa su sitio
+  const valida = e => e && typeof e.id === 'string' && /^[a-z0-9-]+$/.test(e.id) && Number.isFinite(e.cuando);
+  // lo leído del almacenamiento puede ser cualquier cosa: solo pasan las entradas bien formadas
+  const limpia = lista => (Array.isArray(lista) ? lista.filter(valida) : []);
+  // el juego al que lleva un enlace de la portada ('games/karts/', '/alfa/games/karts/?x=1'…), o '' si no lleva a un juego
+  const idDeEnlace = href => (String(href || '').match(/(?:^|\/)games\/([a-z0-9-]+)\/?(?:[?#]|$)/) || [])[1] || '';
+  // apunta que se ha abierto el juego id: sube el primero (sin repetirse) y la lista no pasa de GUARDA
+  const anotar = (lista, id, cuando) => [{ id, cuando }, ...limpia(lista).filter(e => e.id !== id)].slice(0, GUARDA);
+  // los n más recientes (6 si no se dice) de los que se ven en la portada (vivos: los ids que hay)
+  const ultimos = (lista, vivos, n = 6) => limpia(lista).map(e => e.id).filter(id => vivos.includes(id)).slice(0, n);
+  return Object.freeze({ GUARDA, idDeEnlace, anotar, ultimos });
+})();
+
+;
+// Fans Of · LA WEB · apunta en este navegador (fansof-jugados) cada juego que se abre desde la web, para la fila SIGUE JUGANDO de la portada. La regla, en jugados.js.
+// APUNTA_JUGADOS.lee() → lo apuntado, tal como está guardado (jugados.js descarta lo que no valga).
+'use strict';
+const APUNTA_JUGADOS = (() => {
+  const GUARDADO = 'fansof-jugados';
+  const lee = () => { try { return JSON.parse(localStorage.getItem(GUARDADO) || '[]'); } catch (e) { return []; /* sin almacenamiento o roto: nada jugado */ } };
+  const guarda = l => { try { localStorage.setItem(GUARDADO, JSON.stringify(l)); } catch (e) { /* sin almacenamiento: la fila no sale */ } };
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'), id = a ? JUGADOS.idDeEnlace(a.getAttribute('href')) : '';
+    if (id) guarda(JUGADOS.anotar(lee(), id, Date.now()));
+  }, true);
+  return Object.freeze({ lee });
+})();
+
+;
+// Fans Of · LA PORTADA (tarea 925): la fila SIGUE JUGANDO, con los últimos juegos que abriste desde la web (sin ninguno no sale), y el podio de los más votados.
+// Lo demás de la portada es HTML fijo de index.html. Datos: JUEGOS_DATOS, APUNTA_JUGADOS y el servidor de votos.
+'use strict';
+(() => {
+  const MAX_JUGADOS = 6;
+  function tarjeta(j) {
+    const a = document.createElement('a'), im = document.createElement('img'), n = document.createElement('b');
+    a.href = j.jugar; n.textContent = j.nombre; n.translate = false;
+    im.alt = ''; im.width = 1280; im.height = 720; im.src = j.cartel;
+    a.append(im, n);
+    return a;
+  }
+  function pintaJugados(juegos) {
+    const ids = JUGADOS.ultimos(APUNTA_JUGADOS.lee(), juegos.map(j => j.id), MAX_JUGADOS);
+    document.getElementById('sg-juegos').replaceChildren(...ids.map(id => tarjeta(juegos.find(j => j.id === id))));
+    document.getElementById('sigue').hidden = !ids.length;
+  }
+  let juegos = [], votos = null;
+  function pinta() {
+    pintaJugados(juegos);
+    if (votos) PODIO.pinta(document.getElementById('ev-podio'), juegos, votos);
+  }
+  const lee = () => JUEGOS_DATOS.lista().then(l => { juegos = l; pinta(); });
+  lee().then(() => {
+    addEventListener('pageshow', pinta);   // al volver de un juego con «atrás», la página puede venir de la caché tal cual
+    JUEGOS_PORTADA_DATOS.alCambiar(lee);   // los cambios de /gestion → Juegos pueden llegar después del catálogo
+    SERVIDOR_PUBLICO.pide('votos_destacados', v => { votos = v; pinta(); });
+  }).catch(e => console.warn('portada: no ha llegado el catálogo de juegos; sale sin SIGUE JUGANDO ni podio', e));
+})();
+
+;
+// Fans Of · qué hay de nuevo desde la última visita: la regla de la ventana NOVEDADES, sin pantalla ni almacenamiento (ADR 101). La usa novedades/ventana.js.
+'use strict';
+const LO_NUEVO = (() => {
+  // antes y ahora son { b: id del boletín, v: { idJuego: versión } }. Devuelve los ids que cambiaron ('boletin' si hay uno nuevo)
+  // o null si no hay memoria de una visita anterior: en la primera visita no hay «desde la última vez» que contar.
+  function cambios(antes, ahora) {
+    if (!antes) return null;
+    const ids = Object.keys(ahora.v).filter(id => antes.v && antes.v[id] !== ahora.v[id]);
+    if (ahora.b && ahora.b !== antes.b) ids.push('boletin');
+    return ids;
+  }
+  return { cambios };
+})();
+
+;
+// Fans Of · portada · de novedades/resumen.json a lo que usa la ventana NOVEDADES (las ENTRADAS de cada tarjeta), su inglés (resumen-en.json, solo si el idioma no es
+// español) y el historial completo de un juego, que solo se baja cuando hace falta (la ficha o el desplegable «Novedades» de una tarjeta).
+// Lógica sin pantalla: la usan novedades/ventana.js y biblioteca/tienda.js.
+'use strict';
+const NOVEDADES_RESUMEN = (() => {
+  // Del resumen (sin 'fuente', las notas son las del propio juego: <carpeta>js/novedades.js) y los ids de las tarjetas: las ENTRADAS ({ ver, entries: [la última nota], propias, notas, fuente, diccionarios }) y los ids que el resumen no conoce.
+  function entradasDe(resumen, ids) {
+    const juegos = (resumen && resumen.juegos) || {}, entradas = {}, faltan = [];
+    for (const id of ids) {
+      const r = juegos[id];
+      if (!r) { faltan.push(id); continue; }
+      entradas[id] = { ver: r.ver, entries: r.ultima ? [r.ultima] : [], propias: !r.fuente, notas: r.notas || 0, fuente: r.fuente || r.carpeta + 'js/novedades.js', diccionarios: r.diccionarios || [] };
+    }
+    return { entradas, faltan };
+  }
+  // De resumen-en.json ({ id: { frase: inglés } }) y los ids de las tarjetas: los diccionarios de las últimas notas (para IDIOMA.add), en el orden de los ids.
+  const inglesDe = (en, ids) => ['*', ...ids].filter(id => en && en[id]).map(id => en[id]);
+  // ¿falta por bajar lo anterior a la última nota?
+  const faltaHistorial = e => !!e && !e.completo && e.notas > e.entries.length;
+  // historialDe(id): Promise que baja (una sola vez por fuente, sin caché) el js/novedades.js del juego, saca su NEWS y, si la página no está en español,
+  // carga antes sus diccionarios (en orden). Deja ENTRADAS[id].entries con todo y .completo. Un fallo no se recuerda: se puede reintentar.
+  function crearHistorial({ entradas, text, grab, cargaScript, enEspanol }) {
+    const bajadas = {};
+    const bajar = e => {
+      if (!bajadas[e.fuente]) {
+        bajadas[e.fuente] = text(e.fuente).then(src => {
+          const todas = grab(src, 'NEWS', '];');
+          if (!todas) throw new Error('sin NEWS en ' + e.fuente);
+          return (enEspanol() ? Promise.resolve() : e.diccionarios.reduce((p, d) => p.then(() => cargaScript(d)), Promise.resolve())).then(() => todas);
+        });
+        bajadas[e.fuente].catch(() => { delete bajadas[e.fuente]; });   // el fallo le llega a quien pidió; aquí solo se olvida para poder reintentar
+      }
+      return bajadas[e.fuente];
+    };
+    return id => {
+      const e = entradas[id];
+      if (!e) return Promise.reject(new Error('juego sin entrada: ' + id));
+      if (e.completo) return Promise.resolve(e.entries);
+      return bajar(e).then(todas => { e.entries = todas; e.completo = true; return todas; });
     };
   }
-
-  /** Apunta un secreto. Devuelve el estado nuevo y la lista de secretos que acaban de salir (el pedido y los premios que trae). */
-  function descubre(estado, id) {
-    if (estado.secretos.includes(id)) return { estado, nuevos: [] };
-    const secretos = [...estado.secretos, id], nuevos = [id];
-    if (secretos.length >= COLECCIONISTA && !secretos.includes('coleccionista')) { secretos.push('coleccionista'); nuevos.push('coleccionista'); }
-    if (secretos.length === TOTAL - 1 && !secretos.includes('maestro')) { secretos.push('maestro'); nuevos.push('maestro'); }
-    return { estado: { ...estado, secretos }, nuevos };
+  // Lo que se hace al abrir la ficha de un juego o el desplegable «Novedades» de su tarjeta. `e` es ENTRADAS[id] y `vista` = { cargando(), pinta(entries), falla(error), vigente() }:
+  // sin entrada (aún no llegó resumen.json) no se hace nada, y quien lo recibe vuelve a llamar con los desplegables que ya estén abiertos; con el historial ya bajado (por la
+  // otra vía) se pinta sin pedir nada; si falta, se pide con «cargando» antes, y un fallo no borra lo que se ve ni se recuerda (se reintenta al volver a abrir). Devuelve
+  // una promesa con lo que pasó: 'sin-resumen', 'listo', 'bajado' o 'fallo' (el caso de `vigente()` falso, que se cerró antes de llegar, también cuenta como 'bajado' o 'fallo').
+  function alAbrirHistorial(id, e, historialDe, vista) {
+    if (!e) return Promise.resolve('sin-resumen');
+    if (!faltaHistorial(e)) { vista.pinta(e.entries); return Promise.resolve('listo'); }
+    vista.cargando();
+    return historialDe(id).then(
+      () => { if (vista.vigente()) vista.pinta(e.entries); return 'bajado'; },
+      err => { if (vista.vigente()) vista.falla(err); return 'fallo'; });
   }
-
-  /** Abrir el holograma el día `dia` ('2026-12-06'): cuenta las veces de hoy y los días distintos; dice qué secreto toca. */
-  function abre(estado, dia) {
-    const vecesHoy = estado.hoy === dia ? estado.vecesHoy + 1 : 1;
-    const dias = estado.dias.includes(dia) ? estado.dias : [...estado.dias, dia].slice(-10);
-    const secretos = [];
-    if (vecesHoy === 3) secretos.push('otravez');
-    if (dias.length >= 5) secretos.push('madriguera');
-    return { estado: { ...estado, hoy: dia, vecesHoy, dias }, secretos, volvio: estado.dias.length > 0 && !estado.dias.includes(dia) };
-  }
-
-  /** Un toque más a CrazyBunny en el momento `ms`: devuelve los toques seguidos y cuántos van. */
-  function toque(tiempos, ms) {
-    const ultimo = tiempos[tiempos.length - 1];
-    const lista = ultimo !== undefined && ms - ultimo <= RAPIDO_MS ? [...tiempos, ms] : [ms];
-    return { tiempos: lista, seguidos: lista.length };
-  }
-  /** Qué secreto dan los toques seguidos: 5 marea, 10 es ¡CAOS! */
-  const secretoDeToques = n => (n === 5 ? 'mareo' : n === 10 ? 'caos' : null);
-
-  /** Una tecla más (su `key` del navegador): guarda las últimas y dice si se ha completado un código o una palabra. */
-  function tecla(teclas, key) {
-    const k = String(key || '').toLowerCase();
-    const lista = [...teclas, k].slice(-12);
-    if (KONAMI.every((x, i) => lista[lista.length - KONAMI.length + i] === x)) return { teclas: [], secreto: 'retro' };
-    const escrito = lista.filter(x => x.length === 1).join('');
-    for (const p of Object.keys(PALABRAS)) if (escrito.endsWith(p)) return { teclas: [], secreto: PALABRAS[p] };
-    return { teclas: lista, secreto: null };
-  }
-
-  /** El siguiente de `n` elementos sin repetir los ya `vistos` (índices); con todos vistos vuelve a empezar. `azar` en [0, 1). */
-  function siguiente(n, vistos, azar) {
-    const libres = [...Array(n).keys()].filter(i => !vistos.includes(i));
-    const de = libres.length ? libres : [...Array(n).keys()];
-    const i = de[Math.min(de.length - 1, Math.floor(azar * de.length))];
-    return { i, vistos: libres.length ? [...vistos, i] : [i] };
-  }
-  /** Las curiosidades que puede contar: las de siempre y, solo en la copia de pruebas (`enAlfa`), también las de los juegos que aún no se han publicado. */
-  const curiosidades = (normales, deAlfa, enAlfa) => (enAlfa ? [...normales, ...deAlfa] : normales);
-
-  /** Apunta una guía hecha; con las 8, el secreto «alumno». */
-  function guiaHecha(estado, id) {
-    const guias = estado.guias.includes(id) ? estado.guias : [...estado.guias, id];
-    return { estado: { ...estado, guias }, secreto: guias.length >= GUIAS ? 'alumno' : null };
-  }
-
-  /** Qué secreto cuenta al abrir (la hora del bug, la fiesta sin encontrar o el de la visita: por ese orden) y cuáles se apuntan sin decirlos. */
-  function alAbrir({ hora, fiesta, secretos, deVisita }) {
-    const cola = [];
-    if (hora === 3) cola.push('bug');
-    if (fiesta && !secretos.includes(fiesta)) cola.push(fiesta);
-    for (const id of deVisita) if (!secretos.includes(id)) cola.push(id);
-    return { dice: cola[0] || null, apunta: cola.slice(1) };
-  }
-  const PLANTON_MS = 4000, PLANTONES = 5;
-  /** Cerrar tras `ms` abierto: cuenta los cierres rápidos seguidos; al quinto, el secreto «plantón» (y vuelve a cero). */
-  function cierre(plantones, ms) {
-    const n = ms < PLANTON_MS ? plantones + 1 : 0;
-    return n >= PLANTONES ? { plantones: 0, secreto: 'planton' } : { plantones: n, secreto: null };
-  }
-
-  return { TOTAL, COLECCIONISTA, GUIAS, alAbrir, cierre, franja, fiesta, limpia, descubre, abre, toque, secretoDeToques, tecla, siguiente, curiosidades, guiaHecha };
+  return { entradasDe, inglesDe, faltaHistorial, crearHistorial, alAbrirHistorial };
 })();
-if (typeof module !== 'undefined') module.exports = ASISTENTE_REGLAS;
 
 ;
-// Fans Of · web · las FRASES del asistente CrazyBunny (tarea 659), en español (el inglés, en asistente/en.js).
-// Las CURIOSIDADES solo dicen lo que ya pone la web (Lore y las fichas de los juegos): nada inventado. Si cambia una ficha, se cambia aquí.
-// Los SECRETOS son 30 (ASISTENTE_REGLAS.TOTAL): id, nombre que se enseña al descubrirlo y lo que dice. Lista y cómo se encuentran: docs/guia/web/asistente.md
+// Fans Of · LA WEB · el número de novedades sin ver en «Novedades» del menú y de la barra del móvil (Arkioner, 23-11-2026). Lo cuentan novedades/ventana.js (en /juegos/) y
+// novedades/aviso-portada.js (en la portada) con el aviso 'novedades:nuevas' { n }; abrir la ventana lo pone a cero.
 'use strict';
-const ASISTENTE_FRASES = (() => {
-  const SALUDOS = {
-    dias: ['¡Buenos días! Soy CrazyBunny. ¿Te ayudo?', '¡Buenos días! Hoy huele a caos.', '¡Buenos días! Microblizz aún duerme: aprovecha.'],
-    tardes: ['¡Buenas tardes! Soy CrazyBunny. ¿Qué te apetece?', '¡Buenas tardes! ¿Una partidita?', '¡Buenas tardes! Tengo la zanahoria lista.'],
-    noches: ['¡Buenas noches! ¿Tú tampoco duermes?', '¡Buenas noches! Las mejores partidas son de noche.', '¡Buenas noches! Baja el brillo, que me deslumbras.'],
-  };
-  const VUELVES = '¡Has vuelto! Te estaba esperando.';
-  const PRESENTA = 'Soy CrazyBunny. Pregúntame lo que quieras.';
-
-  // { t: texto, n: true si lleva el número de juegos {n} }
-  const CURIOSIDADES = [
-    'Microblizz, una empresa millonaria, compró el estudio que hacía tus juegos favoritos. No para mejorarlos: para recortar y cerrarlos.',
-    'Yo soy el líder de los Animales Locos. Salgo en casi todos los juegos.',
-    'Salí de La Madriguera con mi zanahoria y empecé la rebelión.',
-    'Lola trabajaba en el estudio hasta que Microblizz la echó. Ahora te enseña a jugar y lleva la tienda.',
-    'El CEO de Microblizz vive en lo alto de su torre, rodeado de monedas y de diapositivas.',
-    'SurvivalBot es el robot de los despidos: reparte cartas de despido y congela a tus unidades.',
-    'Los Becarios son los robots más pequeños de Microblizz. Salen en grupo y siempre llevan su taza de café.',
-    'La PayStation de Phony ni siquiera tiene lector de discos. Te cobran hasta por cruzar un puente.',
-    'IAhorro copia el trabajo de los creadores, pero sus clones siempre le salen grises y a medias.',
-    'En mi pandilla hay ardillas, un castor con dinamita, una zorra invisible y una vaca dentro de un robot.',
-    'Fans of Rumble es el original: sacas cartas, cruzas el río y tiras la sede de Microblizz.',
-    'Fans of TD tiene una campaña de 12 mundos y modo VS.',
-    'En Fans of Karts eliges a uno de los seis líderes y corres 16 pistas en 4 mundos.',
-    'En Fans of Swipe subo los 15 pisos de la Torre de Microblizz deslizando cartas.',
-    'En Fans of Merge plantas brotes en mi pradera y los juntas hasta el palacio flotante.',
-    'En Fans of Pop los amigos de Fans Of se han quedado atrapados en burbujas. Lola te enseña a jugar.',
-    'En Fans of Roguelite cruzo 3 mundos de 40 días, emitidos en directo con su chat.',
-    'En Fans of Recruit todo el pixel art está dibujado con código.',
-    'En Fans of Spy cada misión te pone nota, de la C a la S.',
-    'En Fans of Vikings plantamos zanahorias en una aldea vikinga que sigue trabajando aunque cierres el juego.',
-    { t: 'Ahora mismo hay {n} juegos en la biblioteca.', n: true },
-    'Lo que votáis decide en qué juegos nos centramos.',
-    'Fans Of lo hacen Arkioner y Pepins.',
-    'Mi holograma es el rey conejo de Fans of Pop pasado a píxeles, dibujado con código.',
-  ];
-  // Solo en la copia de pruebas (alfa): juegos que aún no salen en la web de verdad (Daniel, 06-12). Al publicar uno, su frase pasa a CURIOSIDADES.
-  const CURIOSIDADES_ALFA = [
-    '¡Psst! Hay juego nuevo solo para probadores: Fans of Armada. Naves por turnos, y los dos bandos se mueven a la vez.',
-    'En Fans of Armada cada torre dispara sola si tiene al enemigo en su arco. Energía contra escudos, cinética contra blindaje y explosiva contra casco.',
-  ];
-
-  const TOQUES = ['¡Eh, que soy un holograma, no un botón!', '¡Cosquillas no!', '¿Me tocas o me pruebas?', 'Cuidado, que se me mueve la señal.',
-    '¡CAOS! Perdón, me sale solo.', 'Esta zanahoria no se comparte.', 'Si Microblizz me ve, me despide.', 'Toca otra vez y verás…'];
-  const DESPEDIDAS = ['¡Nos vemos! Me vuelvo al dron.', 'Si me necesitas, toca el dron.', 'Voy a recargar la batería. ¡Hasta luego!', 'Corto y cierro.'];
-
-  const JUEGO = 'Prueba {juego}. {texto}';
-  const SIN_JUEGOS = 'Ahora no veo los juegos. Baja a la biblioteca y elige el que más te guste.';
-  const AYUDA = '¿Con qué te ayudo?';
-  const NO_ESTA = 'Eso no lo veo en esta pantalla. Prueba con otra cosa.';
-  const NAM = '¡Ñam!';
-  const SECRETO = 'Secreto encontrado: {nombre}';
-
-  const SECRETOS = [
-    { id: 'mareo', nombre: 'Mareo', frase: '¡Para, para, que me mareas! Veo tres drones…' },
-    { id: 'caos', nombre: '¡CAOS!', frase: '¡CAAAOS!' },
-    { id: 'mordisco', nombre: 'Mordisco', frase: 'Tranquilo, tengo más.' },
-    { id: 'corona', nombre: 'La corona', frase: 'Esto no lo has visto.' },
-    { id: 'oreja', nombre: 'Orejas', frase: '¡Eh, que oigo!' },
-    { id: 'cosquillas', nombre: 'Cosquillas', frase: '¡Jajaja! ¡Ahí no, ahí no!' },
-    { id: 'foto', nombre: 'Foto del dron', frase: 'Foto para el álbum de Microblizz… ¡es broma!' },
-    { id: 'escaneo', nombre: 'Escaneo', frase: 'Escaneo completo: {n} juegos detectados.' },
-    { id: 'dormido', nombre: 'Dormido', frase: '¡No estaba dormido! Estaba pensando.' },
-    { id: 'agitar', nombre: 'Interferencias', frase: '¡Que me desconfiguras!' },
-    { id: 'bug', nombre: 'La hora del bug', frase: 'Es la hora del bug. Aquí no ha pasado nada.' },
-    { id: 'halloween', nombre: 'Halloween', frase: '¡Truco o zanahoria!' },
-    { id: 'navidad', nombre: 'Navidad', frase: '¡Feliz Navidad! Este año pido que cierren Microblizz.' },
-    { id: 'anonuevo', nombre: 'Año nuevo', frase: '¡Feliz año del caos!' },
-    { id: 'inocentes', nombre: 'Inocentes', frase: '¿Sabías que Microblizz regala juegos? ¡Inocente! Esa me la he inventado. Hoy toca.' },
-    { id: 'sanvalentin', nombre: 'San Valentín', frase: 'Te quiero más que a mi zanahoria. Casi.' },
-    { id: 'otravez', nombre: 'Otra vez tú', frase: '¿Otra vez tú? Me caes bien.' },
-    { id: 'madriguera', nombre: 'De La Madriguera', frase: 'Cinco días viniendo. Ya eres de La Madriguera.' },
-    { id: 'sabio', nombre: 'Sabio', frase: 'Ya sabes más que Lola. No se lo digas.' },
-    { id: 'indeciso', nombre: 'Indeciso', frase: '¿No te decides? Lo echo a suertes.' },
-    { id: 'alumno', nombre: 'Alumno', frase: 'Ya te lo sabes todo. ¿Me sustituyes?' },
-    { id: 'planton', nombre: 'Plantón', frase: 'Vale, vale, ya me voy…' },
-    { id: 'retro', nombre: 'Modo retro', frase: '¡Modo 8 bits activado!' },
-    { id: 'microblizz', nombre: 'Palabra prohibida', frase: '¡Esa palabra aquí no!' },
-    { id: 'zanahoria', nombre: 'Zanahoria gigante', frase: '¿Alguien ha dicho zanahoria?' },
-    { id: 'lola', nombre: 'Lola', frase: 'Lola dice que dejes de escribir y te pongas a jugar.' },
-    { id: 'fondo', nombre: 'Hasta el fondo', frase: '¿Buscas algo aquí abajo? Solo hay papeles legales.' },
-    { id: 'bilingue', nombre: 'Bilingüe', frase: 'Hello! I speak English too.', fraseEn: '¡Hola! También hablo español.' },
-    { id: 'coleccionista', nombre: 'Coleccionista', frase: 'Quince secretos. Mi dron se ha puesto dorado de la emoción.' },
-    { id: 'maestro', nombre: 'Maestro del caos', frase: 'Lo has encontrado todo. Microblizz tiembla.' },
-  ];
-
-  const BOTONES = { algo: 'CUÉNTAME ALGO', juego: '¿A QUÉ JUEGO?', ayuda: 'AYÚDAME', jugar: 'JUGAR', volver: 'VOLVER', siguiente: 'SIGUIENTE', fin: 'ENTENDIDO', esquina: 'A LA ESQUINA' };
-  const ROTULOS = { abrir: 'Ayuda de nuestro asistente', cerrar: 'Cerrar', vozSi: 'Quitar la voz', vozNo: 'Poner la voz', contador: 'Secretos: {n} de {total}' };
-
-  // En la esquina: lo que dice al irse allí y al despertar de nuevo en la página
-  const ESQUINA = 'Me quedo en esta esquina. Si me necesitas, tócame.';
-  const ESQUINA_HOLA = 'Sigo aquí, en mi esquina. Tócame si me necesitas.';
-
-  return { ESQUINA, ESQUINA_HOLA, SALUDOS, VUELVES, PRESENTA, CURIOSIDADES, CURIOSIDADES_ALFA, TOQUES, DESPEDIDAS, JUEGO, SIN_JUEGOS, AYUDA, NO_ESTA, NAM, SECRETO, SECRETOS, BOTONES, ROTULOS };
-})();
-if (typeof module !== 'undefined') module.exports = ASISTENTE_FRASES;
+document.addEventListener('novedades:nuevas', e => {
+  const n = e.detail.n, t = (s, datos) => (typeof tr === 'function' ? tr(s, datos) : s);
+  document.querySelectorAll('.pn-insignia').forEach(x => x.remove());
+  if (!n) return;
+  document.querySelectorAll('#abrir-novedades, .pn-barra a[data-pn="novedades"]').forEach(a => {
+    const s = document.createElement('span');
+    s.className = 'pn pn-insignia'; s.textContent = n; s.setAttribute('role', 'status'); s.setAttribute('aria-label', n === 1 ? t('1 nueva') : t('{n} nuevas', { n }));
+    a.append(s);
+  });
+});
 
 ;
-// Fans Of · web · las GUÍAS de AYÚDAME del asistente CrazyBunny (tarea 659): el dron lleva a CrazyBunny hasta cada sitio y lo explica.
-// Cada paso dice dónde mirar (selectores por orden: vale el primero que se vea en la pantalla; así sirve en el móvil y en el ordenador)
-// y qué dice. Todo lo que cuenta sale de cómo funciona la web hoy (biblioteca/cuenta-web.js, portada-catalogo.js, menu.js): si cambia, se cambia aquí.
+// Fans Of · NOVEDADES DE LA WEB: lo que enseña la ventana NOVEDADES de la librería (index.html de la raíz), que se abre
+// cada vez que se carga la página y desde la pestaña Novedades del menú. Es una ventana corta, de un vistazo:
+//   · JUEGOS NUEVOS: lo escribes aquí (`nuevos`): nombre, una sola frase, su carpeta y el id de su tarjeta en la librería.
+//   · ACTUALIZACIONES: una línea por juego que sale sola del NEWS de cada juego (su versión y los títulos en negrita
+//     de su último informe), así que se pone al día con cada despliegue. Cada juego y cada demo de la librería tiene su
+//     js/novedades.js (NEWS); una demo nueva sin él se puede apuntar aquí, en `otros`, con una frase corta.
+// Cuando publiques un juego o una demo nueva, o cambies una demo sin NEWS: pon arriba un boletín nuevo con `id` nuevo
+// (la fecha basta). Solo se enseña el primero. Frases cortas: el detalle ya está en la tarjeta de cada juego.
+//   · MEJORAS DE LA WEB (`mejoras`, opcional): una frase por mejora de core que se ve, contada una sola vez para todos los juegos (ADR 298):
+//     cuando solo cambia core, los juegos salen sin versión ni nota propia. Lo que no se ve no se cuenta.
+// Cada frase nueva lleva su inglés en novedades/en.js.
 'use strict';
-const ASISTENTE_GUIAS = [
-  { id: 'cuenta', titulo: 'Hacerte una cuenta', pasos: [
-    { donde: ['#m-cuenta'], texto: 'Para hacerte una cuenta, toca ENTRAR. Sin contraseña: con Google o con un enlace a tu email.' },
-    { donde: ['#m-cuenta'], texto: 'Sin cuenta puedes mirarlo todo. Con cuenta guardas tus favoritos en la nube y puedes votar.' },
-  ] },
-  { id: 'cara', titulo: 'Elegir tu cara', pasos: [
-    { donde: ['#m-cuenta'], texto: 'Entra en tu cuenta desde aquí. Dentro, en MI CUENTA, eliges tu cara.' },
-    { donde: ['#m-cuenta'], texto: 'Hay caras de muchos juegos, ordenadas por juego. ¡Yo también salgo!' },
-  ] },
-  { id: 'buscar', titulo: 'Encontrar un juego', pasos: [
-    { donde: ['#pn-busca', '#biblioteca'], texto: 'Escribe aquí el nombre de un juego o una etiqueta.' },
-    { donde: ['#pn-etiquetas', '#biblioteca'], texto: 'O toca una etiqueta, como Pixel art o Cartas.' },
-    { donde: ['#pn-ordenar', '#biblioteca'], texto: 'Aquí los ordenas: los nuevos, por nombre, los más votados o tus favoritos.' },
-  ] },
-  { id: 'votar', titulo: 'Votar', pasos: [
-    { donde: ['nav.pn-barra a[data-pn="votar"]', '#catalogo', '#biblioteca'], texto: 'Lo que votáis decide en qué juegos nos centramos.' },
-    { donde: ['#pn-rejilla [data-accion="votar"]', '#catalogo', '#biblioteca'], texto: 'Vota SÍ o NO en cada juego. Para votar hace falta cuenta.' },
-  ] },
-  { id: 'guardar', titulo: 'Guardar un juego', pasos: [
-    { donde: ['#pn-rejilla .pn-marca', '#catalogo', '#biblioteca'], texto: 'Toca el marcapáginas de un juego para guardarlo. Sin cuenta se guarda en este navegador.' },
-  ] },
-  { id: 'novedades', titulo: 'Ver las novedades', pasos: [
-    { donde: ['nav.pn-barra a[data-pn="novedades"]', '#pn-fila-novedades'], texto: 'Aquí ves lo último que hemos cambiado en cada juego.' },
-  ] },
-  { id: 'lore', titulo: 'La historia', pasos: [
-    { donde: ['nav.pn-barra [data-pn="mas"]', 'nav.menu a[href$="lore/"]'], texto: 'Aquí te cuento quién es quién y por qué Microblizz nos quiere cerrar.' },
-  ] },
-  { id: 'idioma', titulo: 'Cambiar el idioma', pasos: [
-    { donde: ['nav.menu .idiomas', 'nav.pn-barra [data-pn="mas"]'], texto: 'Aquí cambias el idioma. Auto usa el de tu dispositivo.' },
-  ] },
+const NOVEDADES_WEB = [
+  {
+    id: '2026-12-28-tapas',
+    fecha: '28 de diciembre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF TAPAS', tarjeta: 'g-tapas', enlace: 'games/tapas/', texto: 'Prototipo nuevo: corta al compás de un can-can en rock flamenco mientras el boquerón te esquiva, y sube tu bar a lo más alto del ranking.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-11-18-kingdom',
+    fecha: '18 de noviembre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF KINGDOM', tarjeta: 'g-kingdom', enlace: 'games/kingdom/', texto: 'Prototipo recuperado: el primer Fans of Asalto vuelve con nombre propio. Compra a los Animales Locos, combina sus 7 clases y baja por la mazmorra de Microblizz en batallas automáticas.' },
+      { nombre: 'FANS OF SPY', tarjeta: 'g-spy', enlace: 'games/spy/', texto: 'Prototipo nuevo: sigilo por turnos con cartas, en 3D. Cuela a CrazyBunny en la torre de Microblizz sin que te vean los Becarios.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-11-18',
+    fecha: '18 de noviembre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF SPY', tarjeta: 'g-spy', enlace: 'games/spy/', texto: 'Prototipo nuevo: sigilo por turnos con cartas, en 3D. Cuela a CrazyBunny en la torre de Microblizz sin que te vean los Becarios.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-11-05',
+    fecha: '5 de noviembre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF BASEMENT', tarjeta: 'g-basement', enlace: 'games/basement/', texto: 'Prototipo nuevo: baja por el hueco del ascensor de Microblizz con la grapadora disparando sola, sin quedarte sin café, y sube con la caja llena de botín.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-11-04',
+    fecha: '4 de noviembre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF KARTS', tarjeta: 'g-karts', enlace: 'games/karts/', texto: 'Ya se puede jugar en la web: 16 pistas, copa, PvP de hasta 8 y salas con amigos, con la física revisada pieza a pieza.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-11-01',
+    fecha: '1 de noviembre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF SHELTER', tarjeta: 'g-shelter', enlace: 'games/shelter/', texto: 'Prototipo nuevo: de día explora, pica y craftea con CrazyBunny; de noche aguanta la horda con la zanahoria gigante girando sola. Sin botones.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-30',
+    fecha: '30 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF POP', tarjeta: 'g-pop', enlace: 'games/pop/', texto: 'Demo nueva y muy kawaii: haz pop en las burbujas de un tablero gigante y rescata a los amigos atrapados. Próximamente.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-29',
+    fecha: '29 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF TAXI', tarjeta: 'g-taxi', enlace: 'games/taxi/', texto: 'Prototipo nuevo en 3D: lleva pasajeros contra el reloj, corre carreras y dale esquinazo a la policía. Próximamente.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-21b',
+    fecha: '21 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF SNAKES', tarjeta: 'g-snakes', enlace: 'games/snakes/', texto: 'Demo nueva: la serpiente de siempre con Frenesí. Roza tu cola para cargarlo y córtatela por monedas; los «?» son locuras.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-21a',
+    fecha: '21 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF AUTO', tarjeta: 'g-auto', enlace: 'games/auto/', texto: 'Demo nueva: el barrio visto desde arriba como en la primera PlayStation. Roba coches, huye de los Moderadores y haz los recados de las tres bandas.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-20c',
+    fecha: '20 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF BEAMS', tarjeta: 'g-beams', enlace: 'games/beams/', texto: 'Demo nueva: el matamarcianos espacial de la serie. Captura naves de Microblizz y conviértelas en tu escolta, tu escudo o tu super rayo.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-20b',
+    fecha: '20 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF KARTS', tarjeta: 'g-karts', enlace: 'games/karts/', texto: 'Ya es un juego: 16 pistas, modo copa, PvP de hasta 8 y salas con amigos.' },
+      { nombre: 'FANS OF JUMP', tarjeta: 'g-jump', enlace: 'games/jump/', texto: 'El prólogo de los Animales Locos: salta con CrazyBunny de tronco en tronco y rescata a su pandilla de la ola de barro de Microblizz.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-18a',
+    fecha: '18 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF DECKS', tarjeta: 'g-decks', enlace: 'games/decks/', texto: 'El constructor de mazos de la serie, en fase alfa: sobrevive a la semana en Microblizz a golpe de carta. Cuéntanos qué te parece.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-15a',
+    fecha: '15 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF NOVA', tarjeta: 'g-nova', enlace: 'games/nova/', texto: 'El juego espacial de la serie: una nave que crece comiendo chatarra, cartas y armas que se fusionan.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-14c',
+    fecha: '14 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF RATKOV', tarjeta: 'g-ratkov', enlace: 'games/ratkov/', texto: 'Deja de ser prototipo y pasa a juego: mochila Tetris, sigilo con abrecartas y cada animal con lo suyo.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-14b',
+    fecha: '14 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF RATKOV', tarjeta: 'g-ratkov', enlace: 'games/ratkov/', texto: 'Shooter de extracción en la ciudad nevada de Microblizz: entra, registra, monta anomalías y sal antes de la ventisca.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-14a',
+    fecha: '14 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF DARK', tarjeta: 'g-dark', enlace: 'games/dark/', texto: "Rehecho como un shooter de los 90: primera persona, píxel gordo y una antorcha contra la oscuridad." },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-13b',
+    fecha: '13 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF DUNGEONS', tarjeta: 'g-dungeons', enlace: 'games/dungeons/', texto: 'Roguelike por turnos: sube la Torre de Microblizz con CrazyBunny, CyberMarine o NecroLord. Pixel art nuevo de 32 bits.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-13a',
+    fecha: '13 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF ROUFLAGE', tarjeta: 'g-rouflage', enlace: 'games/rouflage/', texto: 'Ya es un juego: PvP en salas de 10, granadas y señuelos para esconderte mejor.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-11f',
+    fecha: '11 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF RECRUIT', tarjeta: 'g-recruit', enlace: 'games/recruit/', texto: 'Corre y dispara como en las recreativas: CrazyBunny, la MechaVaca y SurvivalBot en pixel art.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-11e',
+    fecha: '11 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF ISLAND', tarjeta: 'g-island', enlace: 'games/island/', texto: 'Plataformas en una isla tropical con CrazyBunny, todo hecho con lonchas apiladas.' },
+    ],
+    otros: [],
+  },
+  {
+    id: '2026-10-11d',
+    fecha: '11 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF RECRUIT', tarjeta: 'g-recruit', enlace: 'games/recruit/', texto: 'Corre y dispara como en las recreativas: CrazyBunny, la MechaVaca y SurvivalBot en pixel art.' },
+      { nombre: 'FANS OF CRUSH', tarjeta: 'g-crush', enlace: 'games/crush/', texto: 'Tres en raya con los Animales Locos: sube la Escalera Corporativa de Microblizz y despide al jefe de RRHH.' },
+      { nombre: 'FANS OF DARK', tarjeta: 'g-dark', enlace: 'games/dark/', texto: 'Mazmorras en 3D: baja con un Animal Loco, llena la mochila y sal por un portal antes de que la niebla te alcance.' },
+      { nombre: 'FANS OF KARTS', tarjeta: 'g-karts', enlace: 'games/karts/', texto: 'Carreras de karts en pixel art de consola portátil: 3 pistas, 6 pilotos y objetos con mala idea.' },
+      { nombre: 'FANS OF ROUFLAGE', tarjeta: 'g-rouflage', enlace: 'games/rouflage/', texto: 'El escondite con pintura: píntate como el suelo y que los becarios no te despidan.' },
+      { nombre: 'FANS OF ROGUELITE', tarjeta: 'g-roguelite', enlace: 'games/roguelite/', texto: 'Roguelite en pixel art, emitido en directo con su chat: 3 mundos de 40 días contra Microblizz.' },
+      { nombre: 'FANS OF TACTICS ADVANCE', tarjeta: 'g-tactics-advance', enlace: 'games/tactics-advance/', texto: 'Tácticas por casillas en pixel art de consola portátil, con tutorial de Lola.' },
+      { nombre: 'FANS OF RUMBLE 3D', tarjeta: 'g-rumble-3d', enlace: 'games/rumble-3d/', texto: 'El boceto en 3D: una misión corta contra SurvivalBot, con comentarista.' },
+    ],
+    otros: [
+      { nombre: 'TERMINAL SHOCK', tarjeta: 'g-terminal-shock', texto: 'Demo más larga: 13 salas, Zoe y personajes estilo PS1.' },
+    ],
+  },
+  {
+    id: '2026-10-11c',
+    fecha: '11 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF CRUSH', tarjeta: 'g-crush', enlace: 'games/crush/', texto: 'Tres en raya con los Animales Locos: sube la Escalera Corporativa de Microblizz y despide al jefe de RRHH.' },
+      { nombre: 'FANS OF DARK', tarjeta: 'g-dark', enlace: 'games/dark/', texto: 'Mazmorras en 3D: baja con un Animal Loco, llena la mochila y sal por un portal antes de que la niebla te alcance.' },
+      { nombre: 'FANS OF KARTS', tarjeta: 'g-karts', enlace: 'games/karts/', texto: 'Carreras de karts en pixel art de consola portátil: 3 pistas, 6 pilotos y objetos con mala idea.' },
+      { nombre: 'FANS OF ROUFLAGE', tarjeta: 'g-rouflage', enlace: 'games/rouflage/', texto: 'El escondite con pintura: píntate como el suelo y que los becarios no te despidan.' },
+      { nombre: 'FANS OF ROGUELITE', tarjeta: 'g-roguelite', enlace: 'games/roguelite/', texto: 'Roguelite en pixel art, emitido en directo con su chat: 3 mundos de 40 días contra Microblizz.' },
+      { nombre: 'FANS OF TACTICS ADVANCE', tarjeta: 'g-tactics-advance', enlace: 'games/tactics-advance/', texto: 'Tácticas por casillas en pixel art de consola portátil, con tutorial de Lola.' },
+      { nombre: 'FANS OF RUMBLE 3D', tarjeta: 'g-rumble-3d', enlace: 'games/rumble-3d/', texto: 'El boceto en 3D: una misión corta contra SurvivalBot, con comentarista.' },
+    ],
+    otros: [
+      { nombre: 'TERMINAL SHOCK', tarjeta: 'g-terminal-shock', texto: 'Demo más larga: 13 salas, Zoe y personajes estilo PS1.' },
+    ],
+  },
+  {
+    id: '2026-10-11b',
+    fecha: '11 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF DARK', tarjeta: 'g-dark', enlace: 'games/dark/', texto: 'Mazmorras en 3D: baja con un Animal Loco, llena la mochila y sal por un portal antes de que la niebla te alcance.' },
+      { nombre: 'FANS OF KARTS', tarjeta: 'g-karts', enlace: 'games/karts/', texto: 'Carreras de karts en pixel art de consola portátil: 3 pistas, 6 pilotos y objetos con mala idea.' },
+      { nombre: 'FANS OF ROUFLAGE', tarjeta: 'g-rouflage', enlace: 'games/rouflage/', texto: 'El escondite con pintura: píntate como el suelo y que los becarios no te despidan.' },
+      { nombre: 'FANS OF ROGUELITE', tarjeta: 'g-roguelite', enlace: 'games/roguelite/', texto: 'Roguelite en pixel art, emitido en directo con su chat: 3 mundos de 40 días contra Microblizz.' },
+      { nombre: 'FANS OF TACTICS ADVANCE', tarjeta: 'g-tactics-advance', enlace: 'games/tactics-advance/', texto: 'Tácticas por casillas en pixel art de consola portátil, con tutorial de Lola.' },
+      { nombre: 'FANS OF RUMBLE 3D', tarjeta: 'g-rumble-3d', enlace: 'games/rumble-3d/', texto: 'El boceto en 3D: una misión corta contra SurvivalBot, con comentarista.' },
+    ],
+    otros: [
+      { nombre: 'TERMINAL SHOCK', tarjeta: 'g-terminal-shock', texto: 'Demo más larga: 13 salas, Zoe y personajes estilo PS1.' },
+    ],
+  },
+  {
+    id: '2026-10-10-b',
+    fecha: '10 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF ROUFLAGE', tarjeta: 'g-rouflage', enlace: 'games/rouflage/', texto: 'El escondite con pintura: píntate como el suelo y que los becarios no te despidan.' },
+      { nombre: 'FANS OF ROGUELITE', tarjeta: 'g-roguelite', enlace: 'games/roguelite/', texto: 'Roguelite en pixel art, emitido en directo con su chat: 3 mundos de 40 días contra Microblizz.' },
+      { nombre: 'FANS OF TACTICS ADVANCE', tarjeta: 'g-tactics-advance', enlace: 'games/tactics-advance/', texto: 'Tácticas por casillas en pixel art de consola portátil, con tutorial de Lola.' },
+      { nombre: 'FANS OF RUMBLE 3D', tarjeta: 'g-rumble-3d', enlace: 'games/rumble-3d/', texto: 'El boceto en 3D: una misión corta contra SurvivalBot, con comentarista.' },
+    ],
+    otros: [
+      { nombre: 'TERMINAL SHOCK', tarjeta: 'g-terminal-shock', texto: 'Demo más larga: 13 salas, Zoe y personajes estilo PS1.' },
+    ],
+  },
+  {
+    id: '2026-10-10',
+    fecha: '10 de octubre de 2026',
+    nuevos: [
+      { nombre: 'FANS OF ROGUELITE', tarjeta: 'g-roguelite', enlace: 'games/roguelite/', texto: 'Roguelite en pixel art, emitido en directo con su chat: 3 mundos de 40 días contra Microblizz.' },
+      { nombre: 'FANS OF TACTICS ADVANCE', tarjeta: 'g-tactics-advance', enlace: 'games/tactics-advance/', texto: 'Tácticas por casillas en pixel art de consola portátil, con tutorial de Lola.' },
+      { nombre: 'FANS OF RUMBLE 3D', tarjeta: 'g-rumble-3d', enlace: 'games/rumble-3d/', texto: 'El boceto en 3D: una misión corta contra SurvivalBot, con comentarista.' },
+    ],
+    otros: [
+      { nombre: 'TERMINAL SHOCK', tarjeta: 'g-terminal-shock', texto: 'Demo más larga: 13 salas, Zoe y personajes estilo PS1.' },
+    ],
+  },
 ];
-if (typeof module !== 'undefined') module.exports = ASISTENTE_GUIAS;
 
 ;
-// Fans Of · web · el DIBUJO del asistente (tarea 659): CrazyBunny en holograma y el dron que lo proyecta.
-// CrazyBunny es el rey conejo de Fans of Pop en pixel art, dibujado con código, con su cara por piezas (ojos y boca cambian). Los adornos, la zanahoria y el dron, en SVG con código. El dron copia el aspecto del dron de las mascotas de Rouflage (mascotas-vivas4.js) y lleva debajo
-// la lente que enciende el haz. Solo devuelve texto HTML y SVG: la pantalla (asistente.js) lo mete en la página y lo mueve con CSS.
+// Fans Of · LA PORTADA · cuántos juegos tienen novedades que no has visto, para el número de «Novedades» (insignia-novedades.js). La ventana está en /juegos/ (ventana.js), que es quien
+// lo da por visto. Aquí solo se compara y, en la primera visita, se guarda el punto de partida (fansof-novedades-visto). La regla, en lo-nuevo.js y resumen.js; el boletín, en lista.js.
 'use strict';
-const ASISTENTE_DIBUJO = (() => {
-  const OL = '#20102c';   // el contorno de todos los dibujos de Fans Of (core/js/sistema/utiles.js)
-  const camino = (d, color, lw = 2.2, extra = '') => `<path d="${d}" fill="${color}"${lw ? ` stroke="${OL}" stroke-width="${lw}" stroke-linejoin="round"` : ''}${extra}/>`;
-
-  const zanahoriaPiezas = () =>
-    camino('M-1 -27 Q-8 -39 -3 -41 Q0 -33 1 -28 Z', '#5cc23a', 1.5) + camino('M1 -27 Q7 -37 3 -40 Q-1 -33 -1 -28 Z', '#47a82f', 1.5)
-    + camino('M-6.5 -26 Q0 -30 6.5 -26 L1.3 2 Q0 4 -1.3 2 Z', '#ff8a1f')
-    + '<path d="M-4.5 -18 L-1 -17.2 M1 -11 L3.4 -11.6 M-3 -5 L-0.6 -4.6" stroke="#c45a12" stroke-width="1.2"/>';
-
-  // CrazyBunny en pixel art: el rey conejo de Fans of Pop (games/pop/img-liso/sl-reyconejo.png) pasado a píxeles en tonos de holograma
-  // y puesto de frente: la mitad izquierda repetida en espejo, con la zanahoria del original a la derecha (Daniel, 06-12). Cada letra es un píxel: # línea oscura, m tono medio, c claro, W blanco; el punto es vacío. La cara va aparte, por piezas.
-  const COLOR = { '#': '#083a48', m: '#2fa9bf', c: '#6fdcef', W: '#b4fbff' };
-  const PIXELES = [
-    '............####..............####............',
-    '...........######............######...........',
-    '..........##cccc##..........##cccc##..........',
-    '.........##cWWWWc##........##cWWWWc##.........',
-    '........##mWWWWWWm##......##mWWWWWWm##........',
-    '........##cWWcccWW##..##..##WWcccWWc##........',
-    '........##WWWcccWWm#.####.#mWWcccWWW##........',
-    '........##cWWccccm####mm####mccccWWc##........',
-    '........##mWWcccc#c########c#ccccWWm##........',
-    '.........##WWcccc#m###mm###m#ccccWW##.........',
-    '.........##cWccccc#cmmccmmc#cccccWc##.........',
-    '.........##mWccccWmccccccccmWccccWm##.........',
-    '..........##WWccccmmccccccmmccccWW##..........',
-    '..........##cWccccc########cccccWc##..........',
-    '...........##cWcWWWccccccccWWWcWc##...........',
-    '...........##mWWWWWWWWWWWWWWWWWWm##...........',
-    '...........##cWWWWWWWWWWWWWWWWWWc##...........',
-    '..........##cWWWWWWWWWWWWWWWWWWWWc##..........',
-    '.........##cWWWWWWWWWWWWWWWWWWWWWWc##.........',
-    '.........##WWWWWWWWWWWWWWWWWWWWWWWW##.........',
-    '........##cWWWWWWWWWWWWWWWWWWWWWWWWc##....#...',
-    '........##WWWWWWWWWWWWWWWWWWWWWWWWWW##.#####..',
-    '........#mWWWWWWWWWWWWWWWWWWWWWWWWWWm##m#mmm#.',
-    '.......##cWWWWWWWWWWWWWWWWWWWWWWWWWWc##mmm###.',
-    '.......##cWWWWWWWWWWWWWWWWWWWWWWWWWWc#m##mmm##',
-    '.......##cWWWWWWWWWWWWWWWWWWWWWWWWWWc#mmm####.',
-    '.......##mWWWWcccWWWWWWWWWWWWcccWWWWm#cccm##..',
-    '........##WWWWccccWWWWWWWWWWccccWWWW##mccmm#..',
-    '........##cWWWccccWWWWWWWWWWccccWWWc##mcmmm#..',
-    '.........##WWWWcccWWWWWWWWWWcccWWWW##.ccmm##..',
-    '.........##mWWWWWWWWWWWWWWWWWWWWWWm##.ccmm#...',
-    '.........####mccWWWWWWWWWWWWWWccm####.cmmm#...',
-    '........#########mccWWWWWWccm#########mm##....',
-    '........##############################m##.....',
-    '........######m################m#########.....',
-    '.......#####cWWWc##mm####mm##cWWWc#####.......',
-    '......#####mWWWWW############WWWWWm#####......',
-    '.....#######WWWWW##mmmmmmmm##WWWWW#######.....',
-    '....######c#mWWWc#cWWWWWWWWc#cWWWm#c######....',
-    '..####m###cm##m####mcWWWWcm####m##mc###m####..',
-    '.####m####cWcmm##mcm#mWWm#mcm##mmcWc####m####.',
-    '###mmm#####WWWm#cWcWc#mm#cWcWc#mWWW#####mmm###',
-    '###mm######cWW##cccccm##mccccc##WWc######mm###',
-    '.###########WW#mWcccWc##cWcccWm#WW###########.',
-    '..###########c#mWcccWm##mWcccWm#c###########..',
-    '...##....#######ccccc####ccccc#######....##...',
-    '.............####ccc######ccc####.............',
-    '...............################...............',
-    '.................###......###.................'
-  ];
-  const ANCHO = PIXELES[0].length, ALTO = PIXELES.length, MARGEN = (ALTO - ANCHO) / 2;   // el cuadro es cuadrado: margen a los lados
-  // Las piezas de la cara: [columna, fila, filas de píxeles]. Los ojos van en (17, 22) y (25, 22); la nariz en (22, 25); la boca en (19, 26).
-  const espejo = filas => filas.map(f => [...f].reverse().join(''));
-  const OJOS = {
-    loco: ['.##.', '#W##', '####', '.##.'],
-    cerrados: ['....', '....', '#..#', '.##.'],
-    cachorrito: ['.###.', '#WW##', '#W###', '####W', '.###.'],
-    triste: ['#...', '.##.', '####', '.##.'],
-    bostezo: ['....', '....', '####', '....'],
-  };
-  const BOCAS = {
-    risa: ['.######.', '.#mmmm#.', '..####..'],
-    masca: ['..####..', '..#mm#..', '...##...'],
-    bostezo: ['...##...', '..#mm#..', '..#mm#..', '...##...'],
-    triste: ['..####..', '.#....#.'],
-    base: ['.#....#.', '..####..'],
-  };
-  /** Los píxeles de unas filas como un camino SVG por color, juntando los seguidos de cada fila. */
-  function caminos(filas, x0 = 0, y0 = 0) {
-    const d = {};
-    filas.forEach((fila, y) => {
-      for (let x = 0; x < fila.length;) {
-        const c = fila[x]; let n = 1;
-        while (fila[x + n] === c) n++;
-        if (COLOR[c]) d[c] = (d[c] || '') + `M${x0 + x} ${y0 + y}h${n}v1h-${n}z`;
-        x += n;
-      }
-    });
-    return Object.keys(d).map(c => `<path d="${d[c]}" fill="${COLOR[c]}"/>`).join('');
-  }
-  const pieza = (zona, nombre, dentro) => `<g class="cb-pieza" data-${zona}="${nombre}">${dentro}</g>`;
-  function ojos(nombre) {
-    const f = OJOS[nombre], gordo = f[0].length > 4 ? 1 : 0;   // los de cachorrito son un píxel más grandes
-    return pieza('ojos', nombre, caminos(f, 17 - gordo, 22 - gordo) + caminos(espejo(f), 25, 22 - gordo));
-  }
-  /** CrazyBunny: el cuerpo en píxeles y todas las caras posibles (el CSS enseña solo la de data-ojos y data-boca). */
-  function conejo() {
-    return `<div class="cb-conejo" data-ojos="loco" data-boca="risa"><svg class="cb-cuerpo" viewBox="${-MARGEN} 0 ${ALTO} ${ALTO}" shape-rendering="crispEdges" aria-hidden="true">`
-      + caminos(PIXELES) + caminos(['##'], 22, 25)
-      + Object.keys(BOCAS).map(n => pieza('boca', n, caminos(BOCAS[n], 19, 26))).join('') + Object.keys(OJOS).map(ojos).join('')
-      + `</svg><svg class="cb-extra" viewBox="0 0 640 640" aria-hidden="true">${gorro()}${calabaza()}</svg>`
-      + '<div class="cb-zetas"><b>z</b><b>Z</b></div></div>';
-  }
-  /** Qué parte de CrazyBunny hay en el punto (x, y) del cuadro, en tantos por uno: corona, oreja, zanahoria, barriga o cabeza (null fuera). */
-  function parte(x, y) {
-    const col = x * ALTO - MARGEN, fila = y * ALTO;
-    const entre = (v, a, b) => v >= a && v <= b;
-    if (entre(fila, 5, 13) && entre(col, 17, 28)) return 'corona';
-    if (entre(fila, 0, 14) && (entre(col, 8, 19) || entre(col, 26, 37))) return 'oreja';
-    if (entre(col, 38, 46) && entre(fila, 19, 35)) return 'zanahoria';
-    if (entre(col, 12, 33) && entre(fila, 35, 46)) return 'barriga';
-    if (entre(col, 7, 38) && entre(fila, 14, 34)) return 'cabeza';
-    return null;
-  }
-  // los adornos de las fiestas, dibujados con código encima de la corona (en el lienzo de 640)
-  const gorro = () => `<g class="cb-gorro" transform="translate(5 10)"><path d="M240 150 Q300 20 420 60 Q380 90 372 150 Z" fill="#e8343c" stroke="${OL}" stroke-width="8" stroke-linejoin="round"/>`
-    + `<rect x="226" y="140" width="164" height="34" rx="17" fill="#fff" stroke="${OL}" stroke-width="8"/><circle cx="426" cy="62" r="22" fill="#fff" stroke="${OL}" stroke-width="8"/></g>`;
-  const calabaza = () => `<g class="cb-calabaza" transform="translate(5 10)"><path d="M318 62 q-6 -26 14 -36" fill="none" stroke="#3f8f2a" stroke-width="10" stroke-linecap="round"/>`
-    + `<ellipse cx="318" cy="118" rx="78" ry="56" fill="#ff8a1f" stroke="${OL}" stroke-width="8"/><path d="M318 64 V172 M276 70 Q260 118 278 168 M360 70 Q376 118 358 168" fill="none" stroke="#c45a12" stroke-width="6"/>`
-    + `<path d="M288 110 l14 -16 l14 16 Z M322 110 l14 -16 l14 16 Z M292 136 q26 18 52 0" fill="${OL}"/></g>`;
-
-  /** El dron (aspecto del dron de mascotas de Rouflage): caja con ojo rojo, dos brazos con hélice, patitas y la lente de abajo. */
-  function dron() {
-    const helice = x => `<g transform="translate(${x} -5.2)"><ellipse class="cb-helice" cx="0" cy="0" rx="4.2" ry="0.7" fill="rgba(220,226,240,.9)" stroke="${OL}" stroke-width="0.6"/></g>`;
-    return `<svg class="cb-dron-svg" viewBox="-11 -8 22 15" aria-hidden="true">`
-      + `<path d="M-4 -2.4 L-8.6 -4.4 M4 -2.4 L8.6 -4.4" stroke="${OL}" stroke-width="2.4" stroke-linecap="round"/>`
-      + `<path d="M-4 -2.4 L-8.6 -4.4 M4 -2.4 L8.6 -4.4" stroke="#3a4258" stroke-width="1.2" stroke-linecap="round"/>`
-      + `<path d="M-3 3 L-4 6 M3 3 L4 6" stroke="${OL}" stroke-width="1.6" stroke-linecap="round"/>`
-      + `<rect class="cb-dron-cuerpo" x="-5" y="-3" width="10" height="6" rx="2.4" fill="#3a4258" stroke="${OL}" stroke-width="0.9"/>`
-      + '<rect class="cb-dron-tapa" x="-4.4" y="-2.6" width="8.8" height="1.4" rx="0.7" fill="#596582"/>'
-      + '<ellipse cx="1.6" cy="0.4" rx="2.4" ry="2.2" fill="#1b2030"/>'
-      + '<ellipse class="cb-dron-ojo" cx="1.6" cy="0.4" rx="1.2" ry="1.2" fill="#ff3b4f"/><circle cx="2" cy="0" r="0.4" fill="#fff"/>'
-      + '<ellipse class="cb-lente" cx="0" cy="3.4" rx="1.8" ry="0.8" fill="#7ff3ff"/>'
-      + helice(-8.6) + helice(8.6) + '</svg>';
-  }
-
-  /** Un corazón para San Valentín. */
-  const corazon = () => `<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17 C-6 7 2 -4 10 4 C18 -4 26 7 10 17 Z" fill="#ff5c8a" stroke="${OL}" stroke-width="1.2"/></svg>`;
-  /** Una zanahoria suelta para la lluvia del secreto «¡CAOS!». */
-  const zanahoria = () => `<svg viewBox="-9 -42 18 46" aria-hidden="true">${zanahoriaPiezas()}</svg>`;
-
-  return { conejo, parte, dron, zanahoria, corazon };
-})();
-if (typeof module !== 'undefined') module.exports = ASISTENTE_DIBUJO;
-
-;
-// Fans Of · web · la ESCENA del asistente CrazyBunny (tarea 659): pone en la página el dron aparcado (en el menú, junto a ENTRAR), la capa
-// con el dron que vuela, el haz, el holograma, el panel que habla, el aro y el rayito de las guías, y los efectos de los secretos.
-// Solo pantalla: no decide nada (lo decide asistente.js con ASISTENTE_REGLAS). Cada toque se avisa con las funciones que le pasa monta().
-'use strict';
-const ASISTENTE_ESCENA = (() => {
-  const D = ASISTENTE_DIBUJO, ANCHO = 200, ALTO = 300, MANTENER_MS = 1800;
-  const t = (s, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(s, d) : s.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));
-  const espera = ms => new Promise(r => setTimeout(r, ms));
-  let el = {}, avisos = {}, escribiendo = null, acaba = null, bocaQuieta = 'risa', bocadilloFuera = null;
-
-  // un toque corto o largo (mantener el dedo) sobre un elemento: corto(ev) o largo(ev)
-  function toques(nodo, corto, largo) {
-    let reloj = null, hecho = false;
-    nodo.addEventListener('pointerdown', ev => { hecho = false; clearTimeout(reloj); reloj = setTimeout(() => { hecho = true; largo(ev); }, MANTENER_MS); });
-    const suelta = ev => { clearTimeout(reloj); if (!hecho && ev.type === 'pointerup') corto(ev); hecho = true; };
-    for (const tipo of ['pointerup', 'pointercancel', 'pointerleave']) nodo.addEventListener(tipo, suelta);
-  }
-
-  /** Monta todo. base: la carpeta asistente/ · on: { hangar, conejo(parte, largo), dron(largo), cerrar, voz } */
-  function monta(base, on) {
-    avisos = on;
-    const cuenta = document.getElementById('m-cuenta'), menu = cuenta && cuenta.parentNode;
-    if (!menu) return false;
-    el.hangar = document.createElement('button');
-    Object.assign(el.hangar, { type: 'button', className: 'cb-hangar', innerHTML: D.dron() });
-    el.hangar.setAttribute('aria-label', t('Ayuda de nuestro asistente'));
-    menu.insertBefore(el.hangar, cuenta);
-    el.hangar.addEventListener('click', () => avisos.hangar());
-    el.capa = document.createElement('div'); el.capa.className = 'cb-capa';
-    el.capa.innerHTML = '<div class="cb-oscuro"></div><div class="cb-aro"></div><div class="cb-laser"></div>'
-      + `<div class="cb-vuelo"><div class="cb-haz"><div class="cb-rayo"></div><div class="cb-base"></div><div class="cb-holo">${D.conejo(base)}</div></div>`
-      + `<div class="cb-vuelo-dron" role="button" tabindex="-1" aria-hidden="true">${D.dron()}</div></div><p class="cb-bocadillo" aria-live="polite"></p>`
-      + `<div class="cb-panel" role="dialog" aria-label="CrazyBunny"><div class="cb-quien">CRAZYBUNNY <small></small></div><p class="cb-dice" aria-live="polite"></p><div class="cb-botones"></div>`
-      + `<button type="button" class="cb-redondo cb-voz"></button><button type="button" class="cb-redondo cb-cerrar" aria-label="${t('Cerrar')}">${ICONO_X}</button></div>`;
-    document.body.appendChild(el.capa);
-    const q = s => el.capa.querySelector(s);
-    Object.assign(el, { vuelo: q('.cb-vuelo'), conejo: q('.cb-conejo'), dron: q('.cb-vuelo-dron'), panel: q('.cb-panel'), dice: q('.cb-dice'),
-      botones: q('.cb-botones'), contador: q('.cb-quien small'), bocadillo: q('.cb-bocadillo'), aro: q('.cb-aro'), laser: q('.cb-laser'), voz: q('.cb-voz') });
-    q('.cb-oscuro').addEventListener('click', () => avisos.cerrar());
-    q('.cb-cerrar').addEventListener('click', () => avisos.cerrar());
-    el.voz.addEventListener('click', () => avisos.voz());
-    toques(el.conejo, ev => avisos.conejo(parteDe(ev), false), ev => avisos.conejo(parteDe(ev), true));
-    toques(el.dron, () => avisos.dron(false), () => avisos.dron(true));
-    return true;
-  }
-  const ICONO_X = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>';
-  const ICONO_VOZ = on => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8 H6 L10 4.5 V15.5 L6 12 H3 Z" fill="#20102c"/>`
-    + (on ? '<path d="M13 7 Q15 10 13 13 M15 5 Q18.5 10 15 15" fill="none" stroke="#20102c" stroke-width="1.8" stroke-linecap="round"/>'
-      : '<path d="M13 7.5 L18 12.5 M18 7.5 L13 12.5" stroke="#20102c" stroke-width="1.8" stroke-linecap="round"/>') + '</svg>';
-  function parteDe(ev) {
-    const r = el.conejo.getBoundingClientRect();
-    return D.parte((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
-  }
-
-  // ---------- el vuelo ----------
-  const pon = (x, y, s) => { const v = el.vuelo.style; v.setProperty('--x', x + 'px'); v.setProperty('--y', y + 'px'); v.setProperty('--s', s); };
-  /** Dónde está el dron aparcado, como posición del grupo que vuela. */
-  function enHangar() { const r = el.hangar.getBoundingClientRect(), s = r.width / 100; return [r.left - 50 * s, r.top, s]; }
-  /** El sitio de proyectar: en medio del hueco que deja el panel. */
-  function enMedio() {
-    const arriba = el.panel.getBoundingClientRect().top || innerHeight - 220, s = Math.min(1, (arriba - 16) / ALTO);
-    return [innerWidth / 2 - ANCHO * s / 2, Math.max(8, (arriba - ALTO * s) / 2), s];
-  }
-  /** El sitio junto a lo que enseña una guía (r: su rectángulo): debajo si cabe y, si no, encima. */
-  function junto(r) {
-    const s = 0.62, alto = ALTO * s, ancho = ANCHO * s, limite = el.panel.getBoundingClientRect().top || innerHeight;
-    let y = r.bottom + 10;
-    if (y + alto > limite) y = Math.max(4, r.top - alto - 30);   // encima: un poco más lejos, que el holograma asoma por debajo del grupo
-    const x = Math.min(innerWidth - ancho - 6, Math.max(6, r.left + r.width / 2 - ancho / 2));
-    return [x, y, s];
-  }
-  /** El sitio de la esquina: abajo a la derecha, pequeño, encima de la barra de abajo del móvil (como Semaforín en /gestion). */
-  function enEsquina() {
-    const s = 0.42, barra = document.querySelector('.pn-barra'), abajo = barra && barra.offsetHeight ? 84 : 16;
-    return [innerWidth - ANCHO * s - 6, innerHeight - abajo - ALTO * s, s];
-  }
-  const esquina = on => el.capa.classList.toggle('cb-esquina', on);
-  const enLaEsquina = () => el.capa.classList.contains('cb-esquina');
-  /** El bocadillo de la esquina: escribe la frase moviendo la boca y se va solo a los `ms`. */
-  function bocadillo(texto, ms = 7000) {
-    clearTimeout(bocadilloFuera);
-    const r = el.conejo.getBoundingClientRect();
-    Object.assign(el.bocadillo.style, { right: Math.max(8, innerWidth - r.left - 14) + 'px', bottom: Math.max(8, innerHeight - r.top - r.height * 0.55) + 'px' });
-    el.bocadillo.classList.add('cb-on');
-    const fin = di(texto, el.bocadillo);
-    bocadilloFuera = setTimeout(() => el.bocadillo.classList.remove('cb-on'), ms);
-    return fin;
-  }
-  const callaBocadillo = () => { clearTimeout(bocadilloFuera); el.bocadillo.classList.remove('cb-on'); };
-  async function despega() {
-    el.vuelo.style.transition = 'none'; pon(...enHangar()); void el.vuelo.offsetWidth; el.vuelo.style.transition = '';
-    el.hangar.classList.add('cb-fuera'); el.capa.classList.add('cb-volando', 'cb-abierto');
-  }
-  async function vuela(sitio, ms = 1000) { pon(...sitio); await espera(ms); }
-  async function proyecta(on) { el.vuelo.classList.toggle('cb-proyecta', on); await espera(on ? 1250 : 450); }
-  async function aterriza() {
-    el.capa.classList.remove('cb-abierto', 'cb-guiando'); await vuela(enHangar(), 1000);
-    el.capa.classList.remove('cb-volando'); el.hangar.classList.remove('cb-fuera');
-  }
-
-  // ---------- el panel ----------
-  const panel = on => el.capa.classList.toggle('cb-con-panel', on);
-  /** Dice el texto letra a letra moviendo la boca. Devuelve una promesa que acaba al terminar de escribir. */
-  //  Si otra frase la corta, la cortada acaba igual (con lo que se había escrito): quien la esperaba sigue y nada se queda colgado.
-  function di(texto, donde = el.dice) {
-    clearInterval(escribiendo); if (acaba) acaba();
-    donde.textContent = '';
-    return new Promise(fin => {
-      let i = 0;
-      acaba = () => { acaba = null; clearInterval(escribiendo); el.conejo.dataset.boca = bocaQuieta; fin(); };
-      escribiendo = setInterval(() => {
-        donde.textContent = texto.slice(0, ++i);
-        if (i % 3 === 0) el.conejo.dataset.boca = el.conejo.dataset.boca === 'masca' ? 'risa' : 'masca';
-        if (i >= texto.length) acaba();
-      }, 26);
-    });
-  }
-  /** Los botones de abajo: [{ texto, clase, fn } o { texto, clase, href }] */
-  function botones(lista) {
-    el.botones.textContent = '';
-    for (const b of lista) {
-      const n = document.createElement(b.href ? 'a' : 'button');
-      n.className = 'cb-boton' + (b.clase ? ' ' + b.clase : ''); n.textContent = b.texto;
-      if (b.href) n.href = b.href; else { n.type = 'button'; n.addEventListener('click', b.fn); }
-      el.botones.appendChild(n);
-    }
-    // con más o menos botones el panel cambia de alto: CrazyBunny se recoloca encima (salvo en una guía, que ya va a su sitio)
-    if (abierto() && !el.capa.classList.contains('cb-guiando')) pon(...enMedio());
-  }
-  const contador = texto => { el.contador.textContent = texto; };
-  function voz(on) { el.voz.innerHTML = ICONO_VOZ(on); el.voz.setAttribute('aria-label', t(on ? 'Quitar la voz' : 'Poner la voz')); }
-
-  // ---------- la cara y los efectos ----------
-  function cara(ojos, boca) { if (ojos) el.conejo.dataset.ojos = ojos; if (boca) { bocaQuieta = boca; el.conejo.dataset.boca = boca; } }
-  /** Pone una clase en la capa durante `ms` (sin ms, para siempre; con ms = 0, la quita). */
-  function clase(nombre, ms) {
-    el.capa.classList.toggle(nombre, ms !== 0);
-    if (ms) setTimeout(() => el.capa.classList.remove(nombre), ms);
-  }
-  function suelta(html, clase, estilo, ms) {
-    const n = document.createElement('div'); n.className = clase; n.innerHTML = html; Object.assign(n.style, estilo);
-    el.capa.appendChild(n); setTimeout(() => n.remove(), ms); return n;
-  }
-  function lluvia(dibujo, cuantas = 26) {
-    for (let i = 0; i < cuantas; i++) suelta(dibujo(), 'cb-cae', { left: Math.random() * (innerWidth - 24) + 'px', animationDelay: Math.random() * 1.3 + 's' }, 3400);
-  }
-  const grito = texto => suelta('', 'cb-grito', {}, 1900).textContent = texto;
-  const flash = () => suelta('', 'cb-flash', {}, 600);
-  const escaner = () => suelta('', 'cb-escaner', {}, 3400);
-  function chispas(cuantas = 14) {
-    if (!abierto()) return;   // con el holograma guardado no hay de dónde salir
-    const r = el.conejo.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.3;
-    for (let i = 0; i < cuantas; i++) {
-      const a = i / cuantas * Math.PI * 2, d = 50 + Math.random() * 40;
-      suelta('', 'cb-chispa', { left: cx + 'px', top: cy + 'px', '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 'px' }, 900);
-    }
-  }
-  function gigante() { const n = document.createElement('div'); n.className = 'cb-gigante'; n.innerHTML = D.zanahoria(); el.conejo.appendChild(n); setTimeout(() => n.remove(), 2700); }
-  /** Un bocadillo pequeño junto al dron aparcado. */
-  function nota(texto) {
-    const r = el.hangar.getBoundingClientRect();
-    suelta('', 'cb-nota', { top: r.bottom + 8 + 'px', left: Math.max(8, Math.min(innerWidth - 240, r.left - 90)) + 'px' }, 4600).textContent = texto;
-  }
-  /** El aro y el rayito sobre lo que enseña una guía (r: su rectángulo, o null para quitarlos). */
-  function senala(r) {
-    el.aro.classList.toggle('cb-on', !!r); el.laser.classList.toggle('cb-on', !!r);
-    if (!r) return;
-    Object.assign(el.aro.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
-    const d = el.dron.getBoundingClientRect(), x1 = d.left + d.width / 2, y1 = d.top + d.height * 0.8;
-    const x2 = r.left + r.width / 2, y2 = r.top > y1 ? r.top : r.bottom;
-    Object.assign(el.laser.style, { left: x1 + 'px', top: y1 + 'px', height: Math.hypot(x2 - x1, y2 - y1) + 'px', transform: `rotate(${Math.atan2(x1 - x2, y2 - y1) * 180 / Math.PI}deg)` });
-  }
-  const guiando = on => el.capa.classList.toggle('cb-guiando', on);
-  const abierto = () => el.capa.classList.contains('cb-abierto');
-  const dorado = on => { el.hangar.classList.toggle('cb-dorado', on); el.dron.classList.toggle('cb-dorado', on); };
-
-  return { monta, despega, vuela, proyecta, aterriza, enMedio, junto, panel, di, botones, contador, voz, cara, clase, lluvia, grito, flash, escaner, chispas,
-    gigante, nota, senala, guiando, abierto, dorado, enEsquina, esquina, enLaEsquina, bocadillo, callaBocadillo };
-})();
-
-;
-// Fans Of · web · el ASISTENTE CrazyBunny de la portada (tarea 659): el dron aparcado junto a ENTRAR; al tocarlo baja, enciende el haz
-// y CrazyBunny (holograma) saluda según la hora, cuenta curiosidades ciertas, recomienda un juego, te guía por la web y esconde 30 secretos.
-// Cero servidor: lo suyo se guarda en este navegador (localStorage 'fansof-asistente'). Voz del dispositivo (speechSynthesis) que se puede apagar.
-// Sale para todos en la portada (Daniel, 06-12). Reglas: reglas.js · pantalla: escena.js · textos: frases.js.
-'use strict';
-const ASISTENTE = (() => {
-  const R = ASISTENTE_REGLAS, F = ASISTENTE_FRASES, E = ASISTENTE_ESCENA, G = ASISTENTE_GUIAS;
-  const GUARDADO = 'fansof-asistente', BILINGUE = 'fansof-asistente-bilingue', DORMIR_MS = 30000, CHARLA_MS = 45000;
-  const t = (s, d) => (typeof IDIOMA !== 'undefined' && IDIOMA.tr ? IDIOMA.tr(s, d) : s.replace(/\{(\w+)\}/g, (m, k) => (d && k in d ? d[k] : m)));
-  const azar = lista => lista[Math.floor(Math.random() * lista.length)];
-  const espera = ms => new Promise(r => setTimeout(r, ms));
-  const ingles = () => typeof NUCLEO !== 'undefined' && NUCLEO.idioma === 'en';
-  let estado = R.limpia(null), vistas = [], sabidas = 0, juegosSeguidos = 0, tiempos = [], toquesDron = [], teclas = [], bocados = 0;
-  let abiertoEn = 0, plantones = 0, dormido = false, relojSueño = null, relojCharla = null, ocupado = false, vez = 0;   // vez: cuántas veces se ha abierto (una guía de otra vez se para)
-
-  // ---------- guardar (solo este navegador) ----------
-  function lee() { try { estado = R.limpia(JSON.parse(localStorage.getItem(GUARDADO) || 'null')); } catch (e) { estado = R.limpia(null); } }
-  function guarda() {
-    try { localStorage.setItem(GUARDADO, JSON.stringify(estado)); }
-    catch (e) { console.warn('Asistente: este navegador no deja guardar; los secretos valen hasta recargar.', e); }
-  }
-
-  // ---------- la voz del dispositivo ----------
-  const hayVoz = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-  function habla(texto) {
-    if (!hayVoz() || !estado.voz) return;
-    const lang = ingles() ? 'en' : 'es', u = new SpeechSynthesisUtterance(texto.replace(/[«»]/g, ''));
-    const v = speechSynthesis.getVoices().find(x => x.lang === (lang === 'es' ? 'es-ES' : 'en-GB')) || speechSynthesis.getVoices().find(x => x.lang.startsWith(lang));
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : lang; u.rate = 1.08; u.pitch = 1.5;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  }
-  function cambiaVoz() { estado.voz = !estado.voz; guarda(); E.voz(estado.voz); if (!estado.voz && hayVoz()) speechSynthesis.cancel(); }
-  /** Lo dice en el panel (y en voz alta): el texto ya traducido. */
-  function di(texto) { despierta(); habla(texto); return E.enLaEsquina() ? E.bocadillo(texto) : E.di(texto); }
-
-  // ---------- los juegos de la página (para contar y recomendar) ----------
-  // las mismas que cuenta la biblioteca (biblioteca/portada-catalogo.js, leerJuegos): sin las del Archivo ni las escondidas
-  const juegos = () => [...document.querySelectorAll('section.game')].filter(s => s.dataset.tipo !== 'Archivo' && !s.hidden && s.querySelector('a.play'));
-  function contador() { E.contador(t(F.ROTULOS.contador, { n: estado.secretos.length, total: R.TOTAL })); }
-
-  // ---------- secretos ----------
-  function secreto(id) {
-    const r = R.descubre(estado, id);
-    if (!r.nuevos.length) return null;
-    estado = r.estado; guarda(); contador(); E.chispas();
-    if (r.nuevos.includes('coleccionista')) E.dorado(true);
-    if (r.nuevos.includes('maestro')) E.clase('cb-maestro');
-    const datos = F.SECRETOS.find(s => s.id === id);
-    return t(F.SECRETO, { nombre: t(datos.nombre) });
-  }
-  /** Dice la frase de un secreto y, si es nuevo, que lo has encontrado. */
-  function cuentaSecreto(id, n) {
-    const s = F.SECRETOS.find(x => x.id === id), frase = t(ingles() && s.fraseEn ? s.fraseEn : s.frase, { n });
-    const nuevo = secreto(id);
-    return di(nuevo ? frase + ' ' + nuevo : frase);
-  }
-
-  // ---------- abrir y cerrar ----------
-  function hoy() {
-    const d = new Date(), dos = n => String(n).padStart(2, '0');
-    return { dia: `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`, hora: d.getHours(), mes: d.getMonth() + 1, d: d.getDate() };
-  }
-  async function abre() {
-    if (ocupado || E.abierto()) return;
-    ocupado = true;
-    const h = hoy(), r = R.abre(estado, h.dia);
-    estado = r.estado; guarda(); abiertoEn = Date.now(); vez++;
-    E.cara('loco', 'risa'); E.voz(estado.voz); contador();
-    await E.despega(); await E.vuela(E.enMedio(), 1050); await E.proyecta(true); E.panel(true);
-    ocupado = false;
-    await saluda(h, r);
-    menu();
-  }
-  async function saluda(h, r) {
-    const fiesta = R.fiesta(h.mes, h.d);
-    if (fiesta) E.clase('cb-fiesta-' + fiesta);
-    const toca = R.alAbrir({ hora: h.hora, fiesta, secretos: estado.secretos, deVisita: r.secretos });
-    toca.apunta.forEach(secreto);
-    if (toca.dice === 'bug') E.clase('cb-fallo', 1600);
-    if (toca.dice === fiesta && fiesta) FIESTAS[fiesta]();
-    if (toca.dice) return cuentaSecreto(toca.dice);
-    const hola = r.volvio && Math.random() < 0.5 ? F.VUELVES : azar(F.SALUDOS[R.franja(h.hora)]);
-    return di(t(hola) + ' ' + t(F.PRESENTA));
-  }
-  const FIESTAS = {
-    halloween: () => {}, navidad: () => {}, inocentes: () => {},
-    anonuevo: () => E.lluvia(ASISTENTE_DIBUJO.zanahoria, 30),
-    sanvalentin: () => E.lluvia(ASISTENTE_DIBUJO.corazon, 30),
-  };
-  async function cierra() {
-    if (ocupado || !E.abierto()) return;
-    ocupado = true; clearTimeout(relojSueño); clearTimeout(relojCharla); E.senala(null); E.guiando(false); E.callaBocadillo(); E.esquina(false);
-    if (estado.esquina) { estado.esquina = false; guarda(); }   // cerrado del todo: la próxima vez no vuelve solo a la esquina
-    const c = R.cierre(plantones, Date.now() - abiertoEn); plantones = c.plantones;
-    if (c.secreto) { E.cara('triste', 'triste'); await cuentaSecreto(c.secreto); await espera(1600); }
-    else { const adios = t(azar(F.DESPEDIDAS)); habla(adios); E.di(adios); await espera(700); }
-    E.panel(false); await E.proyecta(false); await E.aterriza();
-    E.clase('cb-mareo', 0); E.clase('cb-duerme', 0); dormido = false; ocupado = false;
-  }
-
-  // ---------- el menú y lo que pide ----------
-  function menu() {
-    E.botones([{ texto: t(F.BOTONES.algo), fn: curiosidad }, { texto: t(F.BOTONES.juego), fn: recomienda }, { texto: t(F.BOTONES.ayuda), clase: 'cb-azul', fn: ayudas },
-      { texto: t(F.BOTONES.esquina), clase: 'cb-verde', fn: aEsquina }]);
-  }
-  function unaCuriosidad() {
-    const lista = R.curiosidades(F.CURIOSIDADES, F.CURIOSIDADES_ALFA, typeof NUCLEO !== 'undefined' && NUCLEO.alfa);
-    const r = R.siguiente(lista.length, vistas, Math.random()); vistas = r.vistos;
-    const c = lista[r.i];
-    return typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
-  }
-  function curiosidad() {
-    juegosSeguidos = 0;
-    const texto = unaCuriosidad();
-    if (++sabidas === 10) return di(texto).then(() => espera(900)).then(() => cuentaSecreto('sabio'));
-    return di(texto);
-  }
-  async function recomienda() {
-    const lista = juegos();
-    if (!lista.length) return di(t(F.SIN_JUEGOS));
-    let j = azar(lista);
-    if (++juegosSeguidos === 5) { j = await ruleta(lista); await cuentaSecreto('indeciso'); await espera(700); }
-    const nombre = j.querySelector('h2').textContent.trim(), frase = (j.querySelector('p').textContent.split(/(?<=[.!?])\s/)[0] || '').trim();
-    E.botones([{ texto: t(F.BOTONES.jugar), clase: 'cb-verde', href: j.querySelector('a.play').href }, { texto: t(F.BOTONES.juego), fn: recomienda },
-      { texto: t(F.BOTONES.volver), clase: 'cb-azul', fn: () => { menu(); di(t(F.AYUDA)); } }]);
-    return di(t(F.JUEGO, { juego: nombre, texto: frase }));
-  }
-  async function ruleta(lista) {
-    let j = lista[0];
-    for (let i = 0; i < 12; i++) { j = azar(lista); E.di(j.querySelector('h2').textContent.trim()); await espera(90 + i * 12); }
-    return j;
-  }
-  function ayudas() {
-    E.botones([...G.map(g => ({ texto: t(g.titulo), fn: () => guia(g) })), { texto: t(F.BOTONES.volver), clase: 'cb-azul', fn: () => { menu(); di(t(F.AYUDA)); } }]);
-    return di(t(F.AYUDA));
-  }
-
-  // ---------- las guías: el dron lleva a CrazyBunny hasta cada sitio ----------
-  const visible = n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).visibility !== 'hidden'; };
-  const busca = donde => donde.map(s => document.querySelector(s)).find(n => n && visible(n)) || null;
-  async function guia(g) {
-    const esta = vez, sigue = () => vez === esta && E.abierto();   // cerrar (o cerrar y volver a abrir) para la guía
-    E.guiando(true);
-    let hecha = true;
-    for (let i = 0; i < g.pasos.length; i++) {
-      const paso = g.pasos[i];
-      if (paso.donde.includes('#biblioteca')) document.dispatchEvent(new Event('portada:abrir'));   // la portada corta la tiene plegada
-      const n = busca(paso.donde);
-      if (!n) { hecha = false; await di(t(F.NO_ESTA)); break; }
-      if (!n.closest('nav')) { n.scrollIntoView({ block: 'center', behavior: 'smooth' }); await espera(650); }
-      if (!sigue()) return;
-      E.senala(null); await E.vuela(E.junto(n.getBoundingClientRect()), 900);
-      if (!sigue()) return;
-      E.senala(n.getBoundingClientRect());
-      const ultimo = i === g.pasos.length - 1;
-      await new Promise(listo => { E.botones([{ texto: t(ultimo ? F.BOTONES.fin : F.BOTONES.siguiente), clase: 'cb-verde', fn: listo }]); di(t(paso.texto)); });
-      if (!sigue()) return;
-    }
-    E.senala(null); E.guiando(false); await E.vuela(E.enMedio(), 900);
-    if (!sigue()) return;
-    menu();
-    if (!hecha) return di(t(F.AYUDA));
-    const r = R.guiaHecha(estado, g.id); estado = r.estado; guarda();
-    if (r.secreto && !estado.secretos.includes(r.secreto)) return cuentaSecreto(r.secreto);
-    return di(t(F.AYUDA));
-  }
-
-  // ---------- tocar a CrazyBunny y al dron ----------
-  const PARTES = {
-    zanahoria: () => { E.cara(null, 'masca'); setTimeout(() => E.cara(null, 'risa'), 700); if (++bocados === 3) { bocados = 0; return cuentaSecreto('mordisco'); } return di(t(F.NAM)); },
-    corona: () => cuentaSecreto('corona'),
-    oreja: () => { E.clase('cb-meneo', 1000); return cuentaSecreto('oreja'); },
-  };
-  // ---------- la esquina: pequeño abajo a la derecha, cuenta algo de vez en cuando; al tocarle vuelve el menú ----------
-  async function aEsquina() {
-    if (ocupado) return;
-    ocupado = true; E.panel(false); E.esquina(true); await E.vuela(E.enEsquina(), 900);
-    estado.esquina = true; guarda(); ocupado = false;
-    di(t(F.ESQUINA)); charla();
-  }
-  /** Al entrar en la página, si lo dejaste en la esquina, vuelve directo allí. */
-  async function vuelveAEsquina() {
-    if (ocupado || E.abierto()) return;
-    ocupado = true; E.cara('loco', 'risa'); E.voz(estado.voz); contador(); E.esquina(true);
-    await E.despega(); await E.vuela(E.enEsquina(), 1050); await E.proyecta(true);
-    ocupado = false; di(t(F.ESQUINA_HOLA)); charla();
-  }
-  async function salEsquina() {
-    if (ocupado) return;
-    ocupado = true; clearTimeout(relojCharla); E.callaBocadillo(); E.esquina(false);
-    estado.esquina = false; guarda(); E.panel(true); await E.vuela(E.enMedio(), 900);
-    ocupado = false; menu(); di(t(F.AYUDA));
-  }
-  function charla() {
-    clearTimeout(relojCharla);
-    relojCharla = setTimeout(() => { if (!E.enLaEsquina()) return; if (!ocupado) di(unaCuriosidad()); charla(); }, CHARLA_MS);
-  }
-  function tocaConejo(parte, largo) {
-    if (E.enLaEsquina()) return largo ? null : salEsquina();
-    if (dormido) { despierta(); return cuentaSecreto('dormido'); }
-    despierta();
-    if (largo) return parte === 'barriga' ? cosquillas() : null;
-    if (PARTES[parte]) return PARTES[parte]();
-    const r = R.toque(tiempos, Date.now()); tiempos = r.tiempos;
-    const s = R.secretoDeToques(r.seguidos);
-    if (s === 'mareo') { E.clase('cb-mareo', 3000); return cuentaSecreto('mareo'); }
-    if (s === 'caos') { E.clase('cb-mareo', 0); E.grito(t('¡CAOS!')); E.lluvia(ASISTENTE_DIBUJO.zanahoria); return cuentaSecreto('caos'); }
-    if (r.seguidos > 1) return null;
-    E.clase('cb-salta', 460);
-    return di(t(azar(F.TOQUES)));
-  }
-  function cosquillas() { E.clase('cb-risa', 1600); E.cara('cerrados', 'risa'); setTimeout(() => E.cara('loco'), 1600); return cuentaSecreto('cosquillas'); }
-  function tocaDron(largo) {
-    despierta();
-    if (largo) { E.flash(); return cuentaSecreto('foto'); }
-    const r = R.toque(toquesDron, Date.now()); toquesDron = r.tiempos;
-    if (r.seguidos === 3) { E.escaner(); return cuentaSecreto('escaneo', juegos().length); }
-    return null;
-  }
-
-  // ---------- dormirse, agitar, teclas, el fondo de la página, cambiar de idioma ----------
-  function despierta() {
-    if (dormido) { dormido = false; E.clase('cb-duerme', 0); E.cara('loco', 'risa'); }
-    clearTimeout(relojSueño);
-    relojSueño = setTimeout(() => { if (!E.abierto() || ocupado || E.enLaEsquina()) return; dormido = true; E.clase('cb-duerme'); E.cara('cerrados', 'base'); E.di(t('Zzz…')); }, DORMIR_MS);
-  }
-  let ultimaSacudida = 0;
-  function alAgitar(ev) {
-    const a = ev.acceleration || {}, fuerza = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
-    if (!E.abierto() || fuerza < 22 || Date.now() - ultimaSacudida < 3000) return;
-    ultimaSacudida = Date.now(); E.clase('cb-fallo', 1500); cuentaSecreto('agitar');
-  }
-  const EFECTO_TECLA = { retro: () => E.clase('cb-retro', 6000), microblizz: () => E.clase('cb-rabia', 2600), zanahoria: () => E.gigante(), lola: () => {} };
-  function alTecla(ev) {
-    if (!E.abierto() || /input|textarea|select/i.test((ev.target && ev.target.tagName) || '')) return;
-    const r = R.tecla(teclas, ev.key); teclas = r.teclas;
-    if (r.secreto) { EFECTO_TECLA[r.secreto](); cuentaSecreto(r.secreto); }
-  }
-  function alBajar() {
-    if (E.abierto() || estado.secretos.includes('fondo')) return;
-    if (scrollY + innerHeight < document.documentElement.scrollHeight - 4) return;
-    const s = F.SECRETOS.find(x => x.id === 'fondo'), nuevo = secreto('fondo');
-    E.nota(t(s.frase) + (nuevo ? ' ' + nuevo : ''));
-  }
-  // cambiar de verdad de idioma con él abierto (la página se recarga): se apunta para dar el secreto al volver
-  function alIdioma(ev) {
-    const a = E.abierto() && ev.target.closest('[data-idioma]');
-    if (!a || !a.dataset.idioma || a.dataset.idioma === (NUCLEO.idioma || 'es')) return;
-    try { sessionStorage.setItem(BILINGUE, '1'); }
-    catch (e) { console.warn('Asistente: sin sessionStorage no se puede dar el secreto «bilingüe».', e); }
-  }
-  function vieneDeOtroIdioma() {
-    let de = false;
-    try { de = sessionStorage.getItem(BILINGUE) === '1'; sessionStorage.removeItem(BILINGUE); }
-    catch (e) { console.warn('Asistente: sin sessionStorage no se puede dar el secreto «bilingüe».', e); return; }
-    if (!de) return;
-    const s = F.SECRETOS.find(x => x.id === 'bilingue'), nuevo = secreto('bilingue');
-    E.nota(t(ingles() ? s.fraseEn : s.frase) + (nuevo ? ' ' + nuevo : ''));
-  }
-
-  /** Arranca en la portada. base: la carpeta asistente/ ('asistente/'). */
-  function arranca(base = 'asistente/') {
-    lee();
-    if (!E.monta(base, { hangar: abre, cerrar: cierra, voz: cambiaVoz, conejo: tocaConejo, dron: tocaDron })) return false;
-    if (estado.secretos.includes('coleccionista')) E.dorado(true);
-    if (estado.secretos.includes('maestro')) E.clase('cb-maestro');
-    addEventListener('devicemotion', alAgitar);
-    addEventListener('keydown', alTecla);
-    addEventListener('scroll', alBajar, { passive: true });
-    document.addEventListener('click', alIdioma, true);
-    addEventListener('keydown', ev => { if (ev.key === 'Escape') cierra(); });
-    setTimeout(vieneDeOtroIdioma, 1200);
-    if (estado.esquina) setTimeout(vuelveAEsquina, 1500);
-    addEventListener('resize', () => { if (E.enLaEsquina() && !ocupado) E.vuela(E.enEsquina(), 0); });
-    return true;
-  }
-  return { arranca, abre, cierra };
+(() => {
+  const VISTO = 'fansof-novedades-visto';
+  const visto = () => { try { return JSON.parse(localStorage.getItem(VISTO) || 'null'); } catch (e) { return null; /* sin memoria: como una primera visita */ } };
+  const antes = visto();
+  const guarda = ahora => { try { localStorage.setItem(VISTO, JSON.stringify(ahora)); } catch (e) { /* sin almacenamiento: no hay «última vez» que recordar */ } };
+  const trae = ruta => fetch(ruta, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(ruta + ': ' + r.status); return r.json(); });
+  const conIdioma = new Promise(r => PUERTA_CARGA.alCodigo(r));   // el número lleva su texto para lectores de pantalla, ya traducido
+  Promise.all([trae('novedades/resumen.json'), JUEGOS_DATOS.lista(), conIdioma]).then(([resumen, juegos]) => {
+    const { entradas } = NOVEDADES_RESUMEN.entradasDe(resumen, juegos.map(j => j.tarjeta));
+    const v = Object.fromEntries(Object.entries(entradas).filter(([, e]) => e.propias && e.ver).map(([id, e]) => [id, e.ver]));
+    const ahora = { b: NOVEDADES_WEB.length ? NOVEDADES_WEB[0].id : '', v }, cambios = LO_NUEVO.cambios(antes, ahora);
+    if (!cambios) { guarda(ahora); return; }   // primera visita: no hay «desde la última vez» que contar
+    document.dispatchEvent(new CustomEvent('novedades:nuevas', { detail: { n: cambios.length } }));
+  }).catch(e => console.warn('portada: no se han podido contar las novedades', e));
 })();

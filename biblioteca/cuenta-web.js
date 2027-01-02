@@ -6,10 +6,10 @@
 // aquí se juntan con CUENTA de core (los puertos). Tu cara también sale en el menú (menu.js, pintaMenuCuenta) y se recuerda en este navegador
 // ('fansof-cuenta-cara') para que el menú de las demás páginas la pinte sin preguntar al servidor.
 // Expone window.abrirCuenta(motivo), window.conCuenta() y window.avisar(); avisa con 'cuenta-cambio' cuando se entra o se sale.
-// Usa lo que define index.html, novedades/ventana.js y tienda.js: t(), esc(), CUENTA, TARJETAS y datosDe().
+// La llevan la portada y /juegos/. Usa t() y esc() (textos-web.js), CUENTA, RUTA_WEB y JUEGOS_DATOS.
 'use strict';
 (() => {
-  const base = location.pathname.replace(/[^/]*$/, '');
+  const base = RUTA_WEB('');
   const conCuenta = () => !!(CUENTA.activa && !CUENTA.invitado && CUENTA.email);
   window.conCuenta = conCuenta;
 
@@ -34,15 +34,14 @@
     borrar: () => CUENTA.borrarCuenta(),
     partidas: () => CUENTA.misPartidas(),
   } });
-  let lista = null;   // los juegos: las tarjetas de la biblioteca (tienda.js)
-  const juegos = () => lista || (lista = CUENTA_PERFIL.juegosDeBiblioteca(TARJETAS.map(s => { const d = datosDe(s); return { tarjeta: s.id, nombre: d.nombre, jugar: d.jugar, captura: d.capturas[0] }; })));
+  const juegos = () => JUEGOS_DATOS.lista();   // promesa: si el catálogo no llega, lo dice quien pinta
   const aviso = r => t(CUENTA_PERFIL.aviso(r.motivo), { m: r.mensaje || '?', f: CUENTA_NOMBRE.cuando(r.desde, IDIOMA.actual) });   // f: desde cuándo, con 'nombre_espera' o 'email_espera'
 
   // ---------- la cara del menú, recordada en este navegador para las demás páginas ----------
   const CARA_GUARDADA = 'fansof-cuenta-cara';
   let perfilListo = false;
   function caraGuardada() {
-    try { const c = JSON.parse(localStorage.getItem(CARA_GUARDADA) || 'null'); return c && c.usuario === CUENTA.usuario ? c.src : ''; } catch (e) { return ''; }
+    try { const c = JSON.parse(localStorage.getItem(CARA_GUARDADA) || 'null'); return c && c.usuario === CUENTA.usuario && c.src ? (/^https?:/.test(c.src) ? c.src : base + c.src) : ''; } catch (e) { return ''; }
   }
   function recordarCara(vista) {
     try {
@@ -50,7 +49,7 @@
       else localStorage.removeItem(CARA_GUARDADA);
     } catch (e) { /* sin almacenamiento: el menú de las demás páginas enseña la foto de Google, como antes */ }
   }
-  const caraVisible = () => CUENTA_PERFIL.caraVisible({ cara: casos.perfil().cara, foto: CUENTA.foto }, CARAS_CUENTA, '');
+  const caraVisible = () => CUENTA_PERFIL.caraVisible({ cara: casos.perfil().cara, foto: CUENTA.foto }, CARAS_CUENTA, base);
   function pintarMenu() {
     const con = conCuenta(), vista = caraVisible();
     const imagen = !con ? '' : (perfilListo ? (vista.tipo === 'defecto' ? '' : vista.src) : (caraGuardada() || CUENTA.foto));
@@ -60,10 +59,16 @@
   function alCambiarPerfil() {
     perfilListo = true; recordarCara(caraVisible()); pintarMenu(); pintarCabecera();
   }
+  // los guardados de la cuenta, para MIS JUEGOS; en /juegos/ ya los trae votos.js
+  function traerGuardados() {
+    if (typeof VOTOS_WEB !== 'undefined') return;
+    juegos().then(l => MIS_VOTOS.sincroniza((f, x) => CUENTA.rpc(f, x), id => l.some(j => j.tarjeta === id)))
+      .then(() => document.dispatchEvent(new CustomEvent('votos:cambio')), e => console.warn('Mi cuenta: no han llegado tus guardados', e));
+  }
   async function cargarPerfil() {
     if (!conCuenta()) { casos.olvidar(); perfilListo = false; pintarMenu(); return; }
     const r = await casos.cargar();
-    if (r.ok) alCambiarPerfil();   // sin red se queda lo de antes (el menú con la cara recordada)
+    if (r.ok) { alCambiarPerfil(); traerGuardados(); }   // sin red se queda lo de antes (el menú con la cara recordada)
     return r;
   }
 
@@ -104,7 +109,7 @@
     const cab = cuerpo.querySelector('.cu-cab'); if (!cab) return;
     const p = casos.perfil(), vista = caraVisible();
     const img = cab.querySelector('.cu-cara');
-    img.onerror = () => { const d = CARAS_CUENTA.ruta(CUENTA_PERFIL.CARA_POR_DEFECTO); if (!img.src.endsWith(d)) img.src = d; };   // la foto de Google que no carga
+    img.onerror = () => { const d = CARAS_CUENTA.ruta(CUENTA_PERFIL.CARA_POR_DEFECTO); if (!img.src.endsWith(d)) img.src = base + d; };   // la foto de Google que no carga
     img.src = vista.src; img.referrerPolicy = vista.tipo === 'foto' ? 'no-referrer' : '';
     img.alt = vista.tipo === 'cara' ? CUENTA_PERFIL.nombrePersonaje(vista.id, CARAS_CUENTA) : '';
     cab.querySelector('h3').textContent = p.nombre || t('Aún sin nombre');

@@ -49,7 +49,7 @@ const ASISTENTE_FRASES = (() => {
   const DESPEDIDAS = ['¡Nos vemos! Me vuelvo al dron.', 'Si me necesitas, toca el dron.', 'Voy a recargar la batería. ¡Hasta luego!', 'Corto y cierro.'];
 
   const JUEGO = 'Prueba {juego}. {texto}';
-  const SIN_JUEGOS = 'Ahora no veo los juegos. Baja a la biblioteca y elige el que más te guste.';
+  const SIN_JUEGOS = 'Ahora no veo los juegos. Ve a Juegos y elige el que más te guste.';
   const AYUDA = '¿Con qué te ayudo?';
   const NO_ESTA = 'Eso no lo veo en esta pantalla. Prueba con otra cosa.';
   const NAM = '¡Ñam!';

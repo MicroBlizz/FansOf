@@ -4,6 +4,7 @@ IDIOMA.add({
   "Lore": "Lore",
   // el menú común (menu.js): en esta página lo traduce core
   "Condiciones": "Terms",
+  "Archivo": "Archive",
   "Probar en Android": "Test on Android",
   "Más": "More",
   "Apóyanos": "Support us",

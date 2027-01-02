@@ -8,12 +8,6 @@ IDIOMA.add({
   "Esta es la copia de pruebas de Fans Of. Entra con tu cuenta de probador para jugar.": "This is the Fans Of test copy. Sign in with your tester account to play.",
   "Esta cuenta no tiene acceso a la copia de pruebas. Pídelo a Microblizz.": "This account has no access to the test copy. Ask Microblizz.",
   "No se ha podido comprobar tu acceso a la copia de pruebas. Revisa la conexión y recarga.": "Your access to the test copy could not be checked. Check your connection and reload.",
-  "LOS MÁS PEDIDOS": "MOST WANTED",
-  "Todo lo que hay aquí son prototipos: pruebas en las que trabajamos. Lo que votáis decide en cuáles nos centramos.": "Everything here is a prototype: tests we're working on. What you vote for decides which ones we focus on.",
-  "Nº {n}": "No. {n}",
-  "Cargando los votos…": "Loading the votes…",
-  "No hemos podido traer los votos.": "We couldn't load the votes.",
-  "REINTENTAR": "TRY AGAIN",
   "1 punto": "1 point",
   "{p} puntos": "{p} points",
   "NUESTROS FAVORITOS": "OUR FAVOURITES",
@@ -32,12 +26,9 @@ IDIOMA.add({
   "¡Gracias! Hoy has pedido que vuelva.": "Thanks! Today you asked for it to come back.",
   "¡Gracias! Hoy has votado que siga archivado.": "Thanks! Today you voted to keep it archived.",
   "Un voto al día. Así sabemos cuánta gente quiere que vuelva.": "One vote a day. It tells us how many people want it back.",
-  "DESTACADO": "FEATURED",
   "Roguelike · Turnos": "Roguelike · Turn-based",
   "Lore": "Lore",
   "NUEVO": "NEW",
-  "¡NUEVO!": "NEW!",
-  "VER FICHA": "SEE DETAILS",
   // los grupos de la biblioteca (index.html)
   "JUEGOS": "GAMES",
   "PROTOTIPOS": "PROTOTYPES",
@@ -236,17 +227,12 @@ IDIOMA.add({
   "Matamarcianos": "Shoot 'em up",
   "Plataformas": "Platformer",
   "Turnos": "Turn-based",
-  // PORTADA NUEVA (biblioteca/portada-nueva.js, tarea #69)
-  "MICROBLIZZ LO HA": "MICROBLIZZ HAS",
-  "COMPRADO TODO.": "BOUGHT IT ALL.",
+  // el menú y el titular
   "Elige cómo pararle los pies.": "Pick how to stop them.",
   "Accesos": "Shortcuts",
   "Juegos": "Games",
   "Votar": "Vote",
-  "TÚ DECIDES CUÁL TERMINAMOS": "YOU DECIDE WHICH ONE WE FINISH",
-  "Juega los prototipos y vota en su ficha: lo que más pedís es en lo que nos centramos.": "Play the prototypes and vote on their page: what you ask for most is what we focus on.",
-  "IR A VOTAR": "GO VOTE",
-  // «Apóyanos»: el enlace del menú y la franja de la portada (menu.js y biblioteca/portada-nueva.js, tarea #291)
+  // «Apóyanos»: el enlace del menú y la franja de la portada (menu.js e index.html)
   "Apóyanos": "Support us",
   "APÓYANOS": "SUPPORT US",
   "Ayúdanos a pararle los pies a Microblizz.": "Help us stop Microblizz.",
@@ -269,15 +255,13 @@ IDIOMA.add({
   "Lo que más pide la gente": "What people ask for most",
   "Los que elegimos nosotros y luego el resto": "Our picks first, then the rest",
   "Se acuerda de lo que eliges en este navegador.": "Your choice is remembered in this browser.",
-  // la franja de tu juego favorito en la portada nueva (biblioteca/portada-nueva.js, tarea #299)
-  "JUGADOS ÚLTIMAMENTE": "RECENTLY PLAYED",
+  // el número de novedades sin ver (biblioteca/insignia-novedades.js)
   "1 nueva": "1 new",
   "{n} nuevas": "{n} new",
-  // la portada corta (biblioteca/portada-principal.js, tarea 1001)
+  // la portada (index.html)
   "Carreras en pixel art con los personajes de la serie.": "Pixel art racing with the characters of the series.",
   "Corta al compás de un can-can flamenco antes de que el boquerón se te escape.": "Chop to a flamenco can-can before the anchovy gets away.",
   "CÓMO SE JUEGA": "HOW TO PLAY",
-  "VER TODOS LOS JUEGOS Y PROTOTIPOS": "SEE ALL GAMES AND PROTOTYPES",
   "QUIÉNES SOMOS": "WHO WE ARE",
   "Somos Arkioner y Pepins y hacemos Fans Of: juegos que se juegan en el navegador del móvil o del ordenador.": "We are Arkioner and Pepins and we make Fans Of: games you play in your phone or computer browser.",
   "Si algo falla o tienes una idea, escríbenos a": "If something breaks or you have an idea, write to us at",
@@ -295,4 +279,19 @@ IDIOMA.add({
   "Jugar a Fans Of Rouflage": "Play Fans Of Rouflage",
   "Jugar a Fans Of Karts": "Play Fans Of Karts",
   "Jugar a Fans Of Tapas": "Play Fans Of Tapas",
+  // una página por tema (tarea 925): la portada, /juegos/, /archivo/ y /juegos-alfa/
+  "SIGUE JUGANDO": "KEEP PLAYING",
+  "TÚ DECIDES CUÁL EVOLUCIONA": "YOU DECIDE WHICH ONE EVOLVES",
+  "Tenemos muchos juegos y somos dos. Prueba los prototipos y vota: el que más pedís es el que mejoramos.": "We have lots of games and there are two of us. Try the prototypes and vote: we improve the one you ask for most.",
+  "Prueba los prototipos y vota con las flechas de cada juego: el que más pedís es el que mejoramos.": "Try the prototypes and vote with the arrows on each game: we improve the one you ask for most.",
+  "VER TODOS LOS JUEGOS Y VOTAR": "SEE ALL GAMES AND VOTE",
+  "Archivo: los juegos que ya no tocamos": "Archive: the games we no longer touch",
+  "Los juegos que ya no tocamos. Se juegan tal cual están. Si quieres que alguno vuelva, vótalo en su ficha.": "The games we no longer touch. You can play them as they are. If you want one back, vote for it on its page.",
+  "Ver ficha y votar": "See details and vote",
+  "Ver todos los juegos": "See all games",
+  "Ahora mismo no hay ningún juego archivado.": "There are no archived games right now.",
+  "No hemos podido traer los juegos. Recarga la página.": "We couldn't load the games. Reload the page.",
+  "JUEGOS EN ALFA": "ALPHA GAMES",
+  "Solo para probadores. Comprobando tu cuenta…": "Testers only. Checking your account…",
+  "Solo para probadores. Entra con tu cuenta de probador en la portada.": "Testers only. Log in with your tester account on the home page.",
 });

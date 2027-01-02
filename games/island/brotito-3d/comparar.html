@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<!-- Fans of Island · prototipo Brotito 3D, visor para comparar: el Brotito en lonchas y sus dos modelos 3D de Yoshi, uno al lado del otro y
+     animados a la vez con el mismo estado (las reglas de dominio/brotitos.js). Ficha: docs/guia/juegos/island/brotito-3d.md -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Comparar Brotitos · prototipo · Fans of Island</title>
+<link rel="stylesheet" href="brotito-3d.css">
+</head>
+<body class="comparar">
+<header>
+  <a class="volver" href="./">← Brotito 3D</a>
+  <h1>Comparar Brotitos <small>prototipo</small></h1>
+</header>
+<main>
+  <div class="fila">
+    <section class="panel">
+    <h2>Lonchas (el juego)</h2><canvas id="lonchas" class="lonchas" aria-label="Brotito en lonchas"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>Sprite stacking: el Brotito se pinta por código como 32 lonchas horizontales (una función da el color de cada punto) y se apilan giradas y aplastadas en un lienzo 2D, con contorno de 1 píxel.</dd>
+      <dt>Puntos fuertes</dt><dd>Es pixel art, igual que el resto de la isla. No pesa nada en la descarga, apenas gasta por fotograma y va en cualquier móvil, sin WebGL.</dd>
+      <dt>Puntos flojos</dt><dd>Seis posturas fijas que saltan de una a otra (aquí el suavizado rehace la pila en cada paso, cosa que el juego no hace). La cámara del juego es fija: al inclinarla se notan las capas. El detalle se queda en unos 32 píxeles.</dd>
+      <dt>Coste de desarrollo</dt><dd>Horas de código por personaje (se dibuja con funciones). Una postura nueva es una fila de cifras y otra pila.</dd>
+      <dt>Coste de ejecución</dt><dd>0 KB de descarga. Al cargar, unos 10 ms por postura (son seis) y cada ángulo se guarda la primera vez que sale. Por fotograma, una imagen ya hecha.</dd>
+    </dl>
+  </section>
+    <section class="panel">
+    <h2>3D desde el render</h2><canvas id="render" aria-label="Brotito 3D desde el render"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>El Brotito en vóxeles, pintado en 3/4, pasa por Trellis2 en Yoshi, que hace una malla con textura (30.000 caras). Un script de Blender lo endereza, le pone las medidas del dibujo y seis huesos con los pesos sacados de las piezas del dibujo. three.js lo mueve con las mismas cifras de postura que el juego. La cola la pone el script del esqueleto (Trellis2 no la ve, porque la imagen es de frente), con el color de la espalda.</dd>
+      <dt>Puntos fuertes</dt><dd>Es el que más se parece al juego en forma y colores. Tiene luz y sombra de verdad, cualquier ángulo y posturas suaves sin coste.</dd>
+      <dt>Puntos flojos</dt><dd>La textura lleva los escalones del render de vóxeles. Es una sola pieza: al levantar los brazos se ve la piel de debajo estirada y oscura. Island es un lienzo 2D, así que hoy no encaja tal cual.</dd>
+      <dt>Coste de desarrollo</dt><dd>14 min de GPU de Yoshi (unos 5 en caliente) y 2 s de CPU para el esqueleto. Las animaciones no cuestan nada, porque salen de las cifras del juego. 0 € en total, y otro personaje dibujado por código cuesta lo mismo.</dd>
+      <dt>Coste de ejecución</dt><dd>1,4 MB de modelo más 620 KB de three.js. Por fotograma, WebGL con huesos y sombras: va bien en PC y falta medirlo en el móvil (si va justo, se baja a unas 8.000 caras).</dd>
+    </dl>
+  </section>
+    <section class="panel">
+    <h2>3D desde el vinilo</h2><canvas id="vinilo" aria-label="Brotito 3D desde la figura de vinilo"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>Flux2 Klein redibuja el render fino como una figura de vinilo (la misma imagen que el vinilo en alta) y Trellis2 hace el modelo con 30.000 caras, el tamaño pensado para el móvil. Mismo esqueleto, mismas posturas y la misma cola añadida.</dd>
+      <dt>Puntos fuertes</dt><dd>Los colores y la cara del vinilo en alta, con el peso del modelo normal: superficie lisa, ojos con brillo y el brillo de un juguete.</dd>
+      <dt>Puntos flojos</dt><dd>Con 30.000 caras y textura de 1024 los ojos y la boca salen algo menos nítidos que en alta. El azul es algo más oscuro que el turquesa del juego. Tiene el mismo problema con los brazos.</dd>
+      <dt>Coste de desarrollo</dt><dd>3 min de GPU para la figura y unos 10 min para el modelo, más 2 s de esqueleto. 0 €.</dd>
+      <dt>Coste de ejecución</dt><dd>1,3 MB de modelo más los 620 KB de three.js (compartidos). Por fotograma, lo mismo que el otro 3D.</dd>
+    </dl>
+  </section>
+  </div>
+  <h2 class="tramo">En alta resolución</h2>
+  <div class="fila">
+    <section class="panel">
+    <h2>Lonchas en alta resolución</h2><canvas id="lonchas-hd" class="lonchas" aria-label="Brotito en lonchas en alta resolución"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>El mismo dibujo por código del juego, pintado con 4 veces más píxeles por lado: 129 lonchas de 136 x 136 en vez de 32 de 34 x 34. No hay que redibujar nada, porque las fórmulas no tienen tamaño.</dd>
+      <dt>Puntos fuertes</dt><dd>Bordes y curvas limpios, se puede ampliar a pantalla grande y sigue sin pesar nada en la descarga. Sigue siendo un lienzo 2D, sin WebGL.</dd>
+      <dt>Puntos flojos</dt><dd>Deja de ser pixel art y no gana detalle: son las mismas formas lisas, sin luz ni textura. Fabricar cada postura cuesta 64 veces más, así que aquí no hay posturas intermedias (Suavizar no le hace nada). Al inclinar la cámara se siguen notando las capas.</dd>
+      <dt>Coste de desarrollo</dt><dd>Cero sobre lo que ya hay: es cambiar una cifra. Un personaje nuevo sigue siendo horas de código.</dd>
+      <dt>Coste de ejecución</dt><dd>0 KB de descarga. Al cargar, unos 0,3 s por postura (son seis) y unos 9 MB de memoria por postura. Cada ángulo nuevo apila 129 imágenes: mucho más que en el juego, pero sigue siendo 2D.</dd>
+    </dl>
+    </section>
+    <section class="panel">
+    <h2>3D desde el render, en alta</h2><canvas id="render-hd" aria-label="Brotito 3D desde el render, en alta resolución"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>El mismo camino que el 3D desde el render, con dos cambios: la imagen de partida se pinta con vóxeles el doble de finos (sin escalones) y Trellis2 deja 150.000 caras y textura de 2048 en vez de 30.000 y 1024. Mismo esqueleto, mismas posturas y la misma cola añadida.</dd>
+      <dt>Puntos fuertes</dt><dd>La silueta es más redonda y limpia, sin los escalones del modelo normal, y conserva los colores del juego.</dd>
+      <dt>Puntos flojos</dt><dd>La cara sale borrosa: Trellis2 pinta el color en una rejilla propia y subir la textura a 2048 no le da más detalle. De un render plano saca peor los ojos que de una figura con brillo. Pesa 5 veces más y sigue con el problema de los brazos.</dd>
+      <dt>Coste de desarrollo</dt><dd>12 min de GPU de Yoshi, casi lo mismo que el modelo normal, y 5 s de CPU para el esqueleto. 0 €.</dd>
+      <dt>Coste de ejecución</dt><dd>7,0 MB de modelo (más three.js). Mueve 5 veces más caras con huesos en cada fotograma: para un PC va bien, para el móvil es demasiado por un solo personaje.</dd>
+    </dl>
+    </section>
+    <section class="panel">
+    <h2>3D desde el vinilo, en alta</h2><canvas id="vinilo-hd" aria-label="Brotito 3D desde la figura de vinilo, en alta resolución"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>Flux2 Klein redibuja el render fino como figura de vinilo y Trellis2 hace el modelo con 150.000 caras y textura de 2048. Mismo esqueleto, mismas posturas y la misma cola añadida.</dd>
+      <dt>Puntos fuertes</dt><dd>Es el mejor de los seis en acabado: ojos nítidos con brillo, superficie lisa y esta vez los colores y la cara se parecen mucho más al Brotito del juego que en el vinilo normal.</dd>
+      <dt>Puntos flojos</dt><dd>El azul es algo más oscuro que el turquesa del juego. En los costados quedan pequeñas marcas del relieve horneado. Pesa 5 veces más que el normal y tiene el mismo problema de los brazos.</dd>
+      <dt>Coste de desarrollo</dt><dd>3 min de GPU para la figura (con el arranque en frío) y 10 min para el modelo, más 5 s de esqueleto. 0 €.</dd>
+      <dt>Coste de ejecución</dt><dd>6,8 MB de modelo (más three.js). En ejecución, lo mismo que el otro 3D en alta.</dd>
+    </dl>
+    </section>
+  </div>
+  <h2 class="tramo">Por etapas: la cadena de Yoshi</h2>
+  <div class="fila">
+    <section class="panel">
+    <h2>3D por etapas</h2><canvas id="etapas" aria-label="Brotito 3D hecho por la cadena de Yoshi"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>El pedido de lonchas de Yoshi, de una vez y sin Claude: desde la figura de vinilo, Trellis2 (30.000 caras), un alisado en Blender que quita bultos y el mapa de normales, y el script del esqueleto, que pone los huesos, la cola y las seis posturas como animaciones. Las lonchas se cortan después de este modelo.</dd>
+      <dt>Puntos fuertes</dt><dd>Es el proceso que se repetiría con cualquier personaje: se encarga con un pedido y se revisa en /gestion → Recursos. La superficie sale más lisa que la del vinilo normal, con los mismos colores.</dd>
+      <dt>Puntos flojos</dt><dd>Al alisar se suaviza también algo del relieve de la cara. Tiene el mismo problema de los brazos que los demás 3D.</dd>
+      <dt>Coste de desarrollo</dt><dd>Unos 10 min de GPU de Yoshi para el modelo y segundos de CPU para el alisado y el esqueleto. Ningún token: lo lanza el pedido. 0 €.</dd>
+      <dt>Coste de ejecución</dt><dd>1,3 MB de modelo (más three.js), igual que el vinilo normal. En el juego no iría así: iría en lonchas, como la columna de al lado.</dd>
+    </dl>
+    </section>
+    <section class="panel">
+    <h2>Lonchas cortadas del 3D</h2><canvas id="lonchas-etapas" class="lonchas" aria-label="Brotito en lonchas cortadas del modelo 3D"></canvas>
+    <dl class="ficha">
+      <dt>Técnica</dt><dd>Yoshi pone el modelo de la izquierda en cada una de sus seis posturas y lo corta en cubitos: 39 lonchas de 48 x 40, con el color de su textura. Sale una tira por postura (lonchas.png y lonchas.json) que se apila igual que las del juego.</dd>
+      <dt>Puntos fuertes</dt><dd>Lo que se pondría en el juego sale de un pedido, sin dibujar nada por código y sin tokens. Se dibuja con el mismo motor de lonchas, así que cuesta lo mismo que el Brotito de ahora.</dd>
+      <dt>Puntos flojos</dt><dd>Es algo más grande que el del juego (39 lonchas en vez de 32), así que habría que cortarlo más pequeño. La cara sale menos limpia que la dibujada. (El primer corte dejaba trocitos sueltos en los brazos: los arreglaron el brazo rígido del esqueleto y el corte que solo cuenta lo que tiene modelo encima y debajo.) No hay posturas intermedias para suavizar, solo las seis.</dd>
+      <dt>Coste de desarrollo</dt><dd>Unos minutos de Yoshi para cortar las seis posturas, más el modelo de la izquierda. Ningún token. 0 €.</dd>
+      <dt>Coste de ejecución</dt><dd>Una imagen de 1920 x 246 (250 KB sin comprimir más) para las seis posturas. En el juego cuesta lo mismo que el Brotito de ahora.</dd>
+    </dl>
+    </section>
+  </div>
+  <p id="aviso" class="aviso"></p>
+  <p class="ayuda">Postura: <b id="estado">reposo</b>. Arrastra cualquiera para girar la cámara: giran todos a la vez. Todos los botones valen para todos.</p>
+  <div class="botones">
+    <button id="libre" data-postura="" data-grupo="postura" class="activo">En marcha</button>
+    <button data-postura="reposo" data-grupo="postura">Reposo</button>
+    <button data-postura="agachado" data-grupo="postura">Agachado</button>
+    <button data-postura="despegue" data-grupo="postura">Despegue</button>
+    <button data-postura="arriba" data-grupo="postura">Arriba</button>
+    <button data-postura="cayendo" data-grupo="postura">Cayendo</button>
+    <button data-postura="aterriza" data-grupo="postura">Aterriza</button>
+  </div>
+  <div class="botones">
+    <button id="pisar">Pisar</button>
+    <button id="lento">Cámara lenta</button>
+    <button id="suave">Suavizar posturas</button>
+    <button id="borde">Contorno</button>
+    <button id="vueltas">Dar vueltas</button>
+    <button id="frente">Vista del juego</button>
+  </div>
+</main>
+<script src="../js/is.js"></script>
+<script src="../js/dominio/medidas.js"></script>
+<script src="../js/dominio/fisica.js"></script>
+<script src="../js/dominio/bichos-comun.js"></script>
+<script src="../js/dominio/brotitos.js"></script>
+<script src="../../../core/js/sistema/lonchas.js"></script>
+<script src="../js/adaptadores/lonchas.js"></script>
+<script src="../js/adaptadores/arte-personajes.js"></script>
+<script src="huesos.js"></script>
+<script src="mundo.js"></script>
+<script src="vista-lonchas.js"></script>
+<script type="module" src="comparar.js"></script>
+</body>
+</html>

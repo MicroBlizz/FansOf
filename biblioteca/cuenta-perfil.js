@@ -44,17 +44,6 @@ const CUENTA_PERFIL = (() => {
   const dos = n => String(n).padStart(2, '0');
   const archivoDatos = ({ año, mes, dia }) => `fansof-mis-datos-${año}-${dos(mes)}-${dos(dia)}.json`;
 
-  // los juegos: las tarjetas de la biblioteca que llevan a games/<id>/ ({ tarjeta, nombre, jugar }), sin repetir
-  function juegosDeBiblioteca(tarjetas) {
-    const vistos = new Set(), out = [];
-    for (const t of tarjetas || []) {
-      const m = /^games\/([a-z0-9-]{1,40})\/$/.exec(texto(t.jugar));
-      if (!m || vistos.has(m[1])) continue;
-      vistos.add(m[1]); out.push(Object.freeze({ id: m[1], tarjeta: texto(t.tarjeta), nombre: texto(t.nombre), jugar: t.jugar, ...(t.captura ? { captura: texto(t.captura) } : {}) }));
-    }
-    return Object.freeze(out);
-  }
-
   // MIS JUEGOS: tus guardados (ids de tarjeta 'g-pop') y tus votos ([{ tarjeta, voto }]) como juegos de la biblioteca; lo que ya no está, fuera
   function misJuegos({ guardados = [], votos = [] } = {}, juegos = []) {
     const deTarjeta = id => juegos.find(j => j.tarjeta === id);
@@ -106,7 +95,7 @@ const CUENTA_PERFIL = (() => {
   const aviso = motivo => AVISOS[motivo] || AVISOS.red;
 
   const reglas = Object.freeze({ CARA_POR_DEFECTO, PALABRA_BORRAR, AVISOS, VACIO, perfil, conCambio, caraVisible, nombrePersonaje,
-    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, juegosDeBiblioteca, misJuegos, seguirJugando, carasDeEntrada, aviso });
+    limpiarNombre, motivoDelNombre, esperaDelNombre, limpiarEmail, emailSeCambia, confirmaBorrar, archivoDatos, misJuegos, seguirJugando, carasDeEntrada, aviso });
   if (typeof module !== 'undefined') module.exports = reglas;
   return reglas;
 })();

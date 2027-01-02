@@ -35,36 +35,91 @@ function ppMecResuelve(T) {
   const fuera = PP_MEC.revela(T.n, T.mask, T.up, T.mec);
   if (fuera.length) PP_MEC_DIBUJO.destapa(T, fuera);
   ppMecSolucion(T, T.hecho ? [] : PP_MEC_MEDIR.plan(T.n, T.mask, T.esp, T.up, T.mec).toques);
+  if (T.mec.tipo === 'horda' && typeof PP_HORDA !== 'undefined') PP_HORDA.mira(T);   // ¿toca elegir poder? (horda.js)
 }
 // tocar una escondida o una cerrada no vale y no gasta nada: se avisa. true si no se puede tocar
 function ppMecAvisa(T, i) {
   const e = T.mec;
   if (!e || i < 0 || !T.mask[i] || !T.up[i] || PP_MEC.tocable(e, T.up, i)) return false;
   const k = e.nums ? e.nums.indexOf(i) : -1;
-  ppFlota(k > 0 ? tr('¡Cerrada! Primero la {n}.', { n: k }) : tr('¡Escondida! Haz pop al lado.'), null, 'medio', '#8a5ac0');
+  const aviso = e.muro ? tr('¡Muralla! Enciende las antorchas.') : k > 0 ? tr('¡Cerrada! Primero la {n}.', { n: k }) : tr('¡Escondida! Haz pop al lado.');
+  ppFlota(aviso, null, 'medio', '#8a5ac0');
   play('ppUnpop', i);
   return true;
 }
-// el compañero de una mecánica (`fx.mecanica`, companeros-region6.js): al saltar en un nivel de la suya, enciende la linterna o abre la cerrada.
-// false si aquí no tiene nada que hacer (salta como cualquiera)
-function ppMecAyuda(T, fx) {
-  const e = T.mec;
-  if (!e || fx.mecanica !== e.tipo) return false;
-  if (e.tipo === 'camuflaje') {
+// lo que hace el compañero de cada mecánica: false si no le queda nada que hacer
+const PP_MEC_COMPANERO = Object.freeze({
+  camuflaje: (T, e) => {
     const fuera = PP_MEC.destaparTodas(e);
     if (!fuera.length) return false;
     PP_MEC_DIBUJO.destapa(T, fuera); ppFlota(tr('¡Linterna encendida!'), null, 'medio', '#e0a800');
-  } else {
+    return true;
+  },
+  orden: (T, e) => {
     const c = PP_MEC.sellar(e, T.up);
     if (c < 0) return false;
     PP_MEC_DIBUJO.destapa(T, [c]); ppFlota(tr('¡Sellada! Ya se puede tocar.'), null, 'medio', '#8a5ac0');
-  }
+    return true;
+  },
+  grua: (T, e) => { e.usos++; ppFlota(tr('¡Un cambio más!'), null, 'medio', '#e07a00'); return true; },
+  muralla: (T, e) => {
+    const c = PP_MEC.enciende(e, T.up);
+    if (c < 0) return false;
+    ppFlota(tr('¡Antorcha encendida!'), null, 'medio', '#e07a00');
+    return true;
+  },
+  charco: (T, e) => {
+    if (PP_MEC_CH.limpia(e, T.up) < 0) return false;
+    ppFlota(tr('¡Charco limpio!'), null, 'medio', '#c06a10');
+    return true;
+  },
+  horda: (T, e) => {
+    if (!PP_MEC_CH.cuatro(e)) return false;
+    ppFlota(tr('¡La próxima eliges entre 4!'), null, 'medio', '#e0458f');
+    return true;
+  },
+  espejo: (T, e) => {
+    if (e.suelto) return false;
+    e.suelto = true; ppFlota(tr('¡Un toque suelto y gratis!'), null, 'medio', '#3a7ac0');
+    return true;
+  },
+  serpiente: (T, e) => {
+    if (!PP_MEC_ES.duerme(e)) return false;
+    ppFlota(tr('¡Dulces sueños, serpiente!'), null, 'medio', '#4a9a50');
+    return true;
+  },
+});
+// el compañero de una mecánica (`fx.mecanica`, companeros-region6.js): al saltar en un nivel de la suya, hace lo suyo.
+// false si aquí no tiene nada que hacer (salta como cualquiera)
+function ppMecAyuda(T, fx) {
+  const e = T.mec;
+  if (!e || fx.mecanica !== e.tipo || !PP_MEC_COMPANERO[e.tipo](T, e)) return false;
   ppMecResuelve(T); T.pista = null; ppManitaSigue(T); play('ppPista');
+  return true;
+}
+// GRÚA: el jugador arrastra la burbuja a sobre su vecina b. No gasta toque ni toca el combo; el vídeo de la mejor jugada no sabe repetirlo
+function ppMecCambia(T, a, b) {
+  const e = T.mec;
+  if (!e || T.hecho || T.parado || !PP_MEC.cambia(T.n, T.mask, T.up, T.esp, e, a, b)) return false;
+  const sa = T.slimes[a], sb = T.slimes[b];
+  delete T.slimes[a]; delete T.slimes[b];
+  if (sa) T.slimes[b] = sa;
+  if (sb) T.slimes[a] = sb;
+  T.jugada = null; T.tocado = true; e.demo = false;
+  ppMecResuelve(T); T.pista = null; ppManitaSigue(T);
   return true;
 }
 // la casilla que se señala: la de la primera jugada; si es un chorro, la tetera y, ya inclinada, la mitad de su fila
 function ppMecPista(T) {
   const e = T.mec, s = e.sig;
+  const charco = T.mano && !T.toques && e.charcos ? Object.keys(e.charcos).map(Number).find(i => T.up[i] && T.up[e.charcos[i]]) : undefined;
+  if (charco !== undefined) return charco;   // primer nivel: la manita enseña un charco
+  if (T.mano && e.muro && e.muro.length) return e.antorchas.find(i => T.up[i]) ?? null;   // primer nivel: la manita enseña las antorchas
+  if (T.mano && !T.toques && e.ruta) return PP_MEC_ES.cabeza(e);   // primer nivel: la manita enseña la cabeza
+  // con un toque suelto que en esa no haría nada, cualquiera que siga arriba
+  if (e.suelto && s !== null && !ppEfecto(T.n, T.mask, T.esp, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
+  // con un poder armado que en esa no haría nada, cualquiera que siga arriba
+  if (e.poder && s !== null && !PP_MEC_CH.alcance(T.n, T.mask, T.esp, e.poder, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
   if (s === null || s >= 0) return s === null ? [...T.sol][0] ?? null : s;
   if (!e.armada) return e.c;
   const fila = PP_MEC.fila(T.n, T.mask, -1 - s);
@@ -74,6 +129,7 @@ function ppMecPista(T) {
 function ppMecToque(T, i) {
   const e = T.mec;
   if (ppMecAvisa(T, i)) return null;
+  if (e.pendientes && !e.poder && typeof PP_HORDA !== 'undefined') { PP_HORDA.abre(T); return null; }   // primero se elige (horda.js)
   if (i === PP_MEC.objeto(e)) {
     if (e.tipo !== 'tetera') return null;
     if (e.te < PP_MEC.TE_CHORRO) { ppFlota(tr('¡Aún le falta té!'), null, 'medio', '#c98a2e'); play('ppUnpop', i); return null; }
@@ -83,7 +139,14 @@ function ppMecToque(T, i) {
     if (T.mano && e.armada && e.sig < 0) T.pista = ppMecPista(T);
     return null;
   }
-  return e.armada ? -1 - Math.floor(i / T.n) : i;
+  return e.tipo === 'tetera' && e.armada ? -1 - Math.floor(i / T.n) : i;   // (la grúa también se «arma»: ahí el toque es normal)
 }
 // lo que explica Lola la primera vez (PP_TUTO.mec_<tipo>); en el primer nivel de su mundo, además, la manita señala el primer toque
-function ppTutorialesMecanica(d) { if (d.mec && !d.nim) ppTutorial('mec_' + d.mec.tipo); }
+function ppTutorialesMecanica(d) {
+  if (!d.mec || d.nim) return;
+  ppTutorial('mec_' + d.mec.tipo);
+  const T = PP_P && PP_P.T;
+  if (!T || !T.mec || !T.mano) return;
+  if (T.mec.tipo === 'grua') { T.mec.demo = true; T.pista = null; }   // primero la manita arrastrando (dibujo/mecanicas-r6-dibujo.js)
+  if (['muralla', 'charco', 'serpiente'].includes(T.mec.tipo)) T.pista = ppMecPista(T);
+}

@@ -1,4 +1,4 @@
-// Fans Of · GUARDAR (favoritos, con un marcapáginas) y «¿LO RECOMIENDAS? SÍ / NO» de la librería (index.html de la raíz).
+// Fans Of · GUARDAR (favoritos, con un marcapáginas) y «¿LO RECOMIENDAS? SÍ / NO» de la librería (juegos/index.html).
 // En los de EN PAUSA el mismo voto pregunta «¿QUIERES QUE VUELVA?» (SÍ = que lo retomemos).
 // Servidor: servidor/27-votos-de-juegos.sql y 28-recomendaciones.sql. Nada de emojis: los iconos se dibujan aquí (ICONO).
 //   · El marcapáginas en cada tarjeta y en la ficha: tus guardados salen los primeros de la biblioteca. Sin cuenta se guardan solo en este navegador;
@@ -6,23 +6,12 @@
 //   · En la ficha, SÍ / NO con una nota opcional y la barra de «% lo recomienda»: un voto por juego y día (el día cambia a las 00:00 de España) y otro al momento si el juego saca versión nueva.
 //     Hace falta cuenta (no vale invitado). La nota la leemos solo nosotros: no se enseña a nadie.
 // Usa lo que ya hay en la página: t(), esc(), TARJETAS, ENTRADAS, CUENTA, y de biblioteca/cuenta-web.js conCuenta(), abrirCuenta() y avisar().
-// Expone VOTOS_WEB (tus guardados y tus votos de hoy) para MI CUENTA → MIS JUEGOS.
+// Lo guardado y lo votado en este navegador, en MIS_VOTOS (mis-votos.js). Expone VOTOS_WEB para las tarjetas del catálogo (portada-catalogo.js).
 'use strict';
 (() => {
-  const SERVIDOR = 'https://awivkedbmumwnkqlfixm.supabase.co', CLAVE = 'sb_publishable_iQ9OrvJmMx87u_uUMQ_uNw_UdBz78gn';   // públicos: las reglas las pone la base de datos
-  const GUARDADO = 'fansof-favoritos';
-  // lo público del servidor (totales, puntos, recomendaciones), sin sesión: si no contesta, se vuelve a pedir a los 5, 15 y 45 s; agotados, alRendirse()
-  const REINTENTOS = [5, 15, 45];
-  function pedirPublico(rpc, alLlegar, alRendirse = () => {}, intento = 0) {
-    const fallo = () => { if (intento < REINTENTOS.length) setTimeout(() => pedirPublico(rpc, alLlegar, alRendirse, intento + 1), REINTENTOS[intento] * 1000); else alRendirse(); };
-    fetch(SERVIDOR + '/rest/v1/rpc/' + rpc, { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' }, body: '{}' })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error(rpc + ': ' + r.status))))
-      .then(alLlegar, fallo);   // un fallo dentro de alLlegar no se reintenta: es de programación y sale en la consola
-  }
   const slug = id => id.replace(/^g-/, '');
-  const leer = () => { try { const l = JSON.parse(localStorage.getItem(GUARDADO) || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
-  let favs = leer(), totales = {}, avisado = false, listo = false;   // listo: el servidor ya tiene las funciones (si no, solo van los guardados de este navegador y no se ve ni cuenta ni voto)
-  const guardar = () => { try { localStorage.setItem(GUARDADO, JSON.stringify(favs)); } catch (e) { /* sin almacenamiento: vale mientras la página esté abierta */ } };
+  let favs = MIS_VOTOS.guardados(), totales = {}, avisado = false, listo = false;   // listo: el servidor ya tiene las funciones (si no, solo van los guardados de este navegador y no se ve ni cuenta ni voto)
+  const guardar = () => MIS_VOTOS.guarda(favs);
   const original = TARJETAS.slice();
   // las tarjetas viven en grupos (NUESTROS FAVORITOS, PROTOTIPOS y ARCHIVO): cada una se ordena dentro del suyo.
   // El grupo es lo que tiene justo antes de su tanda de tarjetas (el título o la nota) y su cola, lo que va justo después (null: el final de la sección).
@@ -44,8 +33,7 @@
 
   // ---------- el orden: los favoritos primero ----------
   function ordenar() {
-    // los de LOS MÁS PEDIDOS llevan su puesto (data-puesto): no se recolocan
-    for (const s of [...original.filter(s => es(s.id)), ...original.filter(s => !es(s.id))].filter(s => !s.dataset.puesto)) s.parentNode.insertBefore(s, colas.get(grupo.get(s)));
+    for (const s of [...original.filter(s => es(s.id)), ...original.filter(s => !es(s.id))]) s.parentNode.insertBefore(s, colas.get(grupo.get(s)));
   }
   const cuantos = id => totales[slug(id)] || 0;
   const etiqueta = id => `${ICONO.marca(es(id))}${cuantos(id) ? `<span>${cuantos(id)}</span>` : ''}`;
@@ -79,49 +67,27 @@
   async function sincronizar() {
     if (!listo || !conCuenta()) return;
     try {
-      const nube = (await CUENTA.rpc('mis_favoritos', {})) || [], ids = nube.map(n => 'g-' + n).filter(id => original.some(s => s.id === id));
-      for (const id of favs) if (!ids.includes(id) && original.some(s => s.id === id)) CUENTA.rpc('poner_favorito', { p_juego: slug(id), p_si: true }).catch(() => {});
-      favs = [...new Set([...favs, ...ids])]; guardar(); ordenar(); pintarCorazones();
+      favs = await MIS_VOTOS.sincroniza((f, x) => CUENTA.rpc(f, x), id => original.some(s => s.id === id)); ordenar(); pintarCorazones();
     } catch (e) { /* sin conexión: se queda lo de este navegador */ }
   }
   // los totales son públicos: se piden sin sesión (así quien solo mira no crea una cuenta de invitado)
-  pedirPublico('favoritos_totales', d => {
+  SERVIDOR_PUBLICO.pide('favoritos_totales', d => {
       listo = true; totales = d && typeof d === 'object' ? d : {};
       caja.hidden = false; pintarCorazones(); pintarMinis(); sincronizar();
       if (!ficha.caja.hidden && ficha.id) { voto.clave = ''; cargarVoto(ficha.id); }
     });
 
-  // LOS MÁS PEDIDOS (ADR 103): los puntos de cada juego (guardados + recomendaciones SÍ) y cuándo llegó el último; la portada destaca los 4 prototipos con más. Público y solo números.
-  // Mientras llegan, un aviso en su sitio; sin respuesta tras los reintentos, el aviso ofrece REINTENTAR.
-  const pedirDestacados = () => pedirPublico('votos_destacados', d => { if (d && typeof d === 'object') AGRUPAR.destacar(d); }, () => AGRUPAR.sinPedidos(pedirDestacados));
-  AGRUPAR.esperarPedidos(); pedirDestacados();
+  // los puntos de cada juego (guardados + recomendaciones SÍ) y cuándo llegó el último: el podio y el orden «Más votados» (ADR 103). Público y solo números.
+  SERVIDOR_PUBLICO.pide('votos_destacados', d => { if (d && typeof d === 'object') AGRUPAR.destacar(d); });
 
   // ---------- SÍ / NO en la tarjeta: votar sin abrir la ficha (sin nota) ----------
-  // Lo votado hoy se apunta en este navegador para marcar el botón; el servidor es quien manda (si ya habías votado, contesta ya_votado).
-  // El formateador se crea una vez: crearlo cuesta (en un móvil, varios ms) y se pregunta por cada tarjeta al pintar (tarea 510 del tablero)
-  const FECHA_MADRID = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });
-  const HOY = () => FECHA_MADRID.format(new Date());
-  const CACHE = 'fansof-votos-hoy';
-  // Lo leído se recuerda mientras el texto guardado y el día no cambien: la portada nueva pregunta por cada tarjeta a cada aviso. Nadie lo modifica
-  // (apuntar() hace uno nuevo), así que recordarlo no cambia lo que se lee.
-  let leido = { texto: null, hoy: '', c: null };
-  function leerCache() {
-    const hoy = HOY();
-    let texto; try { texto = localStorage.getItem(CACHE); } catch (e) { texto = null; }
-    if (leido.c && leido.texto === texto && leido.hoy === hoy) return leido.c;
-    let c; try { c = JSON.parse(texto || '{}'); } catch (e) { c = null; }
-    leido = { texto, hoy, c: c && c.dia === hoy ? c : { dia: hoy, v: {} } };
-    return leido.c;
-  }
-  const votoDe = (c, id, ver) => c.v[id + '|' + ver] || 0;
-  const votoGuardado = (id, ver) => votoDe(leerCache(), id, ver);
-  function apuntar(id, ver, v) { const c = leerCache(), nuevo = { ...c, v: { ...c.v, [id + '|' + ver]: v } }; try { localStorage.setItem(CACHE, JSON.stringify(nuevo)); } catch (e) { /* solo vale mientras la página esté abierta */ } pintarMinis(); document.dispatchEvent(new CustomEvent('votos:cambio')); }
+  // apunta el voto en este navegador y repinta los botones
+  const apuntar = (id, ver, v) => { MIS_VOTOS.apunta(id, ver, v); pintarMinis(); document.dispatchEvent(new CustomEvent('votos:cambio')); };
   const verDe = id => (ENTRADAS[id] && ENTRADAS[id].ver) || '';
   function pintarMinis() {
-    const c = leerCache();   // una lectura para todas las tarjetas
     for (const s of original) {
       const box = s.querySelector('.votos-tarjeta'); if (!box) continue;
-      box.hidden = !listo; const v = votoDe(c, s.id, verDe(s.id));
+      box.hidden = !listo; const v = MIS_VOTOS.voto(s.id, verDe(s.id));
       box.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', Number(b.dataset.v) === v); b.classList.toggle('apagado', !!v && Number(b.dataset.v) !== v); });
     }
   }
@@ -130,7 +96,7 @@
     const ver = verDe(id);
     if (!conCuenta()) { abrirCuenta(t('Entra con tu cuenta para votar.')); return; }
     if (!ENTRADAS[id]) { avisar(t('Cargando…')); return; }
-    if (votoGuardado(id, ver)) { avisar(t('Hoy ya has votado este juego. Mañana puedes volver, o antes si sale una versión nueva.')); return; }
+    if (MIS_VOTOS.voto(id, ver)) { avisar(t('Hoy ya has votado este juego. Mañana puedes volver, o antes si sale una versión nueva.')); return; }
     try {
       const r = await CUENTA.rpc('votar_juego', { p_juego: slug(id), p_version: ver, p_voto: v, p_nota: '' });
       if (r && r.ok) { apuntar(id, ver, v); sumar(id, v); avisar(t('¡Voto enviado! Si quieres dejar una nota, abre la ficha del juego.'), true); }
@@ -221,16 +187,13 @@
   document.addEventListener('cuenta-cambio', () => { sincronizar(); if (!ficha.caja.hidden && ficha.id) { voto.clave = ''; cargarVoto(ficha.id); } pintarCorazones(); });
 
   // el recuento de recomendaciones es público: se pide sin sesión, como los guardados
-  pedirPublico('recomendaciones_totales', d => { recomiendan = d && typeof d === 'object' ? d : {}; if (!ficha.caja.hidden && ficha.id && voto.estado !== 'cargando') pintarVoto(); });
-  // lo que enseña MI CUENTA → MIS JUEGOS (biblioteca/cuenta-pestanas.js): tus guardados (ids de tarjeta, 'g-pop') y lo que votaste hoy desde este navegador
-  // y lo que necesitan las tarjetas pequeñas del catálogo nuevo (biblioteca/portada-catalogo.js): su estado, los iconos y las dos acciones; avisa con 'votos:cambio'
+  SERVIDOR_PUBLICO.pide('recomendaciones_totales', d => { recomiendan = d && typeof d === 'object' ? d : {}; if (!ficha.caja.hidden && ficha.id && voto.estado !== 'cargando') pintarVoto(); });
+  // lo que necesitan las tarjetas pequeñas del catálogo nuevo (biblioteca/portada-catalogo.js): su estado, los iconos y las dos acciones; avisa con 'votos:cambio'
   window.VOTOS_WEB = Object.freeze({
-    estado: id => ({ listo, guardado: es(id), cuantos: cuantos(id), voto: votoGuardado(id, verDe(id)), si: SI_TXT(id), no: NO_TXT(id) }),
+    estado: id => ({ listo, guardado: es(id), cuantos: cuantos(id), voto: MIS_VOTOS.voto(id, verDe(id)), si: SI_TXT(id), no: NO_TXT(id) }),
     icono: Object.freeze({ marca: on => ICONO.marca(on), arriba: ICONO.arriba, abajo: ICONO.abajo }),
     guardar: id => alternar(id),
     votar: (id, v) => votar(id, v),
-    guardados: () => favs.slice(),
-    votosDeHoy: () => { const v = new Map(); for (const [k, voto] of Object.entries(leerCache().v)) v.set(k.split('|')[0], voto); return [...v].map(([tarjeta, voto]) => ({ tarjeta, voto })); },
   });
   ordenar(); pintarCorazones();
   setInterval(pintarMinis, 3000);   // las versiones de cada juego llegan por separado: se repinta hasta que estén

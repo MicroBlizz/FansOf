@@ -43,7 +43,7 @@ const CUENTA_NUEVA = (() => {
 
   // ---------- ficha: nombre y cara ----------
   const caraBoton = (id, elegida) => `<button type="button" class="cu-cara-op${id === elegida ? ' on' : ''}" data-cara="${esc(id)}" role="radio" aria-checked="${id === elegida}" aria-label="${esc(CUENTA_PERFIL.nombrePersonaje(id, CARAS_CUENTA))}">`
-    + `<img src="${esc(CARAS_CUENTA.ruta(id))}" alt="" width="72" height="72"></button>`;
+    + `<img src="${esc(CARAS_CUENTA.ruta(id, RUTA_WEB('')))}" alt="" width="72" height="72"></button>`;
   function ficha(caja, ctx, alAcabar) {
     const p = ctx.casos.perfil(), nueva = !p.nombre;
     let cara = p.cara, ids = CUENTA_PERFIL.carasDeEntrada(CARAS_CUENTA, cara, CARAS_DE_ENTRADA);
@@ -70,11 +70,11 @@ const CUENTA_NUEVA = (() => {
 
   // ---------- dentro: MIS JUEGOS y AJUSTES ----------
   const cuando = c => (c.clave === 'hoy' ? t('Hoy') : c.clave === 'ayer' ? t('Ayer') : t('Hace {n} días', { n: c.n }));
-  // el cartel del juego; si aún no tiene, su primera captura
+  // el dibujo del juego: su cartel o, si aún no tiene, su primera captura (juegos-datos-regla.js)
   function dibujo(j) {
     const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.width = 1280; im.height = 720;
-    im.onerror = () => { im.onerror = null; if (j.captura) im.src = j.captura; else im.remove(); };
-    im.src = `biblioteca/anuncios/${j.id}.jpg`;
+    im.onerror = () => im.remove();
+    im.src = j.cartel;
     return im;
   }
   function tarjeta(j, grande) {
@@ -84,11 +84,11 @@ const CUENTA_NUEVA = (() => {
     return a;
   }
   async function seguir(hueco, ctx) {
-    const r = await ctx.casos.seguirJugando(ctx.juegos(), new Date());
+    const r = await ctx.juegos().then(juegos => ctx.casos.seguirJugando(juegos, new Date()), e => { console.warn('Mi cuenta: no ha llegado el catálogo de juegos', e); return { ok: false }; });
     if (!hueco.isConnected) return;   // ha cambiado de pestaña mientras llegaba
     hueco.innerHTML = sub('SEGUIR JUGANDO'); hueco.removeAttribute('aria-busy');
     if (!r.ok) { hueco.insertAdjacentHTML('beforeend', `<p class="cu-vacio">${esc(t('No hemos podido leer tus partidas. Prueba otra vez en un rato.'))}</p>`); return; }
-    if (!r.juegos.length) { hueco.insertAdjacentHTML('beforeend', `<p class="cu-vacio">${esc(t('Cuando juegues con tu cuenta, tu partida saldrá aquí.'))}</p><a class="boton ol cu-ancho" href="games/pop/">${esc(t('JUGAR A {j}', { j: 'FANS OF POP' }))}</a>`); return; }
+    if (!r.juegos.length) { hueco.insertAdjacentHTML('beforeend', `<p class="cu-vacio">${esc(t('Cuando juegues con tu cuenta, tu partida saldrá aquí.'))}</p><a class="boton ol cu-ancho" href="${RUTA_WEB('games/pop/')}">${esc(t('JUGAR A {j}', { j: 'FANS OF POP' }))}</a>`); return; }
     const fila = document.createElement('div'); fila.className = 'cu-seguir-fila';
     fila.append(...r.juegos.map((j, i) => tarjeta(j, i === 0)));
     hueco.append(fila);
@@ -98,7 +98,7 @@ const CUENTA_NUEVA = (() => {
     // los guardados y los votos pueden llegar del servidor con la ventana ya abierta: se repintan mientras siga en pantalla
     const marcados = document.createElement('div'), pinta = () => {
       if (!marcados.isConnected) { document.removeEventListener('votos:cambio', pinta); return; }
-      marcados.innerHTML = ''; CUENTA_PESTANAS.marcados(marcados, ctx);
+      CUENTA_PESTANAS.marcados(marcados, ctx).catch(e => console.warn('Mi cuenta: no ha llegado el catálogo de juegos', e));
     };
     panel.append(hueco, marcados); seguir(hueco, ctx); pinta(); document.addEventListener('votos:cambio', pinta);
     CUENTA_PESTANAS.pase(panel);

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es" data-raiz="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Archivo de juegos · Fans Of</title>
+<meta name="description" content="Los juegos de Fans Of que ya no tocamos. Se juegan tal cual están, y puedes votar para que vuelvan.">
+<meta name="theme-color" content="#0b1730">
+<link rel="icon" href="../core/img/fog-192.png">
+<link rel="stylesheet" href="../core/fuentes/baloo-2.css">
+<link rel="stylesheet" href="../core/fuentes/luckiest-guy.css">
+<link rel="stylesheet" href="../core/css/base.css">
+<link rel="stylesheet" href="../estilo/web.css">
+<link rel="stylesheet" href="../estilo/pie.css">
+<link rel="stylesheet" href="../biblioteca/lista-juegos.css">
+<link rel="canonical" href="https://fansof.games/archivo/">
+<meta name="robots" content="noindex">
+<meta property="og:site_name" content="Fans Of">
+<meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fansof.games/archivo/">
+<meta property="og:title" content="Archivo de juegos · Fans Of">
+<meta property="og:description" content="Los juegos de Fans Of que ya no tocamos. Se juegan tal cual están, y puedes votar para que vuelvan.">
+<meta property="og:image" content="https://fansof.games/core/img/og-fansof.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Archivo de juegos · Fans Of">
+<meta name="twitter:description" content="Los juegos de Fans Of que ya no tocamos. Se juegan tal cual están, y puedes votar para que vuelvan.">
+<meta name="twitter:image" content="https://fansof.games/core/img/og-fansof.png">
+</head>
+<body>
+<script src="../core/js/sistema/splash-web-reglas.js"></script>
+<script src="../core/js/sistema/splash-web.js"></script>
+<script src="../core/js/sistema/idioma-regla.js"></script>
+<script src="../idioma-web.js"></script>
+<script src="../menu.js" data-base="../" data-core="1" data-pagina="archivo"></script>
+<main>
+  <h1>ARCHIVO</h1>
+  <p class="lj-intro">Los juegos que ya no tocamos. Se juegan tal cual están. Si quieres que alguno vuelva, vótalo en su ficha.</p>
+  <div class="lj-lista" id="lj-lista"></div>
+  <p class="lj-aviso" id="lj-aviso" role="status" hidden></p>
+  <p><a class="lj-enlace" href="../juegos/">Ver todos los juegos</a></p>
+</main>
+<script src="../core/js/nucleo.js?v=0"></script>
+<script src="../core/js/novedades.js"></script>
+<script>
+// La cuenta de la web es la misma de los juegos (core/js/sistema/cuenta.js, mismo navegador = misma sesión). Aquí no hay partida que subir.
+const AJUSTES = { id: 'web', guardado: 'fansof-web' }, SAVE_KEY = AJUSTES.guardado, SAVE = {};
+// los huecos con nombre que usa cuenta.js (en los juegos los pone core/js/sistema/utiles.js, que esta página no carga)
+const HOOKS = {};
+function hook(name, fn) { (HOOKS[name] = HOOKS[name] || []).push(fn); }
+function fire(name, ...a) { let out = ''; for (const fn of HOOKS[name] || []) { const r = fn(...a); if (typeof r === 'string') out += r; } return out; }
+</script>
+<script src="../core/js/cuenta/invitado-prueba.js"></script>
+<script src="../core/js/cuenta/dominio/eleccion.js"></script>
+<script src="../core/js/cuenta/dominio/sincronia.js"></script>
+<script src="../core/js/cuenta/dominio/nombre.js"></script>
+<script src="../core/js/sistema/red-tope.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-almacen.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-ventana.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-duena.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-sesion.js"></script>
+<script src="../core/js/cuenta/adaptadores/cuenta-entrada.js"></script>
+<script src="../core/js/sistema/cuenta.js"></script>
+<script src="../core/js/cuenta/dominio/roles.js"></script>
+<script src="../core/js/cuenta/aplicacion/roles-casos.js"></script>
+<script src="../core/js/cuenta/adaptadores/roles-servidor.js"></script>
+<script src="../core/js/cuenta/adaptadores/roles-almacen.js"></script>
+<script src="../core/js/cuenta/roles.js"></script>
+<script src="../core/js/sistema/flags.js"></script>
+<script src="../core/js/sistema/juegos-portada.js"></script>
+<script src="../core/js/sistema/juegos-portada-datos.js"></script>
+<script>NUCLEO.idiomaSolo({ en: ['../core/idioma/en-raiz.js', '../biblioteca/en.js'] })</script>
+<script>for (const a of document.querySelectorAll('[data-idioma]')) a.onclick = e => { e.preventDefault(); NUCLEO.elegirIdioma(a.dataset.idioma); };</script>
+<script src="../biblioteca/ruta-web.js"></script>
+<script src="../biblioteca/textos-web.js"></script>
+<script src="../biblioteca/portada-juegos-regla.js"></script>
+<script src="../biblioteca/juegos-datos-regla.js"></script>
+<script src="../biblioteca/juegos-datos.js"></script>
+<script src="../biblioteca/jugados.js"></script>
+<script src="../biblioteca/apunta-jugados.js"></script>
+<script src="archivo.js"></script>
+<script src="../core/js/sistema/analitica.js"></script>
+<script src="../core/js/sistema/visitas.js"></script>
+<script src="../pie.js" defer></script>
+</body>
+</html>

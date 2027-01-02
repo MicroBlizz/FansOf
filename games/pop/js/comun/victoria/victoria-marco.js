@@ -67,6 +67,12 @@ const PP_VIC_MARCOS = Object.freeze({
   // región 6 «Mundo Fans Of» (tarea 744)
   'fondo-colados': pvMarco('#ffd8a8', '#e8708a', 'luces', ['f-colados-linterna', 'f-colados-carta', 'f-colados-galleta']),
   'fondo-archivo': pvMarco('#ffc4e1', '#c0608a', 'estrellas', ['f-archivo-sello', 'f-archivo-clip', 'f-archivo-hoja']),
+  'fondo-chatarra': pvMarco('#ffc490', '#c0602a', 'estrellas', ['f-chatarra-nave', 'f-chatarra-tuerca', 'f-chatarra-cohete']),
+  'fondo-altar': pvMarco('#c8ec9a', '#5f8f3f', 'luces', ['f-altar-antorcha', 'f-altar-runa', 'f-altar-escudo']),
+  'fondo-circuito': pvMarco('#ffd0a8', '#e0506a', 'luces', ['f-circuito-trofeo', 'f-circuito-bandera', 'f-circuito-kart']),
+  'fondo-horda': pvMarco('#c8ec9a', '#e07aa0', 'estrellas', ['f-horda-carta', 'f-horda-conejo', 'f-horda-cafe']),
+  'fondo-cielo': pvMarco('#bfe8f8', '#2aa0c0', 'nubes', ['f-cielo-avion', 'f-cielo-isla', 'f-cielo-nube']),
+  'fondo-serpiente': pvMarco('#c8eea0', '#d8405a', 'hojas', ['f-serpiente-manzana', 'f-serpiente-cola', 'f-serpiente-dorada']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas

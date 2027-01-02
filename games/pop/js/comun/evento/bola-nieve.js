@@ -132,7 +132,7 @@ const PP_BOLA_NIEVE = (() => {
   // la habilidad: el muñeco `id` del hueco k revienta `cuantas` burbujas juntas (solo esas, sin salpicar a sus vecinas; como la bomba de
   // las ayudas, pero más pequeña). Se apunta a las levantadas; si al caer ya no queda alguna, se vuelve a mirar cuáles son
   function suelta(id, k, cuantas) {
-    const T = PP_P.T, elige = () => { const g = ppGeom(T.n); return R.bloque([...T.up.keys()].filter(i => T.mask[i] && T.up[i]), cuantas, i => ppCentro(g, i)); };
+    const T = PP_P.T, elige = () => { const g = ppGeom(T.n); return R.bloque([...T.up.keys()].filter(i => T.mask[i] && T.up[i] && !(T.mec && PP_MEC.detras(T.mec, T.up).includes(i))), cuantas, i => ppCentro(g, i)); };
     const apunta = elige(); if (!apunta.length) return;
     ppFxHabilidad(id); PP_ATAQUE_FX.suena(id);
     const cae = lanza(id, k, apunta, T.n);

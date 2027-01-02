@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-1.js (construir, ADR 276): 2 archivos; la tabla de líneas va en paquetes/portada-1.js.lineas.json
+// Fans Of · paquete paquetes/portada-2.js (construir, ADR 276): 2 archivos; la tabla de líneas va en paquetes/portada-2.js.lineas.json
 // Fans Of · SPLASH DE LA WEB · las reglas de la caja que se abre en las páginas de la web (portada, Lore, Privacidad…), como funciones puras
 // (sin DOM ni reloj): si sale, qué apertura toca (entera, corta o quieta) y cuándo se abre. splash-web.js las usa para pintar;
 // tests/core/splash-web.test.mjs las prueba. Guía: docs/guia/core/splash-web.md. ADR 331.

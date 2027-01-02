@@ -1,25 +1,18 @@
-// Fans Of · /gestion: el CATÁLOGO de juegos para la pestaña «Juegos» (tarea #162, ADR 161). La lista sale de la biblioteca de la web (../index.html: una
-// <section class="game"> por juego, con su enlace games/<id>/, su título, data-tipo Prototipo o Archivo y data-favorito), así un juego nuevo aparece solo en /gestion.
+// Fans Of · /gestion: el CATÁLOGO de juegos para la pestaña «Juegos» (tarea #162, ADR 161). La lista sale de ../biblioteca/juegos.json (lo genera
+// herramientas/juegos_catalogo.py de las fichas de /juegos/: id, nombre, estado, favorito y color), así un juego nuevo aparece solo en /gestion.
 // Se agrupa y filtra por la sección de la portada en la alfa (Nuestros favoritos, Prototipos o Archivo; ADR 203), que da portada.js; sin ella, la del repo.
-// Funciones puras (leer el HTML, nombre corto, filtrar y ordenar, pintar la lista) que se prueban en Node; nav.js trae el HTML y las cuentas de tareas.
+// Funciones puras (leer el catálogo, nombre corto, filtrar y ordenar, pintar la lista) que se prueban en Node; nav.js trae el catálogo y las cuentas de tareas.
 'use strict';
 const GESTION_CATALOGO = (() => {
   // «FANS OF RUMBLE: TÁCTICAS» → «Rumble: Tácticas»; las palabras con cifras van en mayúsculas («V2», «3D»)
   const palabra = p => (/\d/.test(p) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1).toLowerCase());
   const nombreCorto = titulo => String(titulo || '').replace(/^\s*FANS OF\s+/i, '').trim().split(/\s+/).map(palabra).join(' ');
-  const quitaEtiquetas = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim();
-  // El HTML de la biblioteca → [{ id, nombre, tipo ('Prototipo' | 'Archivo'), favorito, color }], en el orden de la biblioteca; las secciones sin enlace a games/ se saltan
-  function leer(html) {
-    const lista = [];
-    for (const m of String(html || '').matchAll(/<section class="game"([^>]*)>([\s\S]*?)<\/section>/g)) {
-      const enlace = m[2].match(/href="games\/([a-z0-9-]+)\//), titulo = m[2].match(/<h2[^>]*>([\s\S]*?)<\/h2>/);
-      if (!enlace) continue;
-      const tipo = (m[1].match(/data-tipo="([^"]*)"/) || [])[1] === 'Archivo' ? 'Archivo' : 'Prototipo';
-      const color = (m[1].match(/--wc:\s*(#[0-9a-fA-F]{3,8})/) || [])[1] || '#56ccf2';
-      const favorito = /\sdata-favorito[\s=>]|\sdata-favorito$/.test(m[1]);
-      lista.push(Object.freeze({ id: enlace[1], nombre: nombreCorto(quitaEtiquetas(titulo && titulo[1])) || enlace[1], tipo, favorito, color }));
-    }
-    return Object.freeze(lista);
+  // El catálogo (biblioteca/juegos.json) → [{ id, nombre, tipo ('Prototipo' | 'Archivo'), favorito, color }], en su orden. Sin juegos es un error: lo dice quien lo pide
+  function leer(catalogo) {
+    const juegos = catalogo && catalogo.juegos;
+    if (!Array.isArray(juegos) || !juegos.length) throw new Error('biblioteca/juegos.json no trae ningún juego');
+    return Object.freeze(juegos.map(j => Object.freeze({ id: j.id, nombre: nombreCorto(j.nombre) || j.id,
+      tipo: j.estado === 'archivo' ? 'Archivo' : 'Prototipo', favorito: !!j.favorito, color: j.color || '#56ccf2' })));
   }
   // Cuántas tareas abiertas (no hechas) tiene cada juego en el tablero: { pop: 25, … }
   const abiertasPorJuego = tareas => (Array.isArray(tareas) ? tareas : []).reduce((n, t) => {

@@ -6,15 +6,21 @@
 (() => {
   const PAN = 'pan-flujo';
   let turno = 0;   // cada carga tiene su número: una respuesta de una carga vieja no pisa lo de la nueva
-  const estado = { tareas: null, ahora: null, clave: '', nombres: {}, dias: null, diasError: '', periodo: 'semana', grandes: null, grandesError: '', cifras: null, cifrasError: '', hechas: null };   // dias: lo de cada persona (gestion_flujo_personas, tarea 554); periodo: cómo se ven (tarea 564)
+  const estado = { tareas: null, ahora: null, clave: '', nombres: {}, dias: null, diasError: '', periodo: 'semana', grandes: null, grandesError: '', cifras: null, cifrasError: '', hechas: null, nombresError: '' };   // dias: lo de cada persona (gestion_flujo_personas, tarea 554); periodo: cómo se ven (tarea 564)
   const enlace = id => TABLERO.enlaceTarea(location, id);
   const nombreDe = clave => (clave === FLUJO.SIN_JUEGO ? 'Sin juego' : estado.nombres[clave] || GESTION_NAV.nombreDe(clave));
-  // Los nombres de los juegos salen de la biblioteca (GESTION_CATALOGO, como la pestaña «Juegos»); si no se puede leer, los de nav.js o el id
+  // Los nombres de los juegos salen de biblioteca/juegos.json (GESTION_CATALOGO, como la pestaña «Juegos»); si no se puede leer, se dice y se ven los de nav.js o el id
   async function leeNombres() {
     try {
-      const r = await fetch('../index.html', { cache: 'no-store' });
-      return Object.fromEntries(GESTION_CATALOGO.leer(await r.text()).map(j => [j.id, j.nombre]));
-    } catch (e) { return {}; }   // sin biblioteca se ven los nombres de nav.js o el id: no hace falta avisar
+      const r = await fetch('../biblioteca/juegos.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const nombres = Object.fromEntries(GESTION_CATALOGO.leer(await r.json()).map(j => [j.id, j.nombre]));
+      estado.nombresError = '';
+      return nombres;
+    } catch (e) {
+      estado.nombresError = e.message;
+      return {};
+    }
   }
 
   function repinta() {
@@ -22,6 +28,7 @@
     if (estado.clave && !juegos.some(j => j.clave === estado.clave)) estado.clave = '';   // el juego elegido ya no tiene tareas
     const r = FLUJO.resumen(estado.tareas, estado.ahora, { clave: estado.clave, nombre: nombreDe(estado.clave) });
     FLUJO.vista.pinta($(PAN), { r, juegos, clave: estado.clave, cuando: fecha(estado.ahora.toISOString()), esc, enlace, personas: personas(), grandes: grandes(), duelo: duelo(), cadaUno: cifras(), nombreDe });
+    if (estado.nombresError) $(PAN).insertAdjacentHTML('afterbegin', `<div class="caja aviso">No se ha podido leer el catálogo de juegos: ${esc(estado.nombresError)}</div>`);
   }
   // La tarjeta «Lo que hizo cada uno»: su resumen, null mientras carga o { error } si no se pudo leer (el resto del Flujo no depende de ella)
   function personas() {

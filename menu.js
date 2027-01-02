@@ -14,7 +14,7 @@
 (() => {
   const s = document.currentScript, b = s.dataset.base || '', pagina = s.dataset.pagina || '', conCore = s.dataset.core === '1';
   const EN = { Inicio: 'Home', Novedades: 'News', Biblioteca: 'Library', Lore: 'Lore', Privacidad: 'Privacy', Condiciones: 'Terms', Entrar: 'Log in', 'Mi cuenta': 'My account',
-    Juegos: 'Games', Votar: 'Vote', Accesos: 'Shortcuts', 'Apóyanos': 'Support us', Tablero: 'Board', 'Probar en Android': 'Test on Android', 'Más': 'More' };
+    Juegos: 'Games', Votar: 'Vote', Accesos: 'Shortcuts', 'Apóyanos': 'Support us', Tablero: 'Board', 'Probar en Android': 'Test on Android', 'Más': 'More', Archivo: 'Archive' };
   const en = IDIOMA_WEB.elegido() === 'en';
   const t = x => (en && !conCore && EN[x]) || x;   // con core lo traduce la propia página
   const ICONOS = {   // trazos sencillos con el contorno de Fans Of: nada de emojis
@@ -27,6 +27,7 @@
     mas: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     beta: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18h3"/>',
     apoyanos: '<path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.4 12 20 12 20z"/>',
+    archivo: '<path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/>',
     privacidad: '<path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6z"/>',
     condiciones: '<path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12h6M9 16h6"/>',
     tablero: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
@@ -39,20 +40,19 @@
   const IDIOMAS = '<span class="idiomas"><a href="#" data-idioma="es" translate="no">ES</a> · <a href="#" data-idioma="en" translate="no">EN</a> · <a href="#" data-idioma="">Auto</a></span>';
   const arriba = '<nav class="menu" aria-label="Menú">\n  '
     + `<a class="pn pn-logo ol" href="${b}#inicio" translate="no">FANS OF</a>`
-    + a(b + '#biblioteca', 'Juegos') + a(b + '#novedades', 'Novedades', '', 'abrir-novedades')
+    + a(b + 'juegos/', 'Juegos', on('juegos')) + a(b + 'juegos/#novedades', 'Novedades', '', 'abrir-novedades')
     + a(b + 'lore/', 'Lore', on('lore'))
     + `<a class="pn pn-apoya${pagina === 'apoyanos' ? ' on" aria-current="page' : ''}" href="${b}apoyanos/">${t('Apóyanos')}</a>`
     + '\n  <a href="' + b + '#cuenta" id="m-cuenta" class="m-cuenta">' + t('Entrar') + '</a>'
     + '\n  ' + IDIOMAS + '\n</nav>';
-  // la barra de abajo del móvil: cuatro accesos y «Más», que abre una hoja con los secundarios (y «Tablero» para admins). En la portada,
-  // «Votar» y «Novedades» las afina biblioteca/portada-nueva.js (el bloque de votar, la ventana)
+  // la barra de abajo del móvil: cuatro accesos y «Más», que abre una hoja con los secundarios (y «Tablero» para admins)
   const deHoja = (href, n, txt) => `<a href="${href}"${on(n)} data-hoja>${icono(n)}<span>${t(txt)}</span></a>`;
   // la primera fila es la cuenta («Entrar» / «Mi cuenta», el mismo texto que el botón de arriba: lo pone pintaMenuCuenta)
-  const hoja = `<div class="pn-mas" id="pn-mas" hidden><a href="${b}#cuenta" data-hoja data-hoja-cuenta>${icono('cuenta')}<span>${t('Entrar')}</span></a>${deHoja(b + 'apoyanos/', 'apoyanos', 'Apóyanos')}${deHoja(b + 'lore/', 'lore', 'Lore')}`
+  const hoja = `<div class="pn-mas" id="pn-mas" hidden><a href="${b}#cuenta" data-hoja data-hoja-cuenta>${icono('cuenta')}<span>${t('Entrar')}</span></a>${deHoja(b + 'apoyanos/', 'apoyanos', 'Apóyanos')}${deHoja(b + 'lore/', 'lore', 'Lore')}${deHoja(b + 'archivo/', 'archivo', 'Archivo')}`
     + `${deHoja(b + 'beta/', 'beta', 'Probar en Android')}${deHoja(b + 'privacidad/', 'privacidad', 'Privacidad')}${deHoja(b + 'condiciones/', 'condiciones', 'Condiciones')}${IDIOMAS}</div>`;   // en el móvil el idioma se elige en la hoja: arriba no cabe
   const abajo = `<nav class="pn pn-barra" aria-label="${t('Accesos')}">`
-    + deBarra(b + '#inicio', 'inicio', 'Inicio', on('')) + deBarra(b + '#biblioteca', 'juegos', 'Juegos') + deBarra(b + '#catalogo', 'votar', 'Votar')
-    + deBarra(b + '#novedades', 'novedades', 'Novedades')
+    + deBarra(b + '#inicio', 'inicio', 'Inicio', on('')) + deBarra(b + 'juegos/', 'juegos', 'Juegos', on('juegos')) + deBarra(b + 'juegos/#votar', 'votar', 'Votar')
+    + deBarra(b + 'juegos/#novedades', 'novedades', 'Novedades')
     + `<button type="button" data-pn="mas"${hoja.includes('class="on"') ? ' class="on"' : ''} aria-expanded="false" aria-controls="pn-mas">${icono('mas')}<span>${t('Más')}</span></button>${hoja}</nav>`;
   s.insertAdjacentHTML('beforebegin', arriba + '\n' + abajo);
 

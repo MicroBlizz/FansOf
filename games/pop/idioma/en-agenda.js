@@ -146,5 +146,11 @@ IDIOMA.add({
   "Pueblo de las Estaciones": "Seasons Village",
   "Mundo Fans Of": "Fans Of World",
   "Los colados": "The gatecrashers",
-  "El papeleo": "The paperwork"
+  "El papeleo": "The paperwork",
+  "La grúa imán": "The magnet crane",
+  "La muralla": "The wall",
+  "Los charcos": "The puddles",
+  "Subir de nivel": "Levelling up",
+  "Las islas espejo": "The mirror islands",
+  "La serpiente": "The snake"
 });

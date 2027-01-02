@@ -1,16 +1,16 @@
-// Fans Of · LA TIENDA de la librería (index.html de la raíz), con el aire de Steam pero con nuestro estilo:
-//   · cada <section class="game"> de index.html se convierte en una tarjeta con su captura, su tipo, sus etiquetas y su versión;
-//   · DESTACADO, arriba: los juegos nuevos del boletín (novedades/lista.js), uno tras otro;
+// Fans Of · LA TIENDA de la librería (juegos/index.html), con el aire de Steam pero con nuestro estilo:
+//   · cada <section class="game"> de juegos/index.html se convierte en una tarjeta con su captura, su tipo, sus etiquetas y su versión;
+//   · las marcas NUEVO salen del boletín (novedades/lista.js);
 //   · al tocar una tarjeta se abre su FICHA: capturas grandes, JUGAR, versión, de qué va, lo último y todas sus novedades.
-// Lo que cada tarjeta necesita se escribe en su <section> de index.html:
+// Lo que cada tarjeta necesita se escribe en su <section> de juegos/index.html:
 //   data-tipo="Prototipo"  data-etiquetas="Acción · Hordas"  data-capturas="survivors-1.jpg survivors-2.jpg"  (y data-horizontal si las capturas son apaisadas; data-alfa si la tarjeta solo va en la alfa)
 //   Solo hay dos tipos (ADR 104): "Prototipo" (todo lo vivo) y "Archivo" (lo parado, con data-archivo="por qué y cómo queda", su inglés en biblioteca/en.js).
 //   data-favorito marca a mano las de «Nuestros favoritos» (las eligen Arkioner o Pepins). La etiqueta de tipo solo se pinta en el Archivo: en el resto diría lo mismo en todas.
-//   Da igual en qué grupo de index.html se escriba la tarjeta: biblioteca/agrupar.js la coloca según su tipo y si se puede jugar (ADR 102).
+//   Da igual en qué grupo de juegos/index.html se escriba la tarjeta: biblioteca/agrupar.js la coloca según su tipo y si se puede jugar (ADR 102).
 // Las capturas van en biblioteca/capturas/ (partidas de verdad: sin regalo diario, ni novedades, ni menús de opciones).
 // Usa lo que ya tiene la página: esc(), t(), newsLista(), newsHtml(), nuevos(), cerrarNovedades(), la lista ENTRADAS que llena la carga de novedades y historialDe(id), que baja el historial entero de un juego (novedades/ventana.js).
 'use strict';
-const CAPTURAS = 'biblioteca/capturas/';
+const CAPTURAS = RUTA_WEB('biblioteca/capturas/');
 document.querySelectorAll('section.game[data-alfa]').forEach(s => { if (!NUCLEO.alfa) s.remove(); });   // data-alfa: tarjeta que solo existe en la copia de pruebas
 const TARJETAS = [...document.querySelectorAll('section.game')];
 // Todo se puede jugar (ADR 106). A qué grupo va cada tarjeta lo decide biblioteca/grupos.js y lo coloca biblioteca/agrupar.js (ADR 102 y 104).
@@ -23,8 +23,6 @@ function datosDe(s) {
     capturas: (s.dataset.capturas || '').split(/\s+/).filter(Boolean).map(f => CAPTURAS + f),
   };
 }
-// ¿se ve en la portada? (/gestion → Juegos puede esconder una tarjeta, ADR 203; entonces no sale en el DESTACADO)
-const tarjetaVisible = id => { const s = document.getElementById(id); return !!s && !s.hidden; };
 const etiquetasHtml = l => `<div class="etiq">${l.map(x => `<span>${esc(t(x))}</span>`).join('')}</div>`;
 const fondo = url => (url ? `background-image:url('${url}')` : '');
 
@@ -52,71 +50,27 @@ function deslizar(el, alPasar) {
   return () => hubo;
 }
 
-// ---------- DESTACADO y las marcas NUEVO: salen del boletín cuando llega ----------
-const dest = { lista: [], i: 0, reloj: 0, deslizado: null };
-// los juegos nuevos de los boletines de los últimos 14 días (el `id` de cada boletín empieza por su fecha), sin repetir y el más
-// reciente primero, hasta 8. Así el DESTACADO no se queda con uno solo si el último boletín anuncia un único juego.
-const DIAS_NUEVO = 14, MAX_DESTACADO = 8;
+// ---------- las marcas NUEVO y las fechas: salen del boletín y de novedades/fechas.json ----------
+// los juegos nuevos de los boletines de los últimos 14 días (el `id` de cada boletín empieza por su fecha)
+const DIAS_NUEVO = 14;
 function juegosRecientes() {
-  const lista = typeof NOV_BOLETINES !== 'undefined' && NOV_BOLETINES.length ? NOV_BOLETINES : (NOV_BOLETIN ? [NOV_BOLETIN] : []);
-  const dia = b => Date.parse(String(b.id || '').slice(0, 10)) || 0, hoy = lista.length ? dia(lista[0]) : 0;
-  const vistos = new Set(), out = [];
-  for (const b of lista) {
-    if (hoy && dia(b) && hoy - dia(b) > DIAS_NUEVO * 864e5) break;
-    for (const j of b.nuevos || []) {
-      if (vistos.has(j.tarjeta) || !tarjetaVisible(j.tarjeta)) continue;
-      vistos.add(j.tarjeta); out.push(j);
-    }
-  }
-  return out.slice(0, MAX_DESTACADO);
+  const dia = b => Date.parse(String(b.id || '').slice(0, 10)) || 0, hoy = NOV_BOLETINES.length ? dia(NOV_BOLETINES[0]) : 0;
+  const recientes = NOV_BOLETINES.filter(b => hoy - dia(b) <= DIAS_NUEVO * 864e5);
+  return new Set(recientes.flatMap(b => (b.nuevos || []).map(j => j.tarjeta)));
 }
-// el orden del DESTACADO: de más a menos reciente por la fecha de la última versión de cada juego (novedades/fechas.json, que mantiene publicar.py al publicar);
-// a igual fecha, primero los anunciados en un boletín y luego por el orden de la librería. Sin ese archivo, solo salen los de los boletines.
+// cuándo salió la última versión de cada juego (lo mantiene publicar.py al publicar): ordena «Más nuevos»
 async function fechasJuegos() {
-  try { const r = await fetch('novedades/fechas.json', { cache: 'no-cache' }); return r.ok ? await r.json() : {}; } catch (_) { return {}; }
-}
-async function pintarDestacado() {
-  const caja = document.getElementById('dest');
-  const nuevosB = juegosRecientes(), fechas = await fechasJuegos();
-  const pos = id => [...document.querySelectorAll('section.game')].findIndex(x => x.id === id), anunciado = new Map(nuevosB.map(j => [j.tarjeta, j]));
-  const porFecha = Object.keys(fechas).map(j => 'g-' + j).filter(tarjetaVisible)
-    .sort((a, b) => String(fechas[b.slice(2)]).localeCompare(String(fechas[a.slice(2)])) || (anunciado.has(b) - anunciado.has(a)) || pos(a) - pos(b))
-    .slice(0, MAX_DESTACADO).map(id => anunciado.get(id) || { tarjeta: id });
-  for (const j of nuevosB) {
-    const s = document.getElementById(j.tarjeta);
-    if (!s.querySelector('.marca-nuevo')) s.insertAdjacentHTML('beforeend', `<span class="marca-nuevo ol">${esc(t('NUEVO'))}</span>`);
+  try { const r = await fetch(RUTA_WEB('novedades/fechas.json'), { cache: 'no-cache' }); if (!r.ok) throw new Error('fechas.json: ' + r.status); return await r.json(); } catch (e) {
+    console.warn('juegos: sin fechas, «Más nuevos» sale en el orden de la página', e); return {};
   }
-  dest.lista = porFecha.length ? porFecha : nuevosB.length ? nuevosB : [{ tarjeta: 'g-rumble' }];
-  const puntos = document.getElementById('dest-puntos');
-  puntos.innerHTML = dest.lista.length > 1
-    ? `<button type="button" class="flecha" data-paso="-1" aria-label="${esc(t('Anterior'))}">‹</button>`
-      + dest.lista.map((j, i) => `<button type="button" class="punto" data-i="${i}" aria-label="${esc(datosDe(document.getElementById(j.tarjeta)).nombre)}"></button>`).join('')
-      + `<button type="button" class="flecha" data-paso="1" aria-label="${esc(t('Siguiente'))}">›</button>` : '';
-  puntos.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    verDestacado(b.dataset.paso ? dest.i + Number(b.dataset.paso) : Number(b.dataset.i), true);
-  };
-  if (!dest.deslizado) dest.deslizado = deslizar(caja, paso => { if (dest.lista.length > 1) verDestacado(dest.i + paso, true); });
-  caja.onclick = e => { if (!dest.deslizado() && !e.target.closest('a')) abrirFicha(dest.lista[dest.i].tarjeta, false, false, caja); };
-  verDestacado(0);
-  // aviso para el catálogo de la portada nueva (portada-catalogo.js): ya están las marcas NUEVO y las fechas de cada juego
-  document.dispatchEvent(new CustomEvent('portada:destacado', { detail: { fechas } }));
 }
-// /gestion → Juegos cambió tarjetas con la portada ya pintada (portada-juegos.js): si el DESTACADO ya estaba, se vuelve a pintar sin las escondidas
-document.addEventListener('portada:recolocada', () => { if (dest.lista.length) pintarDestacado(); });
-function verDestacado(i, aMano) {
-  dest.i = (i + dest.lista.length) % dest.lista.length;
-  const j = dest.lista[dest.i], d = datosDe(document.getElementById(j.tarjeta));
-  const caja = document.getElementById('dest');
-  caja.style.setProperty('--wc', d.color);
-  caja.classList.toggle('horiz', d.horizontal);
-  caja.innerHTML = `<div class="fondo" style="${fondo(d.capturas[0])}"></div><div class="cap${d.horizontal ? ' h' : ''}" style="${fondo(d.capturas[0])}"></div>
-    <div class="info">${j.texto ? `<span class="dicho ol">${esc(t('¡NUEVO!'))}</span>` : ''}<h3 class="ol">${esc(d.nombre)}</h3><p>${esc(j.texto ? t(j.texto) : d.texto)}</p>${etiquetasHtml(d.etiquetas)}
-    <div class="botones"><a class="boton ol" href="${esc(d.jugar)}">${esc(t('JUGAR'))}</a><button type="button" class="boton sec">${esc(t('VER FICHA'))}</button></div></div>`;
-  document.querySelectorAll('#dest-puntos .punto').forEach((p, k) => p.classList.toggle('on', k === dest.i));
-  clearTimeout(dest.reloj);
-  const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (dest.lista.length > 1 && !quieto && !aMano) dest.reloj = setTimeout(() => verDestacado(dest.i + 1), 7000);
+async function marcarNuevos() {
+  const fechas = await fechasJuegos();
+  for (const id of juegosRecientes()) {
+    const s = document.getElementById(id);
+    if (s && !s.querySelector('.marca-nuevo')) s.insertAdjacentHTML('beforeend', `<span class="marca-nuevo ol">${esc(t('NUEVO'))}</span>`);
+  }
+  document.dispatchEvent(new CustomEvent('juegos:fechas', { detail: { fechas } }));   // lo espera el catálogo (portada-catalogo.js)
 }
 
 // ---------- LA FICHA ----------
@@ -131,7 +85,7 @@ function historialFicha(id) {
   if (!e) { caja.innerHTML = ''; return; }
   NOVEDADES_RESUMEN.alAbrirHistorial(id, e, historialDe, vista);
 }
-function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta que se tocó (la de la rejilla, el destacado…); sin ella, la tarjeta de siempre
+function abrirFicha(id, desdeHash, animada, origen) {   // origen: la tarjeta que se tocó (la de la rejilla…); sin ella, la tarjeta de siempre
   const s = document.getElementById(id); if (!s) return;
   if (!desdeHash && !animada && TRANSICION_FICHA.entre(origen || s, ficha.caja, () => abrirFicha(id, false, true, origen))) return;   // la tarjeta crece hasta la ficha (biblioteca/transicion-ficha.js)
   const d = datosDe(s), e = ENTRADAS[id];

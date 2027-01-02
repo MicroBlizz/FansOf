@@ -630,6 +630,7 @@ if (typeof module !== 'undefined') module.exports = PRESENCIA;
 // Fans Of · VISITAS: suma 1 al contador del día de la portada o del juego que se abre en la web, con el sitio del que se viene (/gestion → Métricas; ADR 447).
 // Manda { página, origen de una lista cerrada, alfa } y nada más: sin cookies, sin guardar nada en el aparato, sin cuenta ni sesión (no crea invitados) y sin la dirección de la que se viene.
 // El origen sale de ?de=<sitio> en el enlace (los que publicamos: ?de=reddit, ?de=itch…) o, sin él, de la página anterior, que se mira aquí y no se envía.
+// Las otras páginas de la web suman a «portada» solo si se entra por ellas desde fuera (ADR 503).
 // Calla con «Datos de partida anónimos» apagado, en un navegador automático, en localhost (pruebas y app de Android), al recargar o volver atrás, al volver de entrar
 // con Google y, fuera de la alfa, con las cuentas del equipo (rol alfa o admin). Se carga y cuenta sola: un juego nuevo no tiene que hacer nada.
 // VISITAS.origen(d) y VISITAS.toca(d) son las reglas, sin página ni red (para los tests); el final de este archivo las conecta con la página.
@@ -654,7 +655,9 @@ const VISITAS = (() => {
   }
   // ¿se cuenta esta carga? d: { local, automatizado, permitido, alfa, equipo, carga: 'navigate' | 'reload' | 'back_forward' }
   const toca = d => !d.local && !d.automatizado && d.permitido && (d.alfa || !d.equipo) && !['reload', 'back_forward'].includes(d.carga);
-  return Object.freeze({ SITIOS, origen, toca });
+  // las demás páginas de la web (/juegos/, /archivo/…) solo cuentan, como portada, si se entra por ellas desde fuera: ir de la portada a otra página es la misma visita
+  const entrada = ({ juego, portada, origen: o }) => !!juego || portada || !['portada', 'web'].includes(o);
+  return Object.freeze({ SITIOS, origen, toca, entrada });
 })();
 
 if (typeof document !== 'undefined' && typeof NUCLEO !== 'undefined') {
@@ -675,7 +678,8 @@ if (typeof document !== 'undefined' && typeof NUCLEO !== 'undefined') {
       const alfa = !!NUCLEO.alfa;
       if (!VISITAS.toca({ local: ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), automatizado: !!navigator.webdriver, permitido: permitido(), alfa, equipo: !alfa && await equipo(), carga: tipoDeCarga() })) return;
       const origen = VISITAS.origen({ de: new URLSearchParams(location.search).get('de'), anterior: document.referrer, aqui: location.href, raiz });
-      if (!origen) return;
+      const portada = [raiz, raiz + 'index.html'].includes(location.origin + location.pathname);
+      if (!origen || !VISITAS.entrada({ juego, portada, origen })) return;
       RED_TOPE.pideTexto(SERVIDOR, { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_pagina: juego || 'portada', p_origen: origen, p_alfa: alfa }) })
         .then(({ r }) => { if (!r.ok) console.warn('VISITAS: el servidor no la ha contado (' + r.status + ')'); }, () => { /* sin red: una visita que no se cuenta; no se reintenta */ });
     }, 3000);   // con la página ya montada, para no competir con su carga

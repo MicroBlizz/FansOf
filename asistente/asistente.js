@@ -35,8 +35,9 @@ const ASISTENTE = (() => {
   function di(texto) { despierta(); habla(texto); return E.enLaEsquina() ? E.bocadillo(texto) : E.di(texto); }
 
   // ---------- los juegos de la página (para contar y recomendar) ----------
-  // las mismas que cuenta la biblioteca (biblioteca/portada-catalogo.js, leerJuegos): sin las del Archivo ni las escondidas
-  const juegos = () => [...document.querySelectorAll('section.game')].filter(s => s.dataset.tipo !== 'Archivo' && !s.hidden && s.querySelector('a.play'));
+  // los que enseña /juegos/ (biblioteca/juegos-datos.js): sin los del Archivo ni los escondidos
+  let juegos = [];
+  const traeJuegos = () => JUEGOS_DATOS.lista().then(l => { juegos = l.filter(j => j.seccion !== 'archivo'); }, e => console.warn('CrazyBunny: no ha llegado el catálogo de juegos', e));
   function contador() { E.contador(t(F.ROTULOS.contador, { n: estado.secretos.length, total: R.TOTAL })); }
 
   // ---------- secretos ----------
@@ -108,7 +109,7 @@ const ASISTENTE = (() => {
     const lista = R.curiosidades(F.CURIOSIDADES, F.CURIOSIDADES_ALFA, typeof NUCLEO !== 'undefined' && NUCLEO.alfa);
     const r = R.siguiente(lista.length, vistas, Math.random()); vistas = r.vistos;
     const c = lista[r.i];
-    return typeof c === 'string' ? t(c) : t(c.t, { n: juegos().length });
+    return typeof c === 'string' ? t(c) : t(c.t, { n: juegos.length });
   }
   function curiosidad() {
     juegosSeguidos = 0;
@@ -117,18 +118,18 @@ const ASISTENTE = (() => {
     return di(texto);
   }
   async function recomienda() {
-    const lista = juegos();
+    const lista = juegos;
     if (!lista.length) return di(t(F.SIN_JUEGOS));
     let j = azar(lista);
     if (++juegosSeguidos === 5) { j = await ruleta(lista); await cuentaSecreto('indeciso'); await espera(700); }
-    const nombre = j.querySelector('h2').textContent.trim(), frase = (j.querySelector('p').textContent.split(/(?<=[.!?])\s/)[0] || '').trim();
-    E.botones([{ texto: t(F.BOTONES.jugar), clase: 'cb-verde', href: j.querySelector('a.play').href }, { texto: t(F.BOTONES.juego), fn: recomienda },
+    const nombre = j.nombre, frase = t(j.etiqueta) + '.';
+    E.botones([{ texto: t(F.BOTONES.jugar), clase: 'cb-verde', href: j.jugar }, { texto: t(F.BOTONES.juego), fn: recomienda },
       { texto: t(F.BOTONES.volver), clase: 'cb-azul', fn: () => { menu(); di(t(F.AYUDA)); } }]);
     return di(t(F.JUEGO, { juego: nombre, texto: frase }));
   }
   async function ruleta(lista) {
     let j = lista[0];
-    for (let i = 0; i < 12; i++) { j = azar(lista); E.di(j.querySelector('h2').textContent.trim()); await espera(90 + i * 12); }
+    for (let i = 0; i < 12; i++) { j = azar(lista); E.di(j.nombre); await espera(90 + i * 12); }
     return j;
   }
   function ayudas() {
@@ -145,7 +146,6 @@ const ASISTENTE = (() => {
     let hecha = true;
     for (let i = 0; i < g.pasos.length; i++) {
       const paso = g.pasos[i];
-      if (paso.donde.includes('#biblioteca')) document.dispatchEvent(new Event('portada:abrir'));   // la portada corta la tiene plegada
       const n = busca(paso.donde);
       if (!n) { hecha = false; await di(t(F.NO_ESTA)); break; }
       if (!n.closest('nav')) { n.scrollIntoView({ block: 'center', behavior: 'smooth' }); await espera(650); }
@@ -215,7 +215,7 @@ const ASISTENTE = (() => {
     despierta();
     if (largo) { E.flash(); return cuentaSecreto('foto'); }
     const r = R.toque(toquesDron, Date.now()); toquesDron = r.tiempos;
-    if (r.seguidos === 3) { E.escaner(); return cuentaSecreto('escaneo', juegos().length); }
+    if (r.seguidos === 3) { E.escaner(); return cuentaSecreto('escaneo', juegos.length); }
     return null;
   }
 
@@ -270,6 +270,7 @@ const ASISTENTE = (() => {
     addEventListener('scroll', alBajar, { passive: true });
     document.addEventListener('click', alIdioma, true);
     addEventListener('keydown', ev => { if (ev.key === 'Escape') cierra(); });
+    traeJuegos();
     setTimeout(vieneDeOtroIdioma, 1200);
     if (estado.esquina) setTimeout(vuelveAEsquina, 1500);
     addEventListener('resize', () => { if (E.enLaEsquina() && !ocupado) E.vuela(E.enEsquina(), 0); });

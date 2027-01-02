@@ -38,6 +38,7 @@ function ppToque(i) {
 function ppMiraSinToques(T) {
   if (T.bolaEspera) T.bolaEspera = T.parado = false;
   if (T.toques < T.limite || T.gratis !== 0) return;
+  if (T.mec && (T.mec.pendientes || T.mec.poder || T.mec.suelto)) return;   // antes de perder, el poder de la horda (mundo 56) o el toque suelto del espejo (57)
   if (T.bolas) { T.bolaEspera = T.parado = true; return; }   // con una Bola de nieve en el aire, se decide cuando caiga (bola-nieve.js vuelve a mirar)
   if (ppHabRescata(T) || ppPulsarSalva(T)) return;
   // si mientras tanto el salto de un amigo te da un toque gratis (Horas extra con un combo, tarea 396), se sigue jugando

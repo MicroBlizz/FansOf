@@ -31,6 +31,12 @@ const PP_YOSHI = (() => {
     'arbol-nivel': [-0.012, -0.002], 'arbol-vs': [-0.005, 0.033],
     'colados-nivel': [-0.014, -0.02], 'colados-vs': [-0.009, 0.034],
     'archivo-nivel': [0, 0.005], 'archivo-vs': [-0.007, 0.028],
+    'chatarra-nivel': [-0.006, -0.012], 'chatarra-vs': [-0.006, 0.028],
+    'altar-nivel': [-0.001, -0.001], 'altar-vs': [0, 0.031],
+    'circuito-nivel': [-0.011, -0.011], 'circuito-vs': [-0.002, 0.027],
+    'horda-nivel': [-0.005, -0.007], 'horda-vs': [-0.003, 0.029],
+    'cielo-nivel': [-0.001, -0.005], 'cielo-vs': [0, 0.043],
+    'serpiente-nivel': [-0.012, -0.008], 'serpiente-vs': [-0.012, 0.021],
   });
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
   // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
@@ -78,10 +84,13 @@ const PP_YOSHI = (() => {
     otono: ['bellota', 'calabaza', 'farolillo', 'hoja'], luna: ['farol', 'luna', 'pastel', 'taza'],
     cometas: ['cometa', 'concha', 'gaviota', 'viento'], arbol: ['columpio', 'hoja', 'linterna', 'nido'],
   });
-  // LA REGIÓN 6 «MUNDO FANS OF» (tarea 744): camino, cositas y marco de los mundos 51 y 52 (herramientas/comfyui/pop/preparar_region6.py); su fondo aún es
-  // prestado (PP_FONDOS_PRESTADOS, js/comun/dibujo/sprites.js). Solo existe en pruebas (js/comun/mundos/regiones/r06-mundo-fans-of.js)
-  const fans = Object.freeze(['colados', 'archivo']);
-  const flotasFans = Object.freeze({ colados: ['brocha', 'carta', 'galleta', 'linterna'], archivo: ['archivador', 'clip', 'hoja', 'sello'] });
+  // LA REGIÓN 6 «MUNDO FANS OF» (tarea 744): camino, cositas y marco de los mundos 51 a 58 (herramientas/comfyui/pop/preparar_region6.py) y su fondo
+  // propio (ancho: preparar_fondos_anchos.py). Solo existe en pruebas (js/comun/mundos/regiones/r06-mundo-fans-of.js)
+  const fans = Object.freeze(['colados', 'archivo', 'chatarra', 'altar', 'circuito', 'horda', 'cielo', 'serpiente']);
+  const flotasFans = Object.freeze({ colados: ['brocha', 'carta', 'galleta', 'linterna'], archivo: ['archivador', 'clip', 'hoja', 'sello'],
+    chatarra: ['cohete', 'estrella', 'nave', 'tuerca'], altar: ['antorcha', 'escudo', 'espada', 'runa'],
+    circuito: ['bandera', 'kart', 'neumatico', 'trofeo'], horda: ['cafe', 'carta', 'conejo', 'corbata'],
+    cielo: ['avion', 'isla', 'misil', 'nube'], serpiente: ['cola', 'dorada', 'interrogante', 'manzana'] });
   const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones, ...fans]);   // todos los que traen camino propio: regiones 2 a 6
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
@@ -145,7 +154,7 @@ const PP_YOSHI = (() => {
     selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
     nebulosa: '#938c84', anillos: '#9c9874', meteoritos: '#977d6a', estacion: '#909191', cometa: '#869297', asteroides: '#866968', agujero: '#56867d',
     galaxia: '#988284', 'jardin-estrellas': '#547c67', portal: '#243e5f',
-    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a', colados: '#c98aa8', archivo: '#a89a86',
+    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a', colados: '#c98aa8', archivo: '#a89a86', chatarra: '#8a4a48', altar: '#7faf52', circuito: '#d0607a', horda: '#6f9440', cielo: '#6aa8c8', serpiente: '#8aa860',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };
@@ -799,7 +808,7 @@ function cancionSitio(clave, d) {
 })();
 
 ;
-// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 y 52 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
+// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 a 58 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
 // código con la caja de música (instrumentos.js, `cajita`). Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet.
 // Las notas, como en core/js/serie/canciones.js.
 'use strict';
@@ -825,6 +834,60 @@ function cancionSitio(clave, d) {
       '5 . 4 . 3 - . . 2 . 1 . 0 - . .',
       '3 . 4 . 5 - . . 5 . 6 . 7 - . .',
       '4 . 3 . 2 . 1 . 0 - - - . . . .'] } });
+  // 53 CHATARRERÍA ESPACIAL: a saltos y metálica, la grúa que coge y suelta
+  cancionSitio('chatarra', { gana: 1.45, inst: 'cajita', bpm: 104, tonic: 50, scale: 'dor', prog: [0, 4, 3, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . f . . r . . . f . . . . .'), arp: arpegio('0 . 2 . 0 . 3 . 0 . 2 . 1 . 3 .'),
+    drums: { k: 'x.....x.x.......', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '4 . 0 . 4 . 0 . 5 - 4 . 2 - . .',
+      '3 . 0 . 3 . 0 . 4 - 3 . 1 - . .',
+      '2 . 4 . 7 - - . 6 . 4 . 2 - . .',
+      '1 . 2 . 4 . 2 . 0 - - - . . . .'] } });
+  // 54 ALTAR DE LAS RUNAS: marcha menor y solemne, que abre al final
+  cancionSitio('altar', { gana: 1.45, inst: 'cajita', bpm: 88, tonic: 52, scale: 'min', prog: [0, 5, 6, 0], dv: 0.4, pad: colchon(0.22),
+    bass: bajo('r . . . r . . . f . . . f . . .'), arp: arpegio('0 . . 1 . . 2 . 0 . . 2 . . 3 .'),
+    drums: { k: 'x.......x.......', t: '......x.......xx' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 - - . 0 . 2 . 4 - - - . . . .',
+      '5 - - . 4 . 2 . 3 - - - . . . .',
+      '6 - - . 4 . 6 . 7 - - - . . . .',
+      '4 . 2 . 3 . 1 . 0 - - - - . . .'] } });
+  // 55 CIRCUITO DE LOS KARTS: mayor y a todo gas, con un derrape al final de cada vuelta
+  cancionSitio('circuito', { gana: 1.45, inst: 'cajita', bpm: 128, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . f . r . f . r . f . r . f .'), arp: arpegio('0 . 2 . 1 . 2 . 0 . 2 . 1 . 2 .'),
+    drums: { k: 'x...x...x...x...', t: '..x...x...x...xx' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 2 . 4 . 4 . 5 . 4 . 2 - . .',
+      '3 . 5 . 7 . 7 . 6 . 5 . 3 - . .',
+      '4 . 6 . 7 - 6 . 4 . 6 . 7 - . .',
+      '4 . 3 . 2 . 1 . 0 - - - . . . .'] } });
+  // 56 PRADERA DE LA HORDA: marcha alegre de oficina que va a más, como quien sube de nivel
+  cancionSitio('horda', { gana: 1.45, inst: 'cajita', bpm: 108, tonic: 53, scale: 'maj', prog: [0, 4, 5, 3], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . f . . . r . . . f . . .'), arp: arpegio('0 . 1 . 2 . 3 . 0 . 1 . 2 . 3 .'),
+    drums: { k: 'x...x...x...x...', t: '....x.......x.x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 0 . 2 . . . 1 . 1 . 3 . . .',
+      '2 . 2 . 4 . . . 3 . 3 . 5 . . .',
+      '4 . 4 . 6 . . . 5 . 5 . 7 . . .',
+      '7 . 6 . 4 . 2 . 0 - - - . . . .'] } });
+  // 57 CIELO DE LAS ISLAS: ligera y flotante; cada frase se contesta a sí misma, como en espejo
+  cancionSitio('cielo', { gana: 1.45, inst: 'cajita', bpm: 96, tonic: 60, scale: 'maj', prog: [0, 3, 0, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . f . r . . . . . f .'), arp: arpegio('0 . 2 . 3 . 2 . 0 . 2 . 3 . 2 .'),
+    drums: { t: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 7, seq: [
+      '4 . 5 . 7 - - . 7 . 5 . 4 - - .',
+      '3 . 4 . 5 - - . 5 . 4 . 3 - - .',
+      '4 . 5 . 7 - - . 9 . 7 . 5 - - .',
+      '4 . 2 . 1 . 2 . 0 - - - . . . .'] } });
+  // 58 TABLERO DE LA SERPIENTE: menor con truco de encantador, serpentea sin parar
+  cancionSitio('serpiente', { gana: 1.45, inst: 'cajita', bpm: 112, tonic: 57, scale: 'min', prog: [0, 3, 4, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . r f . . . r . . r f . . .'), arp: arpegio('0 . 1 . 2 . 1 . 0 . 1 . 2 . 1 .'),
+    drums: { k: 'x.....x.x.......', t: '....x.......x.x.' },
+    lead: { vol: 0.21, oct: 7, seq: [
+      '0 1 2 . 4 . 2 . 3 2 1 . 0 - . .',
+      '3 4 5 . 7 . 5 . 6 5 4 . 3 - . .',
+      '4 5 6 . 7 . 6 . 5 4 3 . 2 - . .',
+      '2 . 1 . 2 . 1 . 0 - - - . . . .'] } });
 })();
 
 ;

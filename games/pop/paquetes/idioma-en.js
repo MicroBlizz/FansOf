@@ -914,7 +914,34 @@ IDIOMA.add({
   "¡Cerrada! Primero la {n}.": "Locked! Pop {n} first.",
   "¡Escondida! Haz pop al lado.": "Hidden! Pop next to it.",
   "¡Linterna encendida!": "Flashlight on!",
-  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now."
+  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now.",
+  "Arrastra y cambia. ¡Colócalas a tu gusto!": "Drag and swap. Arrange them your way!",
+  "Enciende las tres antorchas y entra.": "Light all three torches and get in.",
+  "¡Muralla! Enciende las antorchas.": "A wall! Light the torches.",
+  "¡Un cambio más!": "One more swap!",
+  "¡Antorcha encendida!": "Torch lit!",
+  "¡Se abre la muralla!": "The wall opens!",
+  "¡No quedan cambios!": "No swaps left!",
+  "¡Arrastra una burbuja!": "Drag a bubble!",
+  "¡Cuidado, resbala! Mira la flecha.": "Careful, it's slippery! Follow the arrow.",
+  "¡Subes de nivel! Elige tu poder.": "Level up! Pick your power.",
+  "¡Charco limpio!": "Puddle cleaned!",
+  "¡La próxima eliges entre 4!": "Next time you pick from 4!",
+  "¡Subes de nivel!": "Level up!",
+  "Elige tu poder.": "Pick your power.",
+  "Doble cruz": "Double cross",
+  "+2 toques": "+2 taps",
+  "Pop en una": "Pop any one",
+  "Barre una fila": "Sweep a row",
+  "¡Toca: llega el doble!": "Tap: double reach!",
+  "¡Dos toques más!": "Two more taps!",
+  "¡Toca la que quieras!": "Tap any bubble!",
+  "Mira las dos islas antes de tocar.": "Check both islands before you tap.",
+  "¡Que no te deshaga el trabajo! Dale en la cabeza.": "Don't let it undo your work! Hit its head.",
+  "¡Un toque suelto y gratis!": "One free tap, no mirror!",
+  "¡Dulces sueños, serpiente!": "Sweet dreams, snake!",
+  "¡En la cabeza!": "Right on the head!",
+  "¡La serpiente se ha cansado!": "The snake is worn out!"
 });
 
 ;
@@ -1066,7 +1093,13 @@ IDIOMA.add({
   "Pueblo de las Estaciones": "Seasons Village",
   "Mundo Fans Of": "Fans Of World",
   "Los colados": "The gatecrashers",
-  "El papeleo": "The paperwork"
+  "El papeleo": "The paperwork",
+  "La grúa imán": "The magnet crane",
+  "La muralla": "The wall",
+  "Los charcos": "The puddles",
+  "Subir de nivel": "Levelling up",
+  "Las islas espejo": "The mirror islands",
+  "La serpiente": "The snake"
 });
 
 ;
@@ -1200,7 +1233,13 @@ IDIOMA.add({
   "Entra en la Plaza del Carrusel.": "Visit Carousel Square.",
   "Entra en el Jardín del Té.": "Visit the Tea Garden.",
   "Entra en la Estación de los Colados.": "Visit Gatecrasher Station.",
-  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive."
+  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive.",
+  "Entra en la Chatarrería Espacial.": "Visit the Space Scrapyard.",
+  "Entra en el Altar de las Runas.": "Visit the Rune Altar.",
+  "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
+  "Entra en la Pradera de la Horda.": "Visit Horde Meadow.",
+  "Entra en el Cielo de las Islas.": "Visit Island Skies.",
+  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board."
 });
 
 ;
@@ -1559,7 +1598,25 @@ IDIOMA.add({
   "Visto bueno": "Stamp of approval",
   "Al saltar, abre la siguiente cerrada.": "When it jumps, it unlocks the next one.",
   "Linternín": "Torchy",
-  "Sellín": "Stampy"
+  "Sellín": "Stampy",
+  "Brazo de repuesto": "Spare arm",
+  "Al saltar, da un cambio más.": "When it jumps, gives one more swap.",
+  "Yesca siempre a mano": "Tinder at hand",
+  "Al saltar, enciende una antorcha.": "When it jumps, lights a torch.",
+  "Imantín": "Maggie",
+  "Chispín": "Sparky",
+  "Trapo rápido": "Quick rag",
+  "Al saltar, limpia un charco.": "When it jumps, cleans a puddle.",
+  "Carta en la manga": "Card up the sleeve",
+  "Al saltar, la próxima vez eliges entre 4.": "When it jumps, next time you pick from 4.",
+  "Derrapín": "Drifty",
+  "Naipín": "Cardy",
+  "Vuelo suelto": "Solo flight",
+  "Al saltar, tu próximo toque va sin espejo y es gratis.": "When it jumps, your next tap isn't mirrored and it's free.",
+  "Nana de siesta": "Nap lullaby",
+  "Al saltar, duerme a la serpiente 3 toques.": "When it jumps, puts the snake to sleep for 3 taps.",
+  "Helicín": "Whirly",
+  "Manzanín": "Pippin"
 });
 
 ;
@@ -3115,7 +3172,31 @@ IDIOMA.add({
   "Revisor de la estación": "Station inspector",
   "Formulario": "Paper Form",
   "Falta una firma.": "A signature is missing.",
-  "Jefe del archivo": "Archive boss"
+  "Jefe del archivo": "Archive boss",
+  "Chatarrería Espacial": "Space Scrapyard",
+  "Altar de las Runas": "Rune Altar",
+  "Tuercas": "Nuts",
+  "Eso aún servía.": "That still worked.",
+  "Capataz de la chatarra": "Scrapyard foreman",
+  "Almenas": "Battlements",
+  "Aquí no entra nadie.": "Nobody gets in here.",
+  "Guardián del altar": "Altar guardian",
+  "Circuito de los Karts": "Kart Circuit",
+  "Pradera de la Horda": "Horde Meadow",
+  "Bólido": "Speedster",
+  "A mí no me adelanta nadie.": "Nobody overtakes me.",
+  "Rey de la pista": "King of the track",
+  "Don Plantilla": "Mr. Headcount",
+  "Hay cola para tu puesto.": "There's a queue for your job.",
+  "Jefe de la horda": "Horde boss",
+  "Cielo de las Islas": "Island Skies",
+  "Tablero de la Serpiente": "Snake Board",
+  "Hélice": "Propeller",
+  "Aquí vuelo yo dos veces.": "Up here I fly twice.",
+  "Piloto de las islas": "Island pilot",
+  "Flautín": "Piper",
+  "Ella baila cuando yo toco.": "She dances when I play.",
+  "Encantador de serpientes": "Snake charmer"
 });
 
 ;

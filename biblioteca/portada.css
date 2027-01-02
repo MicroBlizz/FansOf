@@ -9,11 +9,6 @@ main > section.hero, main > section.sec { background: var(--banda); box-shadow: 
 main > section:nth-of-type(odd) { --banda: #0f1f40; --sub-a: #0c1a36; --sub-b: #12244a; }
 main > section:nth-of-type(even) { --banda: #0b1730; --sub-a: #09132a; --sub-b: #0f1f40; }
 main > section.sec { padding: 28px 0 34px; }
-/* La Biblioteca es UNA sección con subsecciones (Nuestros favoritos, Prototipos y Archivo): cada lista con su fondo, alternando dos subtonos del color de la propia Biblioteca */
-#biblioteca { padding-bottom: 0; gap: 0; }
-#biblioteca > p.note { margin: 6px 0 20px; }
-.subsec { width: 100%; box-sizing: border-box; padding: 24px 0 30px; background: var(--sub-a); box-shadow: 0 0 0 100vmax var(--sub-a); clip-path: inset(0 -100vmax); }
-.subsec:nth-of-type(even) { background: var(--sub-b); box-shadow: 0 0 0 100vmax var(--sub-b); }
 /* el menú (estilo/web.css) va fijo arriba en la portada */
 nav.menu { position: fixed; left: 0; right: 0; }
 section.hero { padding: 76px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }

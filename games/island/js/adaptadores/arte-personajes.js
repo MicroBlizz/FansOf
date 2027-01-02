@@ -89,12 +89,15 @@ const BROTO = (() => {
   }
   return { modelo, POSTURAS, W, D, H };
 })();
-const EB = 0.85, B_W = Math.round(BROTO.W * EB), B_D = Math.round(BROTO.D * EB), B_H = Math.round(BROTO.H * EB);
-const PILAS_B = {};
-for (const n in BROTO.POSTURAS) {
-  const m = BROTO.modelo(BROTO.POSTURAS[n]);
-  TAREAS.push(() => { PILAS_B[n] = pila(B_W, B_D, B_H, (z, x, y) => m((z + 0.5) / EB - 0.5, (x + 0.5) / EB - 0.5, (y + 0.5) / EB - 0.5)); });
+const EB = 0.85, B_H = Math.round(BROTO.H * EB);
+// la pila de lonchas de Brotito para cualquier postura { sx, sz, a } (el juego usa solo las seis de POSTURAS) y a cualquier tamaño
+// (e = píxeles por unidad del dibujo; el del juego es EB)
+function pilaBrotito(pose, e = EB) {
+  const m = BROTO.modelo(pose);
+  return pila(Math.round(BROTO.W * e), Math.round(BROTO.D * e), Math.round(BROTO.H * e), (z, x, y) => m((z + 0.5) / e - 0.5, (x + 0.5) / e - 0.5, (y + 0.5) / e - 0.5));
 }
+const PILAS_B = {};
+for (const n in BROTO.POSTURAS) TAREAS.push(() => { PILAS_B[n] = pilaBrotito(BROTO.POSTURAS[n]); });
 
 // ================= Zanahoria y bandera =================
 const PILA_ZANA = pila(16, 16, 24, (z, x, y) => {
@@ -190,5 +193,5 @@ const PILA_GOTA = pila(10, 10, 8, (z, x, y) => {
   if (!dentro(dx, dy, dz, 4.6, 4.6, 3.6)) return null;
   return (dz > 1.2 && dx < -0.5) ? '#ffffff' : (dz > -0.5 ? '#9fdcf5' : '#3f9fdc');
 });
-Object.assign(IS.arte, { B_H, PILAS_B, PILA_ZANA, PILA_BANDERA, PILAS_PEZ, PILA_GOTA });
+Object.assign(IS.arte, { B_H, EB, BROTO_POSTURAS: BROTO.POSTURAS, PILAS_B, pilaBrotito, PILA_ZANA, PILA_BANDERA, PILAS_PEZ, PILA_GOTA });
 }

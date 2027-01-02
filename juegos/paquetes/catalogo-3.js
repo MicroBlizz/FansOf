@@ -1,4 +1,4 @@
-// Fans Of · paquete paquetes/portada-3.js (construir, ADR 276): 19 archivos; la tabla de líneas va en paquetes/portada-3.js.lineas.json
+// Fans Of · paquete juegos/paquetes/catalogo-3.js (construir, ADR 276): 19 archivos; la tabla de líneas va en juegos/paquetes/catalogo-3.js.lineas.json
 // Fans Of · CUENTA · INVITADO DE PRUEBA (tarea 318, ADR 227): el interruptor del panel DEV «Ver como invitado». Encendido, CUENTA.invitado dice
 // que sí aunque dentro haya una cuenta de verdad, para revisar en la alfa las ventanas de invitado («Primero, tu cuenta», guardar con email…),
 // a las que una cuenta de invitado de verdad no llega (la alfa solo deja pasar a probadores). Lo que cambiaría la cuenta de verdad no se envía

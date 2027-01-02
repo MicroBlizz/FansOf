@@ -13,7 +13,7 @@ IDIOMA.add({
   "¡Has vuelto! Te estaba esperando.": "You're back! I was waiting for you.",
   "Soy CrazyBunny. Pregúntame lo que quieras.": "I'm CrazyBunny. Ask me anything.",
   "Prueba {juego}. {texto}": "Try {juego}. {texto}",
-  "Ahora no veo los juegos. Baja a la biblioteca y elige el que más te guste.": "I can't see the games right now. Scroll down to the library and pick the one you like best.",
+  "Ahora no veo los juegos. Ve a Juegos y elige el que más te guste.": "I can't see the games right now. Go to Games and pick the one you like best.",
   "¿Con qué te ayudo?": "What can I help you with?",
   "Eso no lo veo en esta pantalla. Prueba con otra cosa.": "I can't see that on this screen. Try something else.",
   "¡Ñam!": "Yum!",

@@ -24,6 +24,6 @@
   lee().then(() => {
     addEventListener('pageshow', pinta);   // al volver de un juego con «atrás», la página puede venir de la caché tal cual
     JUEGOS_PORTADA_DATOS.alCambiar(lee);   // los cambios de /gestion → Juegos pueden llegar después del catálogo
-    SERVIDOR_PUBLICO.pide('votos_destacados', v => { votos = v; pinta(); });
+    SERVIDOR_PUBLICO.pide('votos_destacados', v => PUERTA_CARGA.alCodigo(() => { votos = v; pinta(); }));   // el podio lleva texto: espera al diccionario
   }).catch(e => console.warn('portada: no ha llegado el catálogo de juegos; sale sin SIGUE JUGANDO ni podio', e));
 })();

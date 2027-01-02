@@ -81,4 +81,5 @@
   .pn-votos { top: 28px; right: 4px; gap: 2px; }
   .pn-mini-img:not(:has(.pn-puntos)) .pn-votos { top: 4px; }
   .pn-votos button { width: 44px; height: 44px; }
+  .pn-mini-img > .pn-sello { top: 76px; }   /* debajo de las flechas, que aquí son más grandes */
 }

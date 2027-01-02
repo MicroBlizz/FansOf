@@ -9,7 +9,7 @@
 //   oculta     → fuera de la portada (hidden).
 'use strict';
 const PORTADA_JUEGOS_REGLA = (() => {
-  const TEXTO_ARCHIVO = 'Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vota aquí.';   // su inglés, en biblioteca/en.js
+  const TEXTO_ARCHIVO = 'Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vótalo.';   // su inglés, en biblioteca/en.js
 
   const estadoDe = r => {
     if (r.tipo === 'Archivo') return 'archivo';

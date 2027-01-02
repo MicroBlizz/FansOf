@@ -13,7 +13,7 @@ const PP_RESCATES = Object.freeze([[], ['copia', 'ceo'], ['copito'], ['medusa'],
   ['minerito'], ['tucanloco'], ['cactuspinchudo'], ['dinogominola'], ['bolitanieve'], ['piratapeque'], ['juguetecuerda'], ['aprendizmago'], ['gamerjoystick'], ['caballerito'],
   ['nebulin'], ['anillin'], ['meteorin'], ['cadete'], ['cometin'], ['gominolo'], ['gemelin'], ['galaxin'], ['estrellin'], ['constelin'],
   ['bufandin'], ['cacaolin'], ['tictaquin'], ['tiovivin'], ['tacita'], ['espiguin'], ['bellotin'], ['lunita'], ['cometina'], ['brotin'],
-  ['linternin'], ['sellin']]);   // del mundo 11 al 20 la región 2, del 21 al 30 la 3, del 31 al 40 la 4, del 41 al 50 la 5 y el 51 y 52 de la 6 (nivel 7 de cada uno; solo salen donde existe su región)
+  ['linternin'], ['sellin'], ['imantin'], ['chispin']]);   // del mundo 11 al 20 la región 2, del 21 al 30 la 3, del 31 al 40 la 4, del 41 al 50 la 5 y del 51 al 54 de la 6 (nivel 7 de cada uno; solo salen donde existe su región)
 const ppRescateFijo = d => { const k = PP_MUNDOS[d.mundo].amigos.indexOf(d.l); return k < 0 ? null : (PP_RESCATES[d.mundo] || [])[k] || null; };
 // el atrapado del nivel: el fijo si aún no lo tienes (si ya lo tienes, nadie); en el hueco `copia`, `fx.copia` (uno que ya tienes) o, sin colección, uno de los que no llevas. { id, copia } o null
 function ppAtrapado(d, fx, libres) {
@@ -31,7 +31,7 @@ function ppNuevoTablero(d, fx) {
   if (d.amigos) {
     // `fx.atrapables`: los de rescate que aún no tienes en la colección (js/comun/coleccion/coleccion.js)
     const libres = fx.atrapables || PP_SLIME_IDS.filter(id => !fx.equipo.includes(id));
-    const sitios = [...T.up.keys()].filter(i => T.up[i] && !(d.mec && (d.mec.ocultas || []).includes(i))), a = ppAtrapado(d, fx, libres);   // la lista fija (PP_RESCATES)
+    const sitios = [...T.up.keys()].filter(i => T.up[i] && !(d.mec && PP_MEC.tapadas(d.mec).includes(i))), a = ppAtrapado(d, fx, libres);   // la lista fija (PP_RESCATES)
     if (a && sitios.length) { T.slimes[sitios[(d.g * 7) % sitios.length]] = a.id; T.rescateCopia = a.copia; }
   }
   if (d.mec) ppMecNuevo(T, d);   // la bola de nieve, el carrusel o la tetera (js/comun/partida/mecanicas-partida.js)

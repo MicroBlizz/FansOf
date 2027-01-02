@@ -194,5 +194,13 @@ IDIOMA.add({
   "¡Cerrada! Primero la {n}.": "Locked! Pop {n} first.",
   "¡Escondida! Haz pop al lado.": "Hidden! Pop next to it.",
   "¡Linterna encendida!": "Flashlight on!",
-  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now."
+  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now.",
+  "Arrastra y cambia. ¡Colócalas a tu gusto!": "Drag and swap. Arrange them your way!",
+  "Enciende las tres antorchas y entra.": "Light all three torches and get in.",
+  "¡Muralla! Enciende las antorchas.": "A wall! Light the torches.",
+  "¡Un cambio más!": "One more swap!",
+  "¡Antorcha encendida!": "Torch lit!",
+  "¡Se abre la muralla!": "The wall opens!",
+  "¡No quedan cambios!": "No swaps left!",
+  "¡Arrastra una burbuja!": "Drag a bubble!"
 });

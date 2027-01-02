@@ -329,5 +329,11 @@ IDIOMA.add({
   "Visto bueno": "Stamp of approval",
   "Al saltar, abre la siguiente cerrada.": "When it jumps, it unlocks the next one.",
   "Linternín": "Torchy",
-  "Sellín": "Stampy"
+  "Sellín": "Stampy",
+  "Brazo de repuesto": "Spare arm",
+  "Al saltar, da un cambio más.": "When it jumps, gives one more swap.",
+  "Yesca siempre a mano": "Tinder at hand",
+  "Al saltar, enciende una antorcha.": "When it jumps, lights a torch.",
+  "Imantín": "Maggie",
+  "Chispín": "Sparky"
 });

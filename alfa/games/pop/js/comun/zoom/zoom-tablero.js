@@ -34,6 +34,7 @@ const PP_ZOOM = (() => {
   function toca(x, y) {
     const b0 = base();
     if (enLupa(x, y)) { play('select'); est.cam = R.lupa(b0, est.cam, escala()); return; }
+    if (PP_GRUA.toca(est.T, x, y)) return;   // el contador de la grúa (mundo 53, js/comun/partida/grua.js)
     if (x < b0.x || y < b0.y || x >= b0.x + b0.lado || y >= b0.y + b0.lado) return;   // fuera de la ventana no hay burbujas a la vista
     if (R.acercado(base(), est.cam) && R.enMini(base(), x, y)) { est.cam = R.inicial(base()); return; }   // el cuadrito: «ver todo»
     const i = ppCeldaEn(ppGeom(est.T.n), x, y);
@@ -41,7 +42,8 @@ const PP_ZOOM = (() => {
   }
   const arrastra = (dx, dy) => { est.cam = R.arrastra(base(), est.cam, dx, dy, escala()); };
   const pellizca = (x, y, f) => { est.cam = R.pellizca(base(), est.cam, x, y, f, escala()); };
-  const gestos = () => est.gestos || (est.gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca }));
+  const agarra = (x, y) => PP_GRUA.agarra(est.T, x, y, R.acercado(base(), est.cam));
+  const gestos = () => est.gestos || (est.gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca, alAgarrar: agarra }));
   // los dedos (desde js/principal.js): devuelven true si el zoom se queda con el gesto
   function abajo(id, x, y, t) { if (!PP_P || !PP_P.T || !activo(PP_P.T.n)) return false; gestos().abajo(id, x, y, t); return true; }
   function mueve(id, x, y) { if (!est.gestos || !est.gestos.dedos()) return false; est.gestos.mueve(id, x, y); return true; }
@@ -77,5 +79,5 @@ const PP_ZOOM = (() => {
     if (!R.acercado(base(), est.cam)) { c.moveTo(x - 3, y - 3 - q / 2); c.lineTo(x - 3, y - 3 + q / 2); }
     c.stroke(); c.restore();
   }
-  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini, pintaLupa, enLupa });
+  return Object.freeze({ base, activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini, pintaLupa, enLupa });
 })();

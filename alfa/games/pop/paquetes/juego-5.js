@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 77 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-5.js (construir, ADR 276): 78 archivos; la tabla de líneas va en games/pop/paquetes/juego-5.js.lineas.json
 // Fans of Pop · MUNDO DE NIEVE, el catálogo de los exclusivos (tarea 857): dónde vive de verdad cada exclusivo del evento (js/comun/evento/evento.js). Lo apunta ppEventoEntregaExclusivo
 // (evento-entrega.js) en SAVE.evento.exclusivos y de ahí sale lo que se tiene:
 // · 'marco:acebo' es el marco `acebo` del perfil y 'avatar:duende', la pegatina `duende` (el avatar premiable más sencillo: el personaje del perfil es un amigo del álbum con sus cifras de
@@ -574,7 +574,7 @@ const PP_BOLA_NIEVE = (() => {
   // la habilidad: el muñeco `id` del hueco k revienta `cuantas` burbujas juntas (solo esas, sin salpicar a sus vecinas; como la bomba de
   // las ayudas, pero más pequeña). Se apunta a las levantadas; si al caer ya no queda alguna, se vuelve a mirar cuáles son
   function suelta(id, k, cuantas) {
-    const T = PP_P.T, elige = () => { const g = ppGeom(T.n); return R.bloque([...T.up.keys()].filter(i => T.mask[i] && T.up[i]), cuantas, i => ppCentro(g, i)); };
+    const T = PP_P.T, elige = () => { const g = ppGeom(T.n); return R.bloque([...T.up.keys()].filter(i => T.mask[i] && T.up[i] && !(T.mec && PP_MEC.detras(T.mec, T.up).includes(i))), cuantas, i => ppCentro(g, i)); };
     const apunta = elige(); if (!apunta.length) return;
     ppFxHabilidad(id); PP_ATAQUE_FX.suena(id);
     const cae = lanza(id, k, apunta, T.n);
@@ -5906,11 +5906,15 @@ if (typeof module !== 'undefined') module.exports = PP_CAMARA;
 // Fans of Pop · los GESTOS sobre un tablero con zoom (aplicación; nacieron en la raid, tarea 448, y los comparte el tablero normal de los mundos grandes, tarea 152): convierte los dedos sobre el tablero en tres cosas: TOCAR (un dedo que baja y
 // sube sin moverse apenas y pronto), ARRASTRAR (un dedo que se mueve) y PELLIZCAR (dos dedos que se juntan o se separan; el tablero sigue además
 // al punto medio). Sin DOM ni reloj: la pantalla le pasa cada dedo con su número, su sitio en píxeles de diseño y la hora en ms.
+// · `alAgarrar(x0, y0)`, opcional (la grúa de Pop): al empezar a arrastrar se le pregunta si ese dedo coge algo. Si devuelve
+//   { mueve(x, y), suelta(), cancela() }, el arrastre es suyo y no mueve el tablero; un segundo dedo lo cancela.
 // · crea({ alTocar(x, y), alArrastrar(dx, dy), alPellizcar(x, y, factor) }, { holgura, toqueMs }) → { abajo(id, x, y, t), mueve(id, x, y),
 //   arriba(id, t), suelta(), dedos() }.
 'use strict';
 const PP_GESTOS = (() => {
-  function crea({ alTocar, alArrastrar, alPellizcar }, { holgura = 12, toqueMs = 450 } = {}) {
+  function crea({ alTocar, alArrastrar, alPellizcar, alAgarrar = null }, { holgura = 12, toqueMs = 450 } = {}) {
+    let agarre = null;         // lo que lleva cogido el dedo del gesto (`alAgarrar`)
+    const soltado = como => { const a = agarre; agarre = null; if (a) a[como](); };
     const dedos = new Map();   // id → { x, y }
     let gesto = null;          // el toque en curso: { id, x0, y0, t0, movido }
     const separa = () => { const [a, b] = [...dedos.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
@@ -5919,12 +5923,16 @@ const PP_GESTOS = (() => {
     function abajo(id, x, y, t) {
       dedos.set(id, { x, y });
       if (dedos.size === 1) gesto = { id, x0: x, y0: y, t0: t, movido: false };
-      else { if (gesto) gesto.movido = true; antes = dedos.size === 2 ? separa() : null; }   // con el segundo dedo ya no es un toque
+      else { soltado('cancela'); if (gesto) gesto.movido = true; antes = dedos.size === 2 ? separa() : null; }   // con el segundo dedo ya no es un toque
     }
     function unDedo(d, x, y) {
       const dx = x - d.x, dy = y - d.y;
-      if (gesto && !gesto.movido && Math.hypot(x - gesto.x0, y - gesto.y0) > holgura) gesto.movido = true;
-      if (!gesto || gesto.movido) alArrastrar(dx, dy);   // sin gesto: el dedo que queda tras un pellizco sigue arrastrando
+      if (gesto && !gesto.movido && Math.hypot(x - gesto.x0, y - gesto.y0) > holgura) {
+        gesto.movido = true;
+        agarre = alAgarrar && alAgarrar(gesto.x0, gesto.y0);
+      }
+      if (agarre) agarre.mueve(x, y);
+      else if (!gesto || gesto.movido) alArrastrar(dx, dy);   // sin gesto: el dedo que queda tras un pellizco sigue arrastrando
       return !gesto || gesto.movido;   // mientras no se ha movido de verdad, el dedo no «gasta» su sitio (el arrastre empieza suave)
     }
     function dosDedos() {
@@ -5945,9 +5953,10 @@ const PP_GESTOS = (() => {
       if (!estaba || !gesto || gesto.id !== id) { if (!dedos.size) gesto = null; return; }
       const g = gesto;
       gesto = null;
+      soltado('suelta');
       if (!g.movido && t - g.t0 <= toqueMs) alTocar(g.x0, g.y0);
     }
-    function suelta() { dedos.clear(); gesto = null; antes = null; }
+    function suelta() { soltado('cancela'); dedos.clear(); gesto = null; antes = null; }
     return Object.freeze({ abajo, mueve, arriba, suelta, dedos: () => dedos.size });
   }
   return Object.freeze({ crea });
@@ -6006,6 +6015,68 @@ const PP_ZOOM_REGLAS = (() => {
 if (typeof module !== 'undefined') module.exports = PP_ZOOM_REGLAS;
 
 ;
+// Fans of Pop · LA GRÚA IMÁN en la pantalla (adaptador; mundo 53, tarea 744): el contador de cambios (un botón redondo junto al tablero) y el
+// arrastre de una burbuja hasta su vecina. La regla, en mundos/mecanicas/mecanicas.js (`cambia`); lo que pasa al cambiar, en
+// partida/mecanicas-partida.js (ppMecCambia); los dibujos, en dibujo/mecanicas-r6-dibujo.js.
+// Con el tablero entero a la vista, arrastrar desde una burbuja la cambia. De cerca (con zoom), arrastrar sigue moviendo el tablero: se toca antes
+// el contador para «coger la grúa» (e.armada). Tocar y pellizcar no cambian. Lo llaman js/comun/zoom/zoom-tablero.js y dibujo/pintar.js.
+'use strict';
+const PP_GRUA = (() => {
+  const RADIO = 34, PASO = 0.5;   // radio del botón y cuánta casilla hay que arrastrar para elegir vecina
+  let arrastre = null;            // el cambio a medio hacer: { T, a, b } (b = -1: aún sin vecina)
+  const hay = T => !!(T && T.mec && T.mec.tipo === 'grua');
+  // ¿se puede usar ahora mismo? (con un martillo o una bomba elegidos, el dedo es de ellos)
+  const libre = T => hay(T) && !T.hecho && !T.parado && !T.nim && !T.repite && !PP_AYUDA.modo;
+
+  // el botón: frente a la lupa, al otro lado del tablero; apaisado, abajo a la izquierda (a la derecha mandan las ayudas)
+  function sitio(T) {
+    const L = ppSitios(T.n).lupa, b = PP_ZOOM.base();
+    return PP_V.forma === 'apaisada' ? { x: b.x - RADIO - 14, y: b.y + b.lado - RADIO - 6, r: RADIO } : { x: 2 * b.x + b.lado - L.x, y: L.y, r: RADIO };
+  }
+  function toca(T, x, y) {
+    if (!libre(T)) return false;
+    const s = sitio(T);
+    if (Math.hypot(x - s.x, y - s.y) > s.r + 8) return false;
+    const e = T.mec;
+    if (!e.usos) { ppFlota(tr('¡No quedan cambios!'), null, 'medio', '#e07a00'); play('ppUnpop', 0); return true; }
+    e.armada = !e.armada; play('select');
+    if (e.armada) ppFlota(tr('¡Arrastra una burbuja!'), null, 'medio', '#e07a00');
+    return true;
+  }
+  // la vecina a la que apunta el dedo desde la casilla a (la dirección que más se ha movido), o -1
+  function vecina(g, T, a, x, y) {
+    const [cx, cy] = ppCentro(g, a), dx = x - cx, dy = y - cy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < g.celda * PASO) return -1;
+    const col = a % g.n + (Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0), fila = Math.floor(a / g.n) + (Math.abs(dx) >= Math.abs(dy) ? 0 : Math.sign(dy));
+    const b = fila * g.n + col;
+    return col >= 0 && fila >= 0 && col < g.n && fila < g.n && T.mask[b] && T.up[b] ? b : -1;
+  }
+  function cambia(T, a, b) {
+    if (!PP_P || PP_P.T !== T || !ppMecCambia(T, a, b)) { play('ppUnpop', a); return; }
+    T.mec.armada = false; play('ppPista');
+    PP_MEC_R6_DIBUJO.cambio(T, a, b);
+  }
+  // el dedo empieza a arrastrar desde (x0, y0): si coge una burbuja, el gesto es de la grúa; si no, null (y el tablero se mueve)
+  function agarra(T, x0, y0, acercado) {
+    if (!libre(T) || !T.mec.usos || (acercado && !T.mec.armada)) return null;
+    const g = ppGeom(T.n), a = ppCeldaEn(g, x0, y0);
+    if (a < 0 || !T.mask[a] || !T.up[a] || ppCeldaEn(PP_ZOOM.base(), x0, y0) < 0) return null;
+    arrastre = { T, a, b: -1 };
+    return Object.freeze({
+      mueve: (x, y) => { if (arrastre) arrastre.b = vecina(ppGeom(T.n), T, a, x, y); },
+      suelta: () => { const h = arrastre; arrastre = null; if (h && h.b >= 0) cambia(T, h.a, h.b); },
+      cancela: () => { arrastre = null; },
+    });
+  }
+  function pinta(c, T) {
+    if (!hay(T) || T.nim || T.hecho || T.repite || !PP_ZOOM.activo(T.n)) return;   // solo en la sala
+    PP_MEC_R6_DIBUJO.boton(c, sitio(T), T.mec);
+  }
+  const enCurso = T => (arrastre && arrastre.T === T ? arrastre : null);
+  return Object.freeze({ toca, agarra, pinta, enCurso, sitio });
+})();
+
+;
 // Fans of Pop · el ZOOM del tablero normal en la partida (adaptador; tarea 152, nodo A15): guarda la cámara del nivel en juego, le pasa los
 // dedos a PP_GESTOS (tocar, arrastrar, pellizcar) y da la geometría con zoom a ppGeom (js/comun/dibujo/pintar.js), así todo lo que se pinta
 // sobre el tablero (burbujas, efectos, ataques) sigue al zoom sin saberlo. Las reglas, en js/comun/zoom/zoom-reglas.js.
@@ -6042,6 +6113,7 @@ const PP_ZOOM = (() => {
   function toca(x, y) {
     const b0 = base();
     if (enLupa(x, y)) { play('select'); est.cam = R.lupa(b0, est.cam, escala()); return; }
+    if (PP_GRUA.toca(est.T, x, y)) return;   // el contador de la grúa (mundo 53, js/comun/partida/grua.js)
     if (x < b0.x || y < b0.y || x >= b0.x + b0.lado || y >= b0.y + b0.lado) return;   // fuera de la ventana no hay burbujas a la vista
     if (R.acercado(base(), est.cam) && R.enMini(base(), x, y)) { est.cam = R.inicial(base()); return; }   // el cuadrito: «ver todo»
     const i = ppCeldaEn(ppGeom(est.T.n), x, y);
@@ -6049,7 +6121,8 @@ const PP_ZOOM = (() => {
   }
   const arrastra = (dx, dy) => { est.cam = R.arrastra(base(), est.cam, dx, dy, escala()); };
   const pellizca = (x, y, f) => { est.cam = R.pellizca(base(), est.cam, x, y, f, escala()); };
-  const gestos = () => est.gestos || (est.gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca }));
+  const agarra = (x, y) => PP_GRUA.agarra(est.T, x, y, R.acercado(base(), est.cam));
+  const gestos = () => est.gestos || (est.gestos = PP_GESTOS.crea({ alTocar: toca, alArrastrar: arrastra, alPellizcar: pellizca, alAgarrar: agarra }));
   // los dedos (desde js/principal.js): devuelven true si el zoom se queda con el gesto
   function abajo(id, x, y, t) { if (!PP_P || !PP_P.T || !activo(PP_P.T.n)) return false; gestos().abajo(id, x, y, t); return true; }
   function mueve(id, x, y) { if (!est.gestos || !est.gestos.dedos()) return false; est.gestos.mueve(id, x, y); return true; }
@@ -6085,7 +6158,7 @@ const PP_ZOOM = (() => {
     if (!R.acercado(base(), est.cam)) { c.moveTo(x - 3, y - 3 - q / 2); c.lineTo(x - 3, y - 3 + q / 2); }
     c.stroke(); c.restore();
   }
-  return Object.freeze({ activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini, pintaLupa, enLupa });
+  return Object.freeze({ base, activo, empieza, recoloca, geom, recorta, abajo, mueve, arriba, cancela, rueda, pintaMini, pintaLupa, enLupa });
 })();
 
 ;

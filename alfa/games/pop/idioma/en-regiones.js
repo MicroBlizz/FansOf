@@ -165,5 +165,13 @@ IDIOMA.add({
   "Revisor de la estación": "Station inspector",
   "Formulario": "Paper Form",
   "Falta una firma.": "A signature is missing.",
-  "Jefe del archivo": "Archive boss"
+  "Jefe del archivo": "Archive boss",
+  "Chatarrería Espacial": "Space Scrapyard",
+  "Altar de las Runas": "Rune Altar",
+  "Tuercas": "Nuts",
+  "Eso aún servía.": "That still worked.",
+  "Capataz de la chatarra": "Scrapyard foreman",
+  "Almenas": "Battlements",
+  "Aquí no entra nadie.": "Nobody gets in here.",
+  "Guardián del altar": "Altar guardian"
 });

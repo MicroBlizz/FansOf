@@ -245,6 +245,7 @@ function ppPintaSala(c, t) {
   PP_NAVIDAD_FX.pinta(c, T, t);   // el Mundo de Nieve: la nevada sobre el tablero
   PP_ZOOM.pintaMini(c);   // de cerca, qué parte del tablero se ve
   PP_ZOOM.pintaLupa(c);
+  PP_GRUA.pinta(c, T);   // mundo 53: el contador de cambios (js/comun/partida/grua.js)
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
   ppEventoPintaJefe(c, T, t);   // el CEO Papá Noel sobre el tablero (js/comun/evento/evento-jefe-dibujo.js)

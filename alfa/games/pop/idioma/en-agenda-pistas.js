@@ -128,5 +128,7 @@ IDIOMA.add({
   "Entra en la Plaza del Carrusel.": "Visit Carousel Square.",
   "Entra en el Jardín del Té.": "Visit the Tea Garden.",
   "Entra en la Estación de los Colados.": "Visit Gatecrasher Station.",
-  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive."
+  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive.",
+  "Entra en la Chatarrería Espacial.": "Visit the Space Scrapyard.",
+  "Entra en el Altar de las Runas.": "Visit the Rune Altar."
 });

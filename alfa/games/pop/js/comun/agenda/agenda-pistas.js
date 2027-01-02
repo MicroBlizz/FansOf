@@ -63,6 +63,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   r5_gigante: 'Rescata a Bufandín en el Valle Nevado.',
   mec_bola: 'Entra en el Valle Nevado.', mec_carrusel: 'Entra en la Plaza del Carrusel.', mec_tetera: 'Entra en el Jardín del Té.',
   mec_camuflaje: 'Entra en la Estación de los Colados.', mec_orden: 'Entra en el Archivo del Papeleo.',
+  mec_grua: 'Entra en la Chatarrería Espacial.', mec_muralla: 'Entra en el Altar de las Runas.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',

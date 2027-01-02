@@ -914,7 +914,15 @@ IDIOMA.add({
   "¡Cerrada! Primero la {n}.": "Locked! Pop {n} first.",
   "¡Escondida! Haz pop al lado.": "Hidden! Pop next to it.",
   "¡Linterna encendida!": "Flashlight on!",
-  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now."
+  "¡Sellada! Ya se puede tocar.": "Stamped! You can pop it now.",
+  "Arrastra y cambia. ¡Colócalas a tu gusto!": "Drag and swap. Arrange them your way!",
+  "Enciende las tres antorchas y entra.": "Light all three torches and get in.",
+  "¡Muralla! Enciende las antorchas.": "A wall! Light the torches.",
+  "¡Un cambio más!": "One more swap!",
+  "¡Antorcha encendida!": "Torch lit!",
+  "¡Se abre la muralla!": "The wall opens!",
+  "¡No quedan cambios!": "No swaps left!",
+  "¡Arrastra una burbuja!": "Drag a bubble!"
 });
 
 ;
@@ -1066,7 +1074,9 @@ IDIOMA.add({
   "Pueblo de las Estaciones": "Seasons Village",
   "Mundo Fans Of": "Fans Of World",
   "Los colados": "The gatecrashers",
-  "El papeleo": "The paperwork"
+  "El papeleo": "The paperwork",
+  "La grúa imán": "The magnet crane",
+  "La muralla": "The wall"
 });
 
 ;
@@ -1200,7 +1210,9 @@ IDIOMA.add({
   "Entra en la Plaza del Carrusel.": "Visit Carousel Square.",
   "Entra en el Jardín del Té.": "Visit the Tea Garden.",
   "Entra en la Estación de los Colados.": "Visit Gatecrasher Station.",
-  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive."
+  "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive.",
+  "Entra en la Chatarrería Espacial.": "Visit the Space Scrapyard.",
+  "Entra en el Altar de las Runas.": "Visit the Rune Altar."
 });
 
 ;
@@ -1559,7 +1571,13 @@ IDIOMA.add({
   "Visto bueno": "Stamp of approval",
   "Al saltar, abre la siguiente cerrada.": "When it jumps, it unlocks the next one.",
   "Linternín": "Torchy",
-  "Sellín": "Stampy"
+  "Sellín": "Stampy",
+  "Brazo de repuesto": "Spare arm",
+  "Al saltar, da un cambio más.": "When it jumps, gives one more swap.",
+  "Yesca siempre a mano": "Tinder at hand",
+  "Al saltar, enciende una antorcha.": "When it jumps, lights a torch.",
+  "Imantín": "Maggie",
+  "Chispín": "Sparky"
 });
 
 ;
@@ -3115,7 +3133,15 @@ IDIOMA.add({
   "Revisor de la estación": "Station inspector",
   "Formulario": "Paper Form",
   "Falta una firma.": "A signature is missing.",
-  "Jefe del archivo": "Archive boss"
+  "Jefe del archivo": "Archive boss",
+  "Chatarrería Espacial": "Space Scrapyard",
+  "Altar de las Runas": "Rune Altar",
+  "Tuercas": "Nuts",
+  "Eso aún servía.": "That still worked.",
+  "Capataz de la chatarra": "Scrapyard foreman",
+  "Almenas": "Battlements",
+  "Aquí no entra nadie.": "Nobody gets in here.",
+  "Guardián del altar": "Altar guardian"
 });
 
 ;

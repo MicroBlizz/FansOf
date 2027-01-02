@@ -73,7 +73,7 @@ function ppRuta(src) {
 // La dirección de UN dibujo de Pop (con su huella, como ppRuta): la única forma de pedirlo, para que cada dibujo tenga una sola URL y el
 // navegador no lo baje dos veces. Los dibujos están siempre en img-liso/ (PP_LISO es true; img/ solo guarda los iconos de la app). `ext` para los .webp/.svg.
 // Fondos PRESTADOS: un mundo cuyo fondo aún no está dibujado usa el de otro. Al llegar el suyo (con su ancho en img-ancho/), se borra aquí su línea.
-const PP_FONDOS_PRESTADOS = Object.freeze({ 'fondo-colados': 'fondo-feria', 'fondo-archivo': 'fondo-relojes' });
+const PP_FONDOS_PRESTADOS = Object.freeze({});
 const ppDibujoRuta = (k, ext = '.png') => ppRuta('img-liso/' + (PP_FONDOS_PRESTADOS[k] || k) + ext);
 function ppCargaUna(k, src, nueva, intento = 1) {
   return new Promise(ok => {

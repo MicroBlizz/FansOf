@@ -341,5 +341,11 @@ IDIOMA.add({
   "Carta en la manga": "Card up the sleeve",
   "Al saltar, la próxima vez eliges entre 4.": "When it jumps, next time you pick from 4.",
   "Derrapín": "Drifty",
-  "Naipín": "Cardy"
+  "Naipín": "Cardy",
+  "Vuelo suelto": "Solo flight",
+  "Al saltar, tu próximo toque va sin espejo y es gratis.": "When it jumps, your next tap isn't mirrored and it's free.",
+  "Nana de siesta": "Nap lullaby",
+  "Al saltar, duerme a la serpiente 3 toques.": "When it jumps, puts the snake to sleep for 3 taps.",
+  "Helicín": "Whirly",
+  "Manzanín": "Pippin"
 });

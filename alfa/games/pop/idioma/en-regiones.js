@@ -181,5 +181,13 @@ IDIOMA.add({
   "Rey de la pista": "King of the track",
   "Don Plantilla": "Mr. Headcount",
   "Hay cola para tu puesto.": "There's a queue for your job.",
-  "Jefe de la horda": "Horde boss"
+  "Jefe de la horda": "Horde boss",
+  "Cielo de las Islas": "Island Skies",
+  "Tablero de la Serpiente": "Snake Board",
+  "Hélice": "Propeller",
+  "Aquí vuelo yo dos veces.": "Up here I fly twice.",
+  "Piloto de las islas": "Island pilot",
+  "Flautín": "Piper",
+  "Ella baila cuando yo toco.": "She dances when I play.",
+  "Encantador de serpientes": "Snake charmer"
 });

@@ -65,6 +65,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   mec_camuflaje: 'Entra en la Estación de los Colados.', mec_orden: 'Entra en el Archivo del Papeleo.',
   mec_grua: 'Entra en la Chatarrería Espacial.', mec_muralla: 'Entra en el Altar de las Runas.',
   mec_charco: 'Entra en el Circuito de los Karts.', mec_horda: 'Entra en la Pradera de la Horda.',
+  mec_espejo: 'Entra en el Cielo de las Islas.', mec_serpiente: 'Entra en el Tablero de la Serpiente.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',

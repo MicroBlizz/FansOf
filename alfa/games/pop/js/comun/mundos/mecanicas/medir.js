@@ -19,15 +19,15 @@ const PP_MEC_MEDIR = (() => {
     const falta = p.falta.slice(), esp = p.esp && p.esp.slice(), e = PP_MEC.copia(p.e), r = PP_MEC.juega(n, mask, esp, falta, e, i);
     return { falta, esp, e, pago: p.pago + (r.gasta ? 1 : 0), plan: p.plan.concat(i), queda: golpes(falta) };
   }
-  // (sin el poder armado de la horda: se mide sin poderes, y con él un toque puede no valer)
-  const inicio = (falta, esp, e) => ({ falta: Array.from(falta), esp: esp ? Array.from(esp) : null, e: { ...PP_MEC.copia(e), poder: null }, pago: 0, plan: [], queda: golpes(falta) });
+  // (sin el poder armado de la horda ni el toque suelto del espejo: se mide sin ayudas, y con ellos un toque puede no valer)
+  const inicio = (falta, esp, e) => ({ falta: Array.from(falta), esp: esp ? Array.from(esp) : null, e: { ...PP_MEC.copia(e), poder: null, suelto: false }, pago: 0, plan: [], queda: golpes(falta) });
   // hasta vaciar el tablero eligiendo cada vez lo que más quita (un chorro de té es gratis: va delante en los empates); con `az`, a veces se despista
   function plan(n, mask, esp, falta, e, az = null) {
     let p = inicio(falta, esp, e);
     while (p.queda > 0 && p.plan.length < TOPE) {
       const hijos = jugadas(n, mask, p.esp, p.falta, p.e).map(i => prueba(n, mask, p, i));
       if (!hijos.length) break;
-      const orden = h => h.queda + (h.pago > p.pago ? 0 : -1);
+      const orden = h => h.queda - (h.e.quieta || 0) + (h.pago > p.pago ? 0 : -1);   // (la serpiente aturdida no vuelve a inflar: cuenta a favor)
       if (az && az() < DESPISTE) p = hijos[Math.floor(az() * hijos.length)];
       else {
         const mejor = Math.min(...hijos.map(orden)), v = hijos.filter(h => orden(h) === mejor);
@@ -41,10 +41,11 @@ const PP_MEC_MEDIR = (() => {
   function mide(t) {
     const { n, mk, need, esp, az, g, dif, l } = t, e = PP_MEC.nueva(n, mk, t.mec);
     const partidas = Array.from({ length: TIRADAS }, () => plan(n, mk, esp, need, e, az));
-    const mejor = [plan(n, mk, esp, need, e), ...partidas].reduce((a, b) => (b.pago < a.pago ? b : a));
+    const guia = plan(n, mk, esp, need, e), mejor = [guia, ...partidas].reduce((a, b) => (b.pago < a.pago ? b : a));
     const tiradas = partidas.map(p => p.pago), pasaCon = lim => tiradas.filter(x => x <= lim).length / tiradas.length;
     const sobra = l <= 2 && !dif ? 8 : l <= 5 && !dif ? 4 : dif ? 1 : 2;
-    const limite = Math.max(ppLimiteCercano(tiradas, ppObjetivo(g, dif), pasaCon), mejor.pago + sobra);
+    // con la serpiente, además, siguiendo la pista (la jugadora sin despistes) siempre se gana
+    const limite = Math.max(ppLimiteCercano(tiradas, ppObjetivo(g, dif), pasaCon), mejor.pago + sobra, e.ruta ? guia.pago : 0);
     return { opt: mejor.toques, minimo: mejor.pago, limite, pasa: pasaCon(limite) };
   }
   return { jugadas, plan, mide };

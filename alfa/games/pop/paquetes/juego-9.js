@@ -357,6 +357,8 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-altar': pvMarco('#c8ec9a', '#5f8f3f', 'luces', ['f-altar-antorcha', 'f-altar-runa', 'f-altar-escudo']),
   'fondo-circuito': pvMarco('#ffd0a8', '#e0506a', 'luces', ['f-circuito-trofeo', 'f-circuito-bandera', 'f-circuito-kart']),
   'fondo-horda': pvMarco('#c8ec9a', '#e07aa0', 'estrellas', ['f-horda-carta', 'f-horda-conejo', 'f-horda-cafe']),
+  'fondo-cielo': pvMarco('#bfe8f8', '#2aa0c0', 'nubes', ['f-cielo-avion', 'f-cielo-isla', 'f-cielo-nube']),
+  'fondo-serpiente': pvMarco('#c8eea0', '#d8405a', 'hojas', ['f-serpiente-manzana', 'f-serpiente-cola', 'f-serpiente-dorada']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas
@@ -1461,6 +1463,7 @@ const PP_AGENDA_DATOS = (() => {
       p('mec_camuflaje', 'Los colados', 'f-colados-linterna'), p('mec_orden', 'El papeleo', 'f-archivo-sello'),
       p('mec_grua', 'La grúa imán', 'f-chatarra-tuerca'), p('mec_muralla', 'La muralla', 'f-altar-antorcha'),
       p('mec_charco', 'Los charcos', 'f-circuito-kart'), p('mec_horda', 'Subir de nivel', 'f-horda-carta'),
+      p('mec_espejo', 'Las islas espejo', 'f-cielo-isla'), p('mec_serpiente', 'La serpiente', 'f-serpiente-manzana'),
     ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -1575,6 +1578,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   mec_camuflaje: 'Entra en la Estación de los Colados.', mec_orden: 'Entra en el Archivo del Papeleo.',
   mec_grua: 'Entra en la Chatarrería Espacial.', mec_muralla: 'Entra en el Altar de las Runas.',
   mec_charco: 'Entra en el Circuito de los Karts.', mec_horda: 'Entra en la Pradera de la Horda.',
+  mec_espejo: 'Entra en el Cielo de las Islas.', mec_serpiente: 'Entra en el Tablero de la Serpiente.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',

@@ -78,6 +78,16 @@ const PP_MEC_COMPANERO = Object.freeze({
     ppFlota(tr('¡La próxima eliges entre 4!'), null, 'medio', '#e0458f');
     return true;
   },
+  espejo: (T, e) => {
+    if (e.suelto) return false;
+    e.suelto = true; ppFlota(tr('¡Un toque suelto y gratis!'), null, 'medio', '#3a7ac0');
+    return true;
+  },
+  serpiente: (T, e) => {
+    if (!PP_MEC_ES.duerme(e)) return false;
+    ppFlota(tr('¡Dulces sueños, serpiente!'), null, 'medio', '#4a9a50');
+    return true;
+  },
 });
 // el compañero de una mecánica (`fx.mecanica`, companeros-region6.js): al saltar en un nivel de la suya, hace lo suyo.
 // false si aquí no tiene nada que hacer (salta como cualquiera)
@@ -105,6 +115,9 @@ function ppMecPista(T) {
   const charco = T.mano && !T.toques && e.charcos ? Object.keys(e.charcos).map(Number).find(i => T.up[i] && T.up[e.charcos[i]]) : undefined;
   if (charco !== undefined) return charco;   // primer nivel: la manita enseña un charco
   if (T.mano && e.muro && e.muro.length) return e.antorchas.find(i => T.up[i]) ?? null;   // primer nivel: la manita enseña las antorchas
+  if (T.mano && !T.toques && e.ruta) return PP_MEC_ES.cabeza(e);   // primer nivel: la manita enseña la cabeza
+  // con un toque suelto que en esa no haría nada, cualquiera que siga arriba
+  if (e.suelto && s !== null && !ppEfecto(T.n, T.mask, T.esp, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
   // con un poder armado que en esa no haría nada, cualquiera que siga arriba
   if (e.poder && s !== null && !PP_MEC_CH.alcance(T.n, T.mask, T.esp, e.poder, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
   if (s === null || s >= 0) return s === null ? [...T.sol][0] ?? null : s;
@@ -135,5 +148,5 @@ function ppTutorialesMecanica(d) {
   const T = PP_P && PP_P.T;
   if (!T || !T.mec || !T.mano) return;
   if (T.mec.tipo === 'grua') { T.mec.demo = true; T.pista = null; }   // primero la manita arrastrando (dibujo/mecanicas-r6-dibujo.js)
-  if (T.mec.tipo === 'muralla' || T.mec.tipo === 'charco') T.pista = ppMecPista(T);
+  if (['muralla', 'charco', 'serpiente'].includes(T.mec.tipo)) T.pista = ppMecPista(T);
 }

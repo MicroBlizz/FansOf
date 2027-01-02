@@ -150,5 +150,7 @@ IDIOMA.add({
   "La grúa imán": "The magnet crane",
   "La muralla": "The wall",
   "Los charcos": "The puddles",
-  "Subir de nivel": "Levelling up"
+  "Subir de nivel": "Levelling up",
+  "Las islas espejo": "The mirror islands",
+  "La serpiente": "The snake"
 });

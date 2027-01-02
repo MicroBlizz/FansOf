@@ -703,9 +703,9 @@ const PP_COMP_R5 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
 })() : null;
 
 ;
-// Fans of Pop · COMPAÑEROS DE LA REGIÓN 6 «Mundo Fans Of» (datos; tarea 744): uno de rescate por mundo (nivel 7 del 51 al 56), que ayuda con la
+// Fans of Pop · COMPAÑEROS DE LA REGIÓN 6 «Mundo Fans Of» (datos; tarea 744): uno de rescate por mundo (nivel 7 del 51 al 58), que ayuda con la
 // mecánica de SU mundo (`mecanica`: ppSaltaSlime, partida/toque.js). Fuera de su mundo saltan como uno normal. La página del álbum irá creciendo con
-// los mundos 57 a 60. Como la región, SOLO EN PRUEBAS. Mismo formato que companeros-region5.js.
+// los mundos 59 y 60. Como la región, SOLO EN PRUEBAS. Mismo formato que companeros-region5.js.
 'use strict';
 const PP_COMP_R6 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() => {
   const f = Object.freeze;
@@ -716,6 +716,8 @@ const PP_COMP_R6 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
     antorchaOn: f({ modo: 'N', nombre: 'Yesca siempre a mano', texto: 'Al saltar, enciende una antorcha.' }),
     trapoCharco: f({ modo: 'N', nombre: 'Trapo rápido', texto: 'Al saltar, limpia un charco.' }),
     cartaMas: f({ modo: 'N', nombre: 'Carta en la manga', texto: 'Al saltar, la próxima vez eliges entre 4.' }),
+    vueloSuelto: f({ modo: 'N', nombre: 'Vuelo suelto', texto: 'Al saltar, tu próximo toque va sin espejo y es gratis.' }),
+    nanaSerpiente: f({ modo: 'N', nombre: 'Nana de siesta', texto: 'Al saltar, duerme a la serpiente 3 toques.' }),
   });
   const a = (nombre, color, color2, pinta, fx) => f({ nombre, color, color2, pinta, fx: f(fx) });
   const DIBUJOS = f({
@@ -725,13 +727,16 @@ const PP_COMP_R6 = (typeof ppEsPruebas === 'function' && ppEsPruebas()) ? (() =>
     chispin: a('Chispín', '#a8ecc0', '#3aa070', '', { salta: 25, golpes: 1, mecanica: 'muralla' }),
     derrapin: a('Derrapín', '#ff9aa8', '#d8405a', '', { salta: 30, golpes: 1, mecanica: 'charco' }),
     naipin: a('Naipín', '#ffc4de', '#e87aa8', 'orejas', { salta: 30, golpes: 1, mecanica: 'horda' }),
+    helicin: a('Helicín', '#a8dcf8', '#3a7ac0', '', { salta: 30, golpes: 1, mecanica: 'espejo' }),
+    manzanin: a('Manzanín', '#b8ecac', '#4a9a50', '', { salta: 30, golpes: 1, mecanica: 'serpiente' }),
   });
   const i = (rar, hab) => f({ rar, pag: 'fans', hab, via: f({ t: 'rescate' }) });
   const INFO = f({ linternin: i('r', 'linternaCamu'), sellin: i('e', 'selloOk'), imantin: i('r', 'gruaMas'), chispin: i('e', 'antorchaOn'),
-    derrapin: i('r', 'trapoCharco'), naipin: i('e', 'cartaMas') });
+    derrapin: i('r', 'trapoCharco'), naipin: i('e', 'cartaMas'),
+    helicin: i('r', 'vueloSuelto'), manzanin: i('e', 'nanaSerpiente') });
   const PAGINA = f({ id: 'fans', nombre: 'Mundo Fans Of', premio: f({ monedas: 100, perlas: 0 }) });
-  // los de rescate de los mundos 51 a 56, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 50 a 55)
-  const RESCATES = f(['linternin', 'sellin', 'imantin', 'chispin', 'derrapin', 'naipin']);
+  // los de rescate de los mundos 51 a 58, en orden (PP_RESCATES, js/comun/partida/tablero.js, puestos 50 a 57)
+  const RESCATES = f(['linternin', 'sellin', 'imantin', 'chispin', 'derrapin', 'naipin', 'helicin', 'manzanin']);
   return f({ HAB, DIBUJOS, INFO, PAGINA, DONDE: f({}), RESCATES });
 })() : null;
 

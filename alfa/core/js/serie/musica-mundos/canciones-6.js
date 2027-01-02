@@ -1,4 +1,4 @@
-// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 a 56 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
+// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 a 58 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
 // código con la caja de música (instrumentos.js, `cajita`). Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet.
 // Las notas, como en core/js/serie/canciones.js.
 'use strict';
@@ -60,4 +60,22 @@
       '2 . 2 . 4 . . . 3 . 3 . 5 . . .',
       '4 . 4 . 6 . . . 5 . 5 . 7 . . .',
       '7 . 6 . 4 . 2 . 0 - - - . . . .'] } });
+  // 57 CIELO DE LAS ISLAS: ligera y flotante; cada frase se contesta a sí misma, como en espejo
+  cancionSitio('cielo', { gana: 1.45, inst: 'cajita', bpm: 96, tonic: 60, scale: 'maj', prog: [0, 3, 0, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . . . f . r . . . . . f .'), arp: arpegio('0 . 2 . 3 . 2 . 0 . 2 . 3 . 2 .'),
+    drums: { t: '..x...x...x...x.' },
+    lead: { vol: 0.21, oct: 7, seq: [
+      '4 . 5 . 7 - - . 7 . 5 . 4 - - .',
+      '3 . 4 . 5 - - . 5 . 4 . 3 - - .',
+      '4 . 5 . 7 - - . 9 . 7 . 5 - - .',
+      '4 . 2 . 1 . 2 . 0 - - - . . . .'] } });
+  // 58 TABLERO DE LA SERPIENTE: menor con truco de encantador, serpentea sin parar
+  cancionSitio('serpiente', { gana: 1.45, inst: 'cajita', bpm: 112, tonic: 57, scale: 'min', prog: [0, 3, 4, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . r f . . . r . . r f . . .'), arp: arpegio('0 . 1 . 2 . 1 . 0 . 1 . 2 . 1 .'),
+    drums: { k: 'x.....x.x.......', t: '....x.......x.x.' },
+    lead: { vol: 0.21, oct: 7, seq: [
+      '0 1 2 . 4 . 2 . 3 2 1 . 0 - . .',
+      '3 4 5 . 7 . 5 . 6 5 4 . 3 - . .',
+      '4 5 6 . 7 . 6 . 5 4 3 . 2 - . .',
+      '2 . 1 . 2 . 1 . 0 - - - . . . .'] } });
 })();

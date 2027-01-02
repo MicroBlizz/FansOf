@@ -215,5 +215,11 @@ IDIOMA.add({
   "Barre una fila": "Sweep a row",
   "¡Toca: llega el doble!": "Tap: double reach!",
   "¡Dos toques más!": "Two more taps!",
-  "¡Toca la que quieras!": "Tap any bubble!"
+  "¡Toca la que quieras!": "Tap any bubble!",
+  "Mira las dos islas antes de tocar.": "Check both islands before you tap.",
+  "¡Que no te deshaga el trabajo! Dale en la cabeza.": "Don't let it undo your work! Hit its head.",
+  "¡Un toque suelto y gratis!": "One free tap, no mirror!",
+  "¡Dulces sueños, serpiente!": "Sweet dreams, snake!",
+  "¡En la cabeza!": "Right on the head!",
+  "¡La serpiente se ha cansado!": "The snake is worn out!"
 });

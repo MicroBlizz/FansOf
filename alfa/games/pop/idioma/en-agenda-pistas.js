@@ -132,5 +132,7 @@ IDIOMA.add({
   "Entra en la Chatarrería Espacial.": "Visit the Space Scrapyard.",
   "Entra en el Altar de las Runas.": "Visit the Rune Altar.",
   "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
-  "Entra en la Pradera de la Horda.": "Visit Horde Meadow."
+  "Entra en la Pradera de la Horda.": "Visit Horde Meadow.",
+  "Entra en el Cielo de las Islas.": "Visit Island Skies.",
+  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board."
 });

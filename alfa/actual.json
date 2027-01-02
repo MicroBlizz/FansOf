@@ -1,7 +1,7 @@
 {
- "build": 2215,
- "hash": "13bbe12",
- "fecha": "2027-01-02T04:43:39Z",
+ "build": 2216,
+ "hash": "e64f955",
+ "fecha": "2027-01-02T07:14:45Z",
  "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",

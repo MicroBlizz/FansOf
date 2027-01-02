@@ -935,7 +935,13 @@ IDIOMA.add({
   "Barre una fila": "Sweep a row",
   "¡Toca: llega el doble!": "Tap: double reach!",
   "¡Dos toques más!": "Two more taps!",
-  "¡Toca la que quieras!": "Tap any bubble!"
+  "¡Toca la que quieras!": "Tap any bubble!",
+  "Mira las dos islas antes de tocar.": "Check both islands before you tap.",
+  "¡Que no te deshaga el trabajo! Dale en la cabeza.": "Don't let it undo your work! Hit its head.",
+  "¡Un toque suelto y gratis!": "One free tap, no mirror!",
+  "¡Dulces sueños, serpiente!": "Sweet dreams, snake!",
+  "¡En la cabeza!": "Right on the head!",
+  "¡La serpiente se ha cansado!": "The snake is worn out!"
 });
 
 ;
@@ -1091,7 +1097,9 @@ IDIOMA.add({
   "La grúa imán": "The magnet crane",
   "La muralla": "The wall",
   "Los charcos": "The puddles",
-  "Subir de nivel": "Levelling up"
+  "Subir de nivel": "Levelling up",
+  "Las islas espejo": "The mirror islands",
+  "La serpiente": "The snake"
 });
 
 ;
@@ -1229,7 +1237,9 @@ IDIOMA.add({
   "Entra en la Chatarrería Espacial.": "Visit the Space Scrapyard.",
   "Entra en el Altar de las Runas.": "Visit the Rune Altar.",
   "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
-  "Entra en la Pradera de la Horda.": "Visit Horde Meadow."
+  "Entra en la Pradera de la Horda.": "Visit Horde Meadow.",
+  "Entra en el Cielo de las Islas.": "Visit Island Skies.",
+  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board."
 });
 
 ;
@@ -1600,7 +1610,13 @@ IDIOMA.add({
   "Carta en la manga": "Card up the sleeve",
   "Al saltar, la próxima vez eliges entre 4.": "When it jumps, next time you pick from 4.",
   "Derrapín": "Drifty",
-  "Naipín": "Cardy"
+  "Naipín": "Cardy",
+  "Vuelo suelto": "Solo flight",
+  "Al saltar, tu próximo toque va sin espejo y es gratis.": "When it jumps, your next tap isn't mirrored and it's free.",
+  "Nana de siesta": "Nap lullaby",
+  "Al saltar, duerme a la serpiente 3 toques.": "When it jumps, puts the snake to sleep for 3 taps.",
+  "Helicín": "Whirly",
+  "Manzanín": "Pippin"
 });
 
 ;
@@ -3172,7 +3188,15 @@ IDIOMA.add({
   "Rey de la pista": "King of the track",
   "Don Plantilla": "Mr. Headcount",
   "Hay cola para tu puesto.": "There's a queue for your job.",
-  "Jefe de la horda": "Horde boss"
+  "Jefe de la horda": "Horde boss",
+  "Cielo de las Islas": "Island Skies",
+  "Tablero de la Serpiente": "Snake Board",
+  "Hélice": "Propeller",
+  "Aquí vuelo yo dos veces.": "Up here I fly twice.",
+  "Piloto de las islas": "Island pilot",
+  "Flautín": "Piper",
+  "Ella baila cuando yo toco.": "She dances when I play.",
+  "Encantador de serpientes": "Snake charmer"
 });
 
 ;

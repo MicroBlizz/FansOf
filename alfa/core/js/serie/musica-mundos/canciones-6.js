@@ -1,4 +1,4 @@
-// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 a 58 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
+// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 a 60 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
 // código con la caja de música (instrumentos.js, `cajita`). Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet.
 // Las notas, como en core/js/serie/canciones.js.
 'use strict';
@@ -78,4 +78,22 @@
       '3 4 5 . 7 . 5 . 6 5 4 . 3 - . .',
       '4 5 6 . 7 . 6 . 5 4 3 . 2 - . .',
       '2 . 1 . 2 . 1 . 0 - - - . . . .'] } });
+  // 59 LABERINTO DE LAS TORRES: juguetona y dando vueltas, que tuerce en cada esquina
+  cancionSitio('laberinto', { gana: 1.45, inst: 'cajita', bpm: 116, tonic: 58, scale: 'dor', prog: [0, 3, 0, 4], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . f . . . r . f . . . . .'), arp: arpegio('0 . 1 . 2 . 1 . 3 . 2 . 1 . 0 .'),
+    drums: { k: 'x.......x.x.....', t: '....x.......x...' },
+    lead: { vol: 0.21, oct: 7, seq: [
+      '0 . 2 . 1 . 3 . 2 . 4 - . . . .',
+      '3 . 5 . 4 . 6 . 5 . 7 - . . . .',
+      '7 . 5 . 6 . 4 . 5 . 3 - . . . .',
+      '4 . 2 . 3 . 1 . 0 - - - . . . .'] } });
+  // 60 TORRE DEL JEFAZO: marcha de final de juego, en menor, con redoble y que acaba arriba
+  cancionSitio('jefazo', { gana: 1.45, inst: 'cajita', bpm: 120, tonic: 50, scale: 'min', prog: [0, 5, 3, 4], dv: 0.45, pad: colchon(0.22),
+    bass: bajo('r . r . f . r . r . r . f . f .'), arp: arpegio('0 1 2 1 0 1 2 1 0 1 3 1 0 1 2 1'),
+    drums: { k: 'x...x...x...x...', t: '..x...x...xx..xx' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 - 0 . 4 - - . 2 . 3 . 4 - . .',
+      '5 - 5 . 7 - - . 6 . 5 . 4 - . .',
+      '3 - 4 . 5 - - . 7 . 6 . 5 - . .',
+      '4 . 5 . 6 . 7 . 7 - - - . . . .'] } });
 })();

@@ -22,8 +22,8 @@ function ppToque(i) {
   if (PP_POPS_JUEGO.alReventar(r.pops.length)) ppFlota(tr('¡Estrella de maestría!'), null, 'medio', '#e0a800');   // el pop puesto (js/comun/pops/pops-juego.js)
   ppManitaSigue(T);
   PP_PRACTICA.tras(T);   // en una práctica guiada, la manita va al siguiente paso
-  if (r.libre && r.chorro === null) ppFlota(tr('¡Gratis!'), null, 'medio', '#3a8ee6');
-  const bueno = r.golpes >= 3;   // un toque que revienta (o resquebraja) 3 o más
+  if (r.libre && r.chorro === null && !r.previa) ppFlota(tr('¡Gratis!'), null, 'medio', '#3a8ee6');
+  const bueno = !r.previa && r.golpes >= 3;   // un toque que revienta (o resquebraja) 3 o más
   if (T.combo >= 2 && bueno) { ppFxCombo(T.combo, i); ppTutoCombo(T); }
   PP_COMBO.toque(T, bueno);   // monedas, ranking de la semana, misiones y logros de combo (js/comun/combos/combos.js, tarea 396)
   ppTrasToque(T, i, r);

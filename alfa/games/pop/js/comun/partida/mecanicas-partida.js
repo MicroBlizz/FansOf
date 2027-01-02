@@ -20,6 +20,7 @@ function ppMecJuega(T, i, apaga) {
   const e = T.mec, lleno = e.te >= PP_MEC.TE_CHORRO;
   const r = PP_MEC.juega(T.n, T.mask, T.esp, T.up, e, i, apaga);
   if (!r) return null;
+  if (r.tc) ppMecTc(T, r);
   if (r.gira) {
     const sigue = new Map(e.aro.map((c, k) => [c, e.aro[(k + 1) % e.aro.length]])), a = j => (sigue.has(j) ? sigue.get(j) : j);
     const atrapados = {}; for (const [j, id] of Object.entries(T.slimes)) atrapados[a(+j)] = id;
@@ -28,6 +29,13 @@ function ppMecJuega(T, i, apaga) {
   }
   r.recien = e.tipo === 'tetera' && !lleno && e.te >= PP_MEC.TE_CHORRO;   // acaba de llenarse para un chorro
   return r;
+}
+// torre y cartas (mundos 59 y 60): con el compañero de la torre, dispara nada más colocarla; un regalo da sus toques
+function ppMecTc(T, r) {
+  const { colocada, carta } = r.tc;
+  r.previa = colocada !== undefined || !!carta;   // no es un pop: ni «¡Gratis!» ni decide la burbuja arcoíris
+  if (colocada !== undefined && typeof ppEquipoNivel === 'function' && ppEquipoNivel(T.d).some(id => ppFxDe(id).torre)) PP_MEC_TC.dispara(T.n, T.mask, T.esp, T.up, T.mec, r);
+  if (carta && carta.que === 'regalo') T.limite += PP_MEC_TC.REGALO;
 }
 // lo que queda por hacer tras una jugada
 // (antes, lo que una ayuda o un místico haya dejado al descubierto: cambian `up` sin pasar por PP_MEC.juega)
@@ -88,6 +96,11 @@ const PP_MEC_COMPANERO = Object.freeze({
     ppFlota(tr('¡Dulces sueños, serpiente!'), null, 'medio', '#4a9a50');
     return true;
   },
+  cartas: (T, e) => {
+    if (PP_MEC_TC.mira(e) < 0) return false;
+    ppFlota(tr('¡Carta vista!'), null, 'medio', '#c98a12');
+    return true;
+  },
 });
 // el compañero de una mecánica (`fx.mecanica`, companeros-region6.js): al saltar en un nivel de la suya, hace lo suyo.
 // false si aquí no tiene nada que hacer (salta como cualquiera)
@@ -109,17 +122,30 @@ function ppMecCambia(T, a, b) {
   ppMecResuelve(T); T.pista = null; ppManitaSigue(T);
   return true;
 }
+// primer nivel (`T.mano`): lo que la manita enseña de cada mecánica, o undefined si ya toca seguir la solución
+const PP_MEC_ENSENA = Object.freeze({
+  charco: (T, e) => (T.toques ? undefined : Object.keys(e.charcos).map(Number).find(i => T.up[i] && T.up[e.charcos[i]])),
+  muralla: (T, e) => (e.muro.length ? e.antorchas.find(i => T.up[i]) ?? null : undefined),
+  serpiente: (T, e) => (T.toques ? undefined : PP_MEC_ES.cabeza(e)),
+  // la carta con regalo, mientras no se haya girado ninguna
+  cartas: (T, e) => {
+    const al = T.d.mec.cartas;
+    if (T.toques || Object.keys(e.cartas).length < Object.keys(al).length) return undefined;
+    return Object.keys(e.cartas).map(Number).find(i => e.cartas[i] === 'regalo');
+  },
+});
+// la primera jugada de la solución ya no haría nada (toque suelto del espejo o poder de la horda): mejor cualquiera que siga arriba
+function ppMecEnVano(T, e, s) {
+  if (s === null) return false;
+  if (e.suelto) return !ppEfecto(T.n, T.mask, T.esp, s).some(j => T.up[j]);
+  return !!e.poder && !PP_MEC_CH.alcance(T.n, T.mask, T.esp, e.poder, s).some(j => T.up[j]);
+}
 // la casilla que se señala: la de la primera jugada; si es un chorro, la tetera y, ya inclinada, la mitad de su fila
 function ppMecPista(T) {
   const e = T.mec, s = e.sig;
-  const charco = T.mano && !T.toques && e.charcos ? Object.keys(e.charcos).map(Number).find(i => T.up[i] && T.up[e.charcos[i]]) : undefined;
-  if (charco !== undefined) return charco;   // primer nivel: la manita enseña un charco
-  if (T.mano && e.muro && e.muro.length) return e.antorchas.find(i => T.up[i]) ?? null;   // primer nivel: la manita enseña las antorchas
-  if (T.mano && !T.toques && e.ruta) return PP_MEC_ES.cabeza(e);   // primer nivel: la manita enseña la cabeza
-  // con un toque suelto que en esa no haría nada, cualquiera que siga arriba
-  if (e.suelto && s !== null && !ppEfecto(T.n, T.mask, T.esp, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
-  // con un poder armado que en esa no haría nada, cualquiera que siga arriba
-  if (e.poder && s !== null && !PP_MEC_CH.alcance(T.n, T.mask, T.esp, e.poder, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
+  const ensena = T.mano && PP_MEC_ENSENA[e.tipo] ? PP_MEC_ENSENA[e.tipo](T, e) : undefined;
+  if (ensena !== undefined) return ensena;
+  if (ppMecEnVano(T, e, s)) return T.up.findIndex(v => v > 0);
   if (s === null || s >= 0) return s === null ? [...T.sol][0] ?? null : s;
   if (!e.armada) return e.c;
   const fila = PP_MEC.fila(T.n, T.mask, -1 - s);
@@ -148,5 +174,5 @@ function ppTutorialesMecanica(d) {
   const T = PP_P && PP_P.T;
   if (!T || !T.mec || !T.mano) return;
   if (T.mec.tipo === 'grua') { T.mec.demo = true; T.pista = null; }   // primero la manita arrastrando (dibujo/mecanicas-r6-dibujo.js)
-  if (['muralla', 'charco', 'serpiente'].includes(T.mec.tipo)) T.pista = ppMecPista(T);
+  if (['muralla', 'charco', 'serpiente', 'cartas'].includes(T.mec.tipo)) T.pista = ppMecPista(T);
 }

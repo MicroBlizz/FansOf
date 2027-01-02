@@ -127,5 +127,5 @@ const PP_MEC_R6C_DIBUJO = (() => {
     if (e.suelto) chapa(c, T, 'casilla-cielo', '1', '#3a7ac0', 1);
     if (e.ruta) chapa(c, T, 'casilla-serpiente', e.quieta ? 'Zz' : String(e.energia), '#4a9a50', e.energia / T.d.mec.energia);
   }
-  return Object.freeze({ toque, espejo, serpiente, marcador });
+  return Object.freeze({ toque, espejo, serpiente, marcador, chapa });
 })();

@@ -359,6 +359,8 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-horda': pvMarco('#c8ec9a', '#e07aa0', 'estrellas', ['f-horda-carta', 'f-horda-conejo', 'f-horda-cafe']),
   'fondo-cielo': pvMarco('#bfe8f8', '#2aa0c0', 'nubes', ['f-cielo-avion', 'f-cielo-isla', 'f-cielo-nube']),
   'fondo-serpiente': pvMarco('#c8eea0', '#d8405a', 'hojas', ['f-serpiente-manzana', 'f-serpiente-cola', 'f-serpiente-dorada']),
+  'fondo-laberinto': pvMarco('#c8ec9a', '#c0508a', 'hojas', ['f-laberinto-torre', 'f-laberinto-canon', 'f-laberinto-robot']),
+  'fondo-jefazo': pvMarco('#ffd64a', '#d8405a', 'estrellas', ['f-jefazo-corona', 'f-jefazo-carta', 'f-jefazo-bandera']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas
@@ -1464,6 +1466,7 @@ const PP_AGENDA_DATOS = (() => {
       p('mec_grua', 'La grúa imán', 'f-chatarra-tuerca'), p('mec_muralla', 'La muralla', 'f-altar-antorcha'),
       p('mec_charco', 'Los charcos', 'f-circuito-kart'), p('mec_horda', 'Subir de nivel', 'f-horda-carta'),
       p('mec_espejo', 'Las islas espejo', 'f-cielo-isla'), p('mec_serpiente', 'La serpiente', 'f-serpiente-manzana'),
+      p('mec_torre', 'Tu torre', 'f-laberinto-torre'), p('mec_cartas', 'Las cartas', 'f-jefazo-carta'),
     ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -1579,6 +1582,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   mec_grua: 'Entra en la Chatarrería Espacial.', mec_muralla: 'Entra en el Altar de las Runas.',
   mec_charco: 'Entra en el Circuito de los Karts.', mec_horda: 'Entra en la Pradera de la Horda.',
   mec_espejo: 'Entra en el Cielo de las Islas.', mec_serpiente: 'Entra en el Tablero de la Serpiente.',
+  mec_torre: 'Entra en el Laberinto de las Torres.', mec_cartas: 'Entra en la Torre del Jefazo.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',

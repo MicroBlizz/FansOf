@@ -941,7 +941,13 @@ IDIOMA.add({
   "¡Un toque suelto y gratis!": "One free tap, no mirror!",
   "¡Dulces sueños, serpiente!": "Sweet dreams, snake!",
   "¡En la cabeza!": "Right on the head!",
-  "¡La serpiente se ha cansado!": "The snake is worn out!"
+  "¡La serpiente se ha cansado!": "The snake is worn out!",
+  "Elige bien el sitio de tu torre.": "Pick a good spot for your tower.",
+  "¿Regalo o trampa? ¡Gírala!": "Gift or trap? Flip it!",
+  "¡Coloca tu torre!": "Place your tower!",
+  "¡Regalo! +2 toques": "Gift! +2 taps",
+  "¡Trampa! Se inflan las de al lado": "Trap! The ones around puff back up",
+  "¡Carta vista!": "Card peeked!"
 });
 
 ;
@@ -1099,7 +1105,9 @@ IDIOMA.add({
   "Los charcos": "The puddles",
   "Subir de nivel": "Levelling up",
   "Las islas espejo": "The mirror islands",
-  "La serpiente": "The snake"
+  "La serpiente": "The snake",
+  "Tu torre": "Your tower",
+  "Las cartas": "The cards"
 });
 
 ;
@@ -1239,7 +1247,9 @@ IDIOMA.add({
   "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
   "Entra en la Pradera de la Horda.": "Visit Horde Meadow.",
   "Entra en el Cielo de las Islas.": "Visit Island Skies.",
-  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board."
+  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board.",
+  "Entra en el Laberinto de las Torres.": "Visit the Tower Maze.",
+  "Entra en la Torre del Jefazo.": "Visit Big Boss Tower."
 });
 
 ;
@@ -1616,7 +1626,13 @@ IDIOMA.add({
   "Nana de siesta": "Nap lullaby",
   "Al saltar, duerme a la serpiente 3 toques.": "When it jumps, puts the snake to sleep for 3 taps.",
   "Helicín": "Whirly",
-  "Manzanín": "Pippin"
+  "Manzanín": "Pippin",
+  "Torre cargada": "Loaded tower",
+  "Si lo llevas, tu torre dispara nada más colocarla.": "Bring it and your tower fires as soon as you place it.",
+  "Ojo de rey": "King's eye",
+  "Al saltar, mira una carta boca abajo.": "When it jumps, peeks at a face-down card.",
+  "Torrecín": "Turret",
+  "Coronín": "Crowny"
 });
 
 ;
@@ -3196,7 +3212,15 @@ IDIOMA.add({
   "Piloto de las islas": "Island pilot",
   "Flautín": "Piper",
   "Ella baila cuando yo toco.": "She dances when I play.",
-  "Encantador de serpientes": "Snake charmer"
+  "Encantador de serpientes": "Snake charmer",
+  "Laberinto de las Torres": "Tower Maze",
+  "Torre del Jefazo": "Big Boss Tower",
+  "Atajo": "Shortcut",
+  "Por aquí ya no sales.": "No way out from here.",
+  "Guardián del laberinto": "Maze keeper",
+  "El CEO coronado": "The crowned CEO",
+  "La última planta es mía.": "The top floor is mine.",
+  "Jefazo de la Torre": "Big boss of the Tower"
 });
 
 ;

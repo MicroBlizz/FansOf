@@ -152,5 +152,7 @@ IDIOMA.add({
   "Los charcos": "The puddles",
   "Subir de nivel": "Levelling up",
   "Las islas espejo": "The mirror islands",
-  "La serpiente": "The snake"
+  "La serpiente": "The snake",
+  "Tu torre": "Your tower",
+  "Las cartas": "The cards"
 });

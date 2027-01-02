@@ -347,5 +347,11 @@ IDIOMA.add({
   "Nana de siesta": "Nap lullaby",
   "Al saltar, duerme a la serpiente 3 toques.": "When it jumps, puts the snake to sleep for 3 taps.",
   "Helicín": "Whirly",
-  "Manzanín": "Pippin"
+  "Manzanín": "Pippin",
+  "Torre cargada": "Loaded tower",
+  "Si lo llevas, tu torre dispara nada más colocarla.": "Bring it and your tower fires as soon as you place it.",
+  "Ojo de rey": "King's eye",
+  "Al saltar, mira una carta boca abajo.": "When it jumps, peeks at a face-down card.",
+  "Torrecín": "Turret",
+  "Coronín": "Crowny"
 });

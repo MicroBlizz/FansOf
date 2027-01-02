@@ -126,6 +126,8 @@ const PP_TUTO = {
   mec_horda: [{ t: '¡Subes de nivel! Elige tu poder.' }],
   mec_espejo: [{ t: 'Mira las dos islas antes de tocar.' }],
   mec_serpiente: [{ t: '¡Que no te deshaga el trabajo! Dale en la cabeza.' }],
+  mec_torre: [{ t: 'Elige bien el sitio de tu torre.' }],
+  mec_cartas: [{ t: '¿Regalo o trampa? ¡Gírala!' }],
   // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
   pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
   pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],

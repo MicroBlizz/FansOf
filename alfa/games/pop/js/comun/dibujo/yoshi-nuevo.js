@@ -32,6 +32,8 @@ const PP_YOSHI = (() => {
     'archivo-nivel': [0, 0.005], 'archivo-vs': [-0.007, 0.028],
     'chatarra-nivel': [-0.006, -0.012], 'chatarra-vs': [-0.006, 0.028],
     'altar-nivel': [-0.001, -0.001], 'altar-vs': [0, 0.031],
+    'circuito-nivel': [-0.011, -0.011], 'circuito-vs': [-0.002, 0.027],
+    'horda-nivel': [-0.005, -0.007], 'horda-vs': [-0.003, 0.029],
   });
   const ruta = src => (typeof NUCLEO !== 'undefined' && NUCLEO.ruta ? NUCLEO.ruta(src) : src);   // con su huella o su ?v= (ADR 276); en los tests, sin core, tal cual
   // lo pide la carga en tandas (PP_CARGA.una: no repite lo que ya llegó ni lo que ya baja); sin ella (los tests de esto solo), directo
@@ -79,11 +81,12 @@ const PP_YOSHI = (() => {
     otono: ['bellota', 'calabaza', 'farolillo', 'hoja'], luna: ['farol', 'luna', 'pastel', 'taza'],
     cometas: ['cometa', 'concha', 'gaviota', 'viento'], arbol: ['columpio', 'hoja', 'linterna', 'nido'],
   });
-  // LA REGIÓN 6 «MUNDO FANS OF» (tarea 744): camino, cositas y marco de los mundos 51 a 54 (herramientas/comfyui/pop/preparar_region6.py) y su fondo
+  // LA REGIÓN 6 «MUNDO FANS OF» (tarea 744): camino, cositas y marco de los mundos 51 a 56 (herramientas/comfyui/pop/preparar_region6.py) y su fondo
   // propio (ancho: preparar_fondos_anchos.py). Solo existe en pruebas (js/comun/mundos/regiones/r06-mundo-fans-of.js)
-  const fans = Object.freeze(['colados', 'archivo', 'chatarra', 'altar']);
+  const fans = Object.freeze(['colados', 'archivo', 'chatarra', 'altar', 'circuito', 'horda']);
   const flotasFans = Object.freeze({ colados: ['brocha', 'carta', 'galleta', 'linterna'], archivo: ['archivador', 'clip', 'hoja', 'sello'],
-    chatarra: ['cohete', 'estrella', 'nave', 'tuerca'], altar: ['antorcha', 'escudo', 'espada', 'runa'] });
+    chatarra: ['cohete', 'estrella', 'nave', 'tuerca'], altar: ['antorcha', 'escudo', 'espada', 'runa'],
+    circuito: ['bandera', 'kart', 'neumatico', 'trofeo'], horda: ['cafe', 'carta', 'conejo', 'corbata'] });
   const mundos = Object.freeze([...nuevos, ...pixeles, ...profundos, ...estaciones, ...fans]);   // todos los que traen camino propio: regiones 2 a 6
   const prueba = { w: null };
   const mundoDe = fondo => String(fondo).replace('fondo-', '');
@@ -147,7 +150,7 @@ const PP_YOSHI = (() => {
     selva: '#573f1e', desierto: '#919750', volcan: '#834f37', aurora: '#798e8e', tesoro: '#603b21', juguetes: '#6f7056', biblioteca: '#6d211b', arcade: '#5f615e', castillo: '#696969',
     nebulosa: '#938c84', anillos: '#9c9874', meteoritos: '#977d6a', estacion: '#909191', cometa: '#869297', asteroides: '#866968', agujero: '#56867d',
     galaxia: '#988284', 'jardin-estrellas': '#547c67', portal: '#243e5f',
-    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a', colados: '#c98aa8', archivo: '#a89a86', chatarra: '#8a4a48', altar: '#7faf52',
+    nevada: '#6395b5', chocolate: '#8c614b', relojes: '#ac903d', carrusel: '#a98c5f', te: '#a49258', granja: '#af883a', otono: '#a76e36', luna: '#aaa562', cometas: '#ae8655', arbol: '#d0903a', colados: '#c98aa8', archivo: '#a89a86', chatarra: '#8a4a48', altar: '#7faf52', circuito: '#d0607a', horda: '#6f9440',
   });
   // el camino de un mundo por su fondo ('fondo-feria' → 'feria'), o null si no tiene
   const camino = fondo => { const w = mundoDe(fondo); return caminos.includes(w) || mundos.includes(w) ? w : null; };

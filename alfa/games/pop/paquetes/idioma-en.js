@@ -922,7 +922,20 @@ IDIOMA.add({
   "¡Antorcha encendida!": "Torch lit!",
   "¡Se abre la muralla!": "The wall opens!",
   "¡No quedan cambios!": "No swaps left!",
-  "¡Arrastra una burbuja!": "Drag a bubble!"
+  "¡Arrastra una burbuja!": "Drag a bubble!",
+  "¡Cuidado, resbala! Mira la flecha.": "Careful, it's slippery! Follow the arrow.",
+  "¡Subes de nivel! Elige tu poder.": "Level up! Pick your power.",
+  "¡Charco limpio!": "Puddle cleaned!",
+  "¡La próxima eliges entre 4!": "Next time you pick from 4!",
+  "¡Subes de nivel!": "Level up!",
+  "Elige tu poder.": "Pick your power.",
+  "Doble cruz": "Double cross",
+  "+2 toques": "+2 taps",
+  "Pop en una": "Pop any one",
+  "Barre una fila": "Sweep a row",
+  "¡Toca: llega el doble!": "Tap: double reach!",
+  "¡Dos toques más!": "Two more taps!",
+  "¡Toca la que quieras!": "Tap any bubble!"
 });
 
 ;
@@ -1076,7 +1089,9 @@ IDIOMA.add({
   "Los colados": "The gatecrashers",
   "El papeleo": "The paperwork",
   "La grúa imán": "The magnet crane",
-  "La muralla": "The wall"
+  "La muralla": "The wall",
+  "Los charcos": "The puddles",
+  "Subir de nivel": "Levelling up"
 });
 
 ;
@@ -1212,7 +1227,9 @@ IDIOMA.add({
   "Entra en la Estación de los Colados.": "Visit Gatecrasher Station.",
   "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive.",
   "Entra en la Chatarrería Espacial.": "Visit the Space Scrapyard.",
-  "Entra en el Altar de las Runas.": "Visit the Rune Altar."
+  "Entra en el Altar de las Runas.": "Visit the Rune Altar.",
+  "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
+  "Entra en la Pradera de la Horda.": "Visit Horde Meadow."
 });
 
 ;
@@ -1577,7 +1594,13 @@ IDIOMA.add({
   "Yesca siempre a mano": "Tinder at hand",
   "Al saltar, enciende una antorcha.": "When it jumps, lights a torch.",
   "Imantín": "Maggie",
-  "Chispín": "Sparky"
+  "Chispín": "Sparky",
+  "Trapo rápido": "Quick rag",
+  "Al saltar, limpia un charco.": "When it jumps, cleans a puddle.",
+  "Carta en la manga": "Card up the sleeve",
+  "Al saltar, la próxima vez eliges entre 4.": "When it jumps, next time you pick from 4.",
+  "Derrapín": "Drifty",
+  "Naipín": "Cardy"
 });
 
 ;
@@ -3141,7 +3164,15 @@ IDIOMA.add({
   "Capataz de la chatarra": "Scrapyard foreman",
   "Almenas": "Battlements",
   "Aquí no entra nadie.": "Nobody gets in here.",
-  "Guardián del altar": "Altar guardian"
+  "Guardián del altar": "Altar guardian",
+  "Circuito de los Karts": "Kart Circuit",
+  "Pradera de la Horda": "Horde Meadow",
+  "Bólido": "Speedster",
+  "A mí no me adelanta nadie.": "Nobody overtakes me.",
+  "Rey de la pista": "King of the track",
+  "Don Plantilla": "Mr. Headcount",
+  "Hay cola para tu puesto.": "There's a queue for your job.",
+  "Jefe de la horda": "Horde boss"
 });
 
 ;

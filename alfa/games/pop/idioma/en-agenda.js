@@ -148,5 +148,7 @@ IDIOMA.add({
   "Los colados": "The gatecrashers",
   "El papeleo": "The paperwork",
   "La grúa imán": "The magnet crane",
-  "La muralla": "The wall"
+  "La muralla": "The wall",
+  "Los charcos": "The puddles",
+  "Subir de nivel": "Levelling up"
 });

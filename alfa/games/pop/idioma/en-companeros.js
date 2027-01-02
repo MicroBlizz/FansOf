@@ -335,5 +335,11 @@ IDIOMA.add({
   "Yesca siempre a mano": "Tinder at hand",
   "Al saltar, enciende una antorcha.": "When it jumps, lights a torch.",
   "Imantín": "Maggie",
-  "Chispín": "Sparky"
+  "Chispín": "Sparky",
+  "Trapo rápido": "Quick rag",
+  "Al saltar, limpia un charco.": "When it jumps, cleans a puddle.",
+  "Carta en la manga": "Card up the sleeve",
+  "Al saltar, la próxima vez eliges entre 4.": "When it jumps, next time you pick from 4.",
+  "Derrapín": "Drifty",
+  "Naipín": "Cardy"
 });

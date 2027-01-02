@@ -6,4 +6,6 @@ PP_JEFES.registra([
   { id: 'jefe-archivo', mundo: 'archivo', mania: 'candado', nombre: 'Formulario', color: '#d8d0f0', color2: '#e8708a', frase: 'Falta una firma.', titulo: 'Jefe del archivo' },
   { id: 'jefe-chatarra', mundo: 'chatarra', mania: 'duras', nombre: 'Tuercas', color: '#a8d8f0', color2: '#e07a00', frase: 'Eso aún servía.', titulo: 'Capataz de la chatarra' },
   { id: 'jefe-altar', mundo: 'altar', mania: 'dosfilas', nombre: 'Almenas', color: '#a8c8f0', color2: '#3a4a7a', frase: 'Aquí no entra nadie.', titulo: 'Guardián del altar' },
+  { id: 'jefe-circuito', mundo: 'circuito', mania: 'rebrote', nombre: 'Bólido', color: '#ffb0a0', color2: '#d8405a', frase: 'A mí no me adelanta nadie.', titulo: 'Rey de la pista' },
+  { id: 'jefe-horda', mundo: 'horda', mania: 'duras', nombre: 'Don Plantilla', color: '#c8e4f0', color2: '#d8405a', frase: 'Hay cola para tu puesto.', titulo: 'Jefe de la horda' },
 ]);

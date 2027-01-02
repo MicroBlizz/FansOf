@@ -10,7 +10,7 @@ const PP_MEC_MEDIR = (() => {
     for (let i = 0; i < n * n; i++) {
       if (!mask[i] || i === PP_MEC.objeto(e) || !PP_MEC.tocable(e, falta, i)) continue;
       const dir = PP_MEC.direccion(n, mask, e, i);
-      if ((dir ? PP_MEC.camino(n, mask, e, dir).celdas : PP_MEC.alcanza(e, falta, ppEfecto(n, mask, esp, i))).some(j => falta[j] > 0)) v.push(i);
+      if ((dir ? PP_MEC.camino(n, mask, e, dir).celdas : PP_MEC.alcanza(e, falta, PP_MEC.efecto(n, mask, esp, e, falta, i))).some(j => falta[j] > 0)) v.push(i);
     }
     if (e.tipo === 'tetera' && e.te >= PP_MEC.TE_CHORRO) for (let y = 0; y < n; y++) if (PP_MEC.fila(n, mask, y).some(j => falta[j] > 0)) v.push(-1 - y);
     return v;
@@ -19,7 +19,8 @@ const PP_MEC_MEDIR = (() => {
     const falta = p.falta.slice(), esp = p.esp && p.esp.slice(), e = PP_MEC.copia(p.e), r = PP_MEC.juega(n, mask, esp, falta, e, i);
     return { falta, esp, e, pago: p.pago + (r.gasta ? 1 : 0), plan: p.plan.concat(i), queda: golpes(falta) };
   }
-  const inicio = (falta, esp, e) => ({ falta: Array.from(falta), esp: esp ? Array.from(esp) : null, e: PP_MEC.copia(e), pago: 0, plan: [], queda: golpes(falta) });
+  // (sin el poder armado de la horda: se mide sin poderes, y con él un toque puede no valer)
+  const inicio = (falta, esp, e) => ({ falta: Array.from(falta), esp: esp ? Array.from(esp) : null, e: { ...PP_MEC.copia(e), poder: null }, pago: 0, plan: [], queda: golpes(falta) });
   // hasta vaciar el tablero eligiendo cada vez lo que más quita (un chorro de té es gratis: va delante en los empates); con `az`, a veces se despista
   function plan(n, mask, esp, falta, e, az = null) {
     let p = inicio(falta, esp, e);

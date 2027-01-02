@@ -1,8 +1,9 @@
 // Fans of Pop · REGIÓN 6, «Mundo Fans Of» (mundos 51 a 60; tarea 744). Cada mundo trae su mecánica (PP_MEC, mundos/mecanicas/mecanicas.js; la pone el
 // truco `fans`, regiones/trucos.js): el 51, el CAMUFLAJE (burbujas escondidas); el 52, los EXPEDIENTES EN ORDEN (numeradas 1, 2 y 3); el 53, la GRÚA IMÁN
-// (arrastrar para cambiar dos vecinas); el 54, la MURALLA Y LAS ANTORCHAS. Mezclan
+// (arrastrar para cambiar dos vecinas); el 54, la MURALLA Y LAS ANTORCHAS; el 55,
+// el CHARCO DE ACEITE; el 56, SUBES DE NIVEL (un poder a elegir cada 25 burbujas). Mezclan
 // las especiales de siempre, cada vez más. Tableros de 16x16 (Pepins), con las formas de js/comun/dibujo/formas-region6.js.
-// VA A MEDIAS: solo están del 51 al 54; los mundos 55 a 60 se añaden al final de esta lista (los números de nivel no cambian).
+// VA A MEDIAS: solo están del 51 al 56; los mundos 57 a 60 se añaden al final de esta lista (los números de nivel no cambian).
 // SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js). Mismas claves que la región 5 (r05-pueblo-estaciones.js).
 'use strict';
 if (ppEsPruebas()) ppRegistraRegion(6, [
@@ -10,4 +11,6 @@ if (ppEsPruebas()) ppRegistraRegion(6, [
   { nombre: 'Archivo del Papeleo', art: 'el', fondo: 'fondo-archivo', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 52: expedientes
   { nombre: 'Chatarrería Espacial', art: 'la', fondo: 'fondo-chatarra', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 53: grúa imán
   { nombre: 'Altar de las Runas', art: 'el', fondo: 'fondo-altar', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 54: muralla y antorchas
+  { nombre: 'Circuito de los Karts', art: 'el', fondo: 'fondo-circuito', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 55: charco de aceite
+  { nombre: 'Pradera de la Horda', art: 'la', fondo: 'fondo-horda', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 56: subes de nivel
 ], { aMedias: true });

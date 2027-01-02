@@ -130,5 +130,7 @@ IDIOMA.add({
   "Entra en la Estación de los Colados.": "Visit Gatecrasher Station.",
   "Entra en el Archivo del Papeleo.": "Visit the Paperwork Archive.",
   "Entra en la Chatarrería Espacial.": "Visit the Space Scrapyard.",
-  "Entra en el Altar de las Runas.": "Visit the Rune Altar."
+  "Entra en el Altar de las Runas.": "Visit the Rune Altar.",
+  "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
+  "Entra en la Pradera de la Horda.": "Visit Horde Meadow."
 });

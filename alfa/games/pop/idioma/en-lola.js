@@ -202,5 +202,18 @@ IDIOMA.add({
   "¡Antorcha encendida!": "Torch lit!",
   "¡Se abre la muralla!": "The wall opens!",
   "¡No quedan cambios!": "No swaps left!",
-  "¡Arrastra una burbuja!": "Drag a bubble!"
+  "¡Arrastra una burbuja!": "Drag a bubble!",
+  "¡Cuidado, resbala! Mira la flecha.": "Careful, it's slippery! Follow the arrow.",
+  "¡Subes de nivel! Elige tu poder.": "Level up! Pick your power.",
+  "¡Charco limpio!": "Puddle cleaned!",
+  "¡La próxima eliges entre 4!": "Next time you pick from 4!",
+  "¡Subes de nivel!": "Level up!",
+  "Elige tu poder.": "Pick your power.",
+  "Doble cruz": "Double cross",
+  "+2 toques": "+2 taps",
+  "Pop en una": "Pop any one",
+  "Barre una fila": "Sweep a row",
+  "¡Toca: llega el doble!": "Tap: double reach!",
+  "¡Dos toques más!": "Two more taps!",
+  "¡Toca la que quieras!": "Tap any bubble!"
 });

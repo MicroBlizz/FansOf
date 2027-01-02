@@ -1,8 +1,8 @@
 {
- "build": 2214,
- "hash": "58b3510",
- "fecha": "2027-01-02T04:26:44Z",
- "mensaje": "El test de las guías de juegos no cuenta el catálogo como guía",
+ "build": 2215,
+ "hash": "13bbe12",
+ "fecha": "2027-01-02T04:43:39Z",
+ "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

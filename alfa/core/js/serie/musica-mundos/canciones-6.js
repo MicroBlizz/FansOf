@@ -1,4 +1,4 @@
-// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 a 54 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
+// Fans Of · CANCIONES DE SITIOS (6; nacieron para los mundos 51 a 56 de Fans of Pop, región «Mundo Fans Of», tarea 744): una por sitio, hecha por
 // código con la caja de música (instrumentos.js, `cajita`). Quedan en TRACKS como 'mundo-<clave>' y cualquier juego las toca con musicSet.
 // Las notas, como en core/js/serie/canciones.js.
 'use strict';
@@ -42,4 +42,22 @@
       '5 - - . 4 . 2 . 3 - - - . . . .',
       '6 - - . 4 . 6 . 7 - - - . . . .',
       '4 . 2 . 3 . 1 . 0 - - - - . . .'] } });
+  // 55 CIRCUITO DE LOS KARTS: mayor y a todo gas, con un derrape al final de cada vuelta
+  cancionSitio('circuito', { gana: 1.45, inst: 'cajita', bpm: 128, tonic: 55, scale: 'maj', prog: [0, 3, 4, 0], dv: 0.4, pad: colchon(),
+    bass: bajo('r . f . r . f . r . f . r . f .'), arp: arpegio('0 . 2 . 1 . 2 . 0 . 2 . 1 . 2 .'),
+    drums: { k: 'x...x...x...x...', t: '..x...x...x...xx' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 2 . 4 . 4 . 5 . 4 . 2 - . .',
+      '3 . 5 . 7 . 7 . 6 . 5 . 3 - . .',
+      '4 . 6 . 7 - 6 . 4 . 6 . 7 - . .',
+      '4 . 3 . 2 . 1 . 0 - - - . . . .'] } });
+  // 56 PRADERA DE LA HORDA: marcha alegre de oficina que va a más, como quien sube de nivel
+  cancionSitio('horda', { gana: 1.45, inst: 'cajita', bpm: 108, tonic: 53, scale: 'maj', prog: [0, 4, 5, 3], dv: 0.4, pad: colchon(),
+    bass: bajo('r . . . f . . . r . . . f . . .'), arp: arpegio('0 . 1 . 2 . 3 . 0 . 1 . 2 . 3 .'),
+    drums: { k: 'x...x...x...x...', t: '....x.......x.x.' },
+    lead: { vol: 0.21, oct: 14, seq: [
+      '0 . 0 . 2 . . . 1 . 1 . 3 . . .',
+      '2 . 2 . 4 . . . 3 . 3 . 5 . . .',
+      '4 . 4 . 6 . . . 5 . 5 . 7 . . .',
+      '7 . 6 . 4 . 2 . 0 - - - . . . .'] } });
 })();

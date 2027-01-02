@@ -173,5 +173,13 @@ IDIOMA.add({
   "Capataz de la chatarra": "Scrapyard foreman",
   "Almenas": "Battlements",
   "Aquí no entra nadie.": "Nobody gets in here.",
-  "Guardián del altar": "Altar guardian"
+  "Guardián del altar": "Altar guardian",
+  "Circuito de los Karts": "Kart Circuit",
+  "Pradera de la Horda": "Horde Meadow",
+  "Bólido": "Speedster",
+  "A mí no me adelanta nadie.": "Nobody overtakes me.",
+  "Rey de la pista": "King of the track",
+  "Don Plantilla": "Mr. Headcount",
+  "Hay cola para tu puesto.": "There's a queue for your job.",
+  "Jefe de la horda": "Horde boss"
 });

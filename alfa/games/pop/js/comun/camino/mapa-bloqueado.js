@@ -47,5 +47,5 @@ const PP_BLOQUEADO = (() => {
     c.lineWidth = s * 0.05; c.beginPath(); c.arc(0, s * 0.2, s * 0.09, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();   // la sonrisa
     c.restore();
   }
-  return Object.freeze({ pinta, candado });
+  return Object.freeze({ pinta, candado, dibujoDeMundo });
 })();

@@ -2050,16 +2050,19 @@ function ppDmCeldasLinea(n, nombre) {
   }
   return out;
 }
-// el candado de la línea cerrada: el kawaii de todo Pop (img-liso/candado.svg; Daniel eligió la opción B el 06-12-2026, tarea 673). Se pide
-// la primera vez que hace falta y se pinta en cuanto llega (el lienzo se repinta cada fotograma); sin navegador (los tests), nada
+// el candado de la línea cerrada: el de peluche del mundo del jefe (img-liso/cd-<mundo>.png, como el camino; Daniel eligió la opción B el
+// 02-01-2027, tarea 1092). Mientras no llega, el kawaii de todo Pop (img-liso/candado.svg, tarea 673). Cada uno se pide la primera vez que hace
+// falta y se pinta en cuanto llega (el lienzo se repinta cada fotograma); sin navegador (los tests), nada
 const PP_DM_CANDADO = { im: null };
-function ppDmCandado(c, x, y, s) {
+function ppDmCandado(c, x, y, s, fondo) {
+  const k = s * 1.5, suyo = fondo ? PP_BLOQUEADO.dibujoDeMundo(fondo) : null;
+  if (suyo) { c.drawImage(suyo, x - k / 2, y - k / 2, k, k); return; }
   if (!PP_DM_CANDADO.im && typeof Image !== 'undefined') {
     const im = PP_DM_CANDADO.im = new Image();
     im.onerror = () => setTimeout(() => { PP_DM_CANDADO.im = null; }, 1000);   // si falla (la red del móvil), se vuelve a pedir al cabo de 1 s
     im.src = ppDibujoRuta('candado', '.svg');
   }
-  const im = PP_DM_CANDADO.im, k = s * 1.5;
+  const im = PP_DM_CANDADO.im;
   if (im && im.complete && im.naturalWidth) c.drawImage(im, x - k / 2, y - k / 2, k, k);
 }
 function ppDmPintaCandado(c, T, g) {
@@ -2068,7 +2071,7 @@ function ppDmPintaCandado(c, T, g) {
   c.save(); c.fillStyle = 'rgba(255,110,181,0.30)';   // velo rosa, nada de lila (tarea 673)
   for (const i of celdas) { const [x, y] = ppCentro(g, i); c.beginPath(); c.arc(x, y, g.celda * 0.46, 0, Math.PI * 2); c.fill(); }
   c.restore();
-  const [x, y] = ppCentro(g, celdas[0]); ppDmCandado(c, x - g.celda * 0.36, y - g.celda * 0.32, g.celda * 0.42);
+  const [x, y] = ppCentro(g, celdas[0]); ppDmCandado(c, x - g.celda * 0.36, y - g.celda * 0.32, g.celda * 0.42, T.d ? ppFondoDeNivel(T.d) : null);
 }
 function ppDmPintaDorada(c, T, g, t) {
   const i = T.nim.dm.e.dorada; if (i === null || i === undefined || !T.up[i]) return;

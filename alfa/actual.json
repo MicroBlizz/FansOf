@@ -1,8 +1,8 @@
 {
- "build": 2222,
- "hash": "16890e7",
- "fecha": "2027-01-02T15:50:13Z",
- "mensaje": "Mapas al día (mapa.py, lo hace subir.py: ADR 432)",
+ "build": 2223,
+ "hash": "e0b4216",
+ "fecha": "2027-01-02T20:05:00Z",
+ "mensaje": "Pop · región 6: el SQL de la casita pasa a 371 (el 370 lo cogió otro hilo)",
  "juegos": {
   "air": "0.3.0",
   "armada": "0.0.6",

@@ -49,7 +49,7 @@ function ppTrajeFicha(t, id) {
     fila.append(ppTrajeBoton(id, null, puesto), ...lista.map(g => ppTrajeBoton(id, g, puesto)));
     caja.appendChild(fila);
   }
-  const sig = PP_TRAJE_R.GORROS.find(g => !lista.includes(g.id));
+  const sig = PP_TRAJE_R.GORROS.find(g => !lista.includes(g.id) && PP_MUNDOS[g.mundo]);
   if (sig) caja.appendChild(ppPfEl('small', '', ppEsc(tr('Supera el mundo {m} y ganas: {g}', { m: tr(PP_MUNDOS[sig.mundo].nombre), g: tr(sig.nombre) }))));
   t.appendChild(caja);
 }

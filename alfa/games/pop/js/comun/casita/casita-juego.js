@@ -13,7 +13,7 @@ const PP_CASITA = (() => {
     return Array.from({ length: PP_MUNDOS[i].niveles }, (_, k) => mejor[desde + k]).every(v => v >= 3);
   }
   function mundos() {
-    const con = f => M.MUNDOS.filter((m, i) => i < PP_MUNDOS.length && f(i)).map(m => m.id);
+    const con = f => M.MUNDOS.filter(m => m.n < PP_MUNDOS.length && f(m.n)).map(m => m.id);
     return { superados: con(PP_TRAJE.superado), perfectos: con(perfecto), comprados: comprados() };
   }
   const ganados = () => (ppEsPruebas() ? [...R.ganados(estrellas()), ...M.ganados(mundos())] : []);

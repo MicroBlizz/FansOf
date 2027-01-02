@@ -2,7 +2,8 @@
 // dorada y su pack, la compra con perlas y el aviso de mueble nuevo al ganar. Aquí solo se pinta y se pregunta.
 'use strict';
 // mundos cuyos muebles ya tienen dibujo propio (img-liso/cs-<hueco>-m<mundo>.png); el resto usa uno de estrellas teñido
-const PP_CASITA_DIBUJADOS = Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio']);
+const PP_CASITA_DIBUJADOS = Object.freeze(['jardin', 'pasteleria', 'heladeria', 'playa', 'feria', 'nubes', 'bosque', 'mar', 'sakura', 'espacio',
+  'colados', 'archivo', 'chatarra', 'altar', 'circuito', 'horda', 'cielo', 'serpiente', 'laberinto', 'jefazo']);
 const PP_CASITA_M = { mundo: 'jardin' };
 const PP_CASITA_ERRORES = Object.freeze({ no_existe: 'Aún no está a la venta.', no_se_vende: 'Aún no está a la venta.' });
 // el dibujo de un mueble; la pared y el suelo, que no son dibujos, salen como una muestra de sus dos colores
@@ -69,6 +70,13 @@ function ppCasitaDeMundo(t, m, tiene) {
   t.appendChild(ppCasitaPremio('Pack de la habitación', piezas,
     tiene.pack ? ppCasitaBotonPon('PONER TODO', () => ppCasitaPonTodo(m)) : ppCasitaBotonPerlas('pack', m, 'PACK')));
 }
+// con veinte mundos la fila no cabe: al repintar se queda a la vista el elegido
+function ppCasitaCentra(fila) {
+  requestAnimationFrame(() => {   // un cuadro después, cuando la fila ya tiene medidas
+    const b = fila.querySelector('.pp-on');
+    if (b) fila.scrollLeft = b.offsetLeft - fila.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2;   // sin getBoundingClientRect: la ventana entra agrandándose
+  });
+}
 function ppCasitaMundos(t) {
   const estado = PP_CASITA.mundos();
   t.appendChild(ppPfEl('h3', 'pp-casa-titulo', ppEsc(tr('Muebles de cada mundo'))));
@@ -81,6 +89,7 @@ function ppCasitaMundos(t) {
     fila.appendChild(b);
   }
   t.appendChild(fila);
+  ppCasitaCentra(fila);
   const m = PP_CASITA_MUNDOS_R.porId(PP_CASITA_M.mundo);
   ppCasitaDeMundo(t, m, PP_CASITA_MUNDOS_R.de(estado, m.id));
 }

@@ -8,6 +8,10 @@ const PP_TRAJE_R = (() => {
     ['flor', 'Margarita', 0], ['chef', 'Gorro de chef', 1], ['helado', 'Bola de helado', 2], ['paja', 'Sombrero de playa', 3],
     ['fiesta', 'Gorro de feria', 4], ['aureola', 'Aureola', 5], ['corona', 'Corona de flores', 6], ['marinero', 'Gorro de marinero', 7],
     ['lazo', 'Lazo de cerezo', 8], ['antenas', 'Antenas de estrellas', 9],
+    // la región 6 (mundos 51 a 60, tarea 744; solo en pruebas)
+    ['revisor', 'Gorra de revisor', 50], ['visera', 'Visera de oficina', 51], ['obra', 'Casco de obra', 52],
+    ['yelmo', 'Yelmo con penacho', 53], ['casco', 'Casco de carreras', 54], ['auriculares', 'Auriculares de oficina', 55],
+    ['aviador', 'Gorro de aviador', 56], ['manzana', 'Gorro manzana', 57], ['torre', 'Sombrero torre', 58], ['realeza', 'Corona real', 59],
   ].map(([id, nombre, mundo]) => Object.freeze({ id, nombre, mundo })));
   const existe = g => GORROS.some(x => x.id === g);
   const ganados = superado => GORROS.filter(g => superado(g.mundo)).map(g => g.id);

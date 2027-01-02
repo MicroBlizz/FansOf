@@ -1,6 +1,6 @@
 // Fans of Pop · el DIBUJO de las mecánicas de los mundos 53 y 54 (tarea 744): la grúa imán (el contador, las dos burbujas que se van a cambiar, el
-// destello del cambio y la manita que enseña a arrastrar) y la muralla con sus antorchas. La antorcha es la cosita f-altar-antorcha de Yoshi; si no
-// ha llegado, se pinta aquí. Las reglas, en mundos/mecanicas/mecanicas.js. Lo llaman mecanicas-dibujo.js y partida/grua.js.
+// destello del cambio y la manita que enseña a arrastrar) y la muralla con sus antorchas. La antorcha es la cosita f-altar-antorcha de Yoshi (pálida
+// hasta que se revienta su burbuja; después, encendida); si no ha llegado, se pinta aquí. Las reglas, en mundos/mecanicas/mecanicas.js. Lo llaman mecanicas-dibujo.js y partida/grua.js.
 'use strict';
 const PP_MEC_R6_DIBUJO = (() => {
   const CAMBIO = 0.35, IMAN = '#e8364f', TINTA = '#4a2a6a';
@@ -84,19 +84,38 @@ const PP_MEC_R6_DIBUJO = (() => {
       c.fillStyle = color; c.fill();
     }
   }
-  // una antorcha en su casilla: apagada mientras la burbuja sigue arriba (encima de ella, con un aro que la marca); al reventar, encendida
-  function antorcha(c, T, g, i, t) {
-    const [x, y] = ppCentro(g, i), s = g.celda, encendida = !T.up[i], im = PP_IMG['f-altar-antorcha'];
-    c.save();
-    if (encendida) { circulo(c, x, y, s * (0.75 + 0.06 * Math.sin(t * 6))); c.fillStyle = 'rgba(255,190,60,0.4)'; c.fill(); }
-    else { circulo(c, x, y, s * (0.72 + 0.07 * Math.sin(t * 5))); c.fillStyle = '#ffd64a'; c.fill(); c.lineWidth = s * 0.2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = s * 0.11; c.strokeStyle = '#e8364f'; c.stroke(); }
-    if (encendida && im) { const h = s * 1.5, w = h * im.width / im.height; c.drawImage(im, x - w / 2, y - h * 0.65, w, h); }
-    else {
-      c.beginPath(); c.moveTo(x - s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.12, y + s * 0.62); c.lineTo(x - s * 0.12, y + s * 0.62); c.closePath();
-      c.fillStyle = '#b8743a'; c.fill(); c.lineWidth = s * 0.1; c.strokeStyle = '#5a2a1a'; c.stroke();
-      if (encendida) llama(c, x, y - s * 0.4, s * 0.42, t);
-      else { circulo(c, x, y - s * 0.26, s * 0.23); c.fillStyle = '#4a3a4a'; c.fill(); c.stroke(); }
+  // la antorcha de Yoshi con alto `h`, centrada en (x, y); si el dibujo no ha llegado, la pintada por código (apagada o con llama)
+  function palo(c, x, y, h, encendida, t) {
+    const im = PP_IMG['f-altar-antorcha'];
+    if (im) { const w = h * im.width / im.height; c.drawImage(im, x - w / 2, y - h / 2, w, h); return; }
+    const s = h / 1.35;
+    c.beginPath(); c.moveTo(x - s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.12, y + s * 0.62); c.lineTo(x - s * 0.12, y + s * 0.62); c.closePath();
+    c.fillStyle = '#b8743a'; c.fill(); c.lineWidth = s * 0.1; c.strokeStyle = '#5a2a1a'; c.stroke();
+    if (encendida) llama(c, x, y - s * 0.4, s * 0.42, t);
+    else { circulo(c, x, y - s * 0.26, s * 0.23); c.fillStyle = '#4a3a4a'; c.fill(); c.stroke(); }
+  }
+  // apagada (la burbuja sigue arriba): un aro amarillo de borde rojo que la marca y, dentro, la antorcha pálida
+  function apagada(c, x, y, s, t) {
+    circulo(c, x, y, s * (0.72 + 0.07 * Math.sin(t * 5))); c.fillStyle = '#ffd64a'; c.fill(); c.lineWidth = s * 0.2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = s * 0.11; c.strokeStyle = '#e8364f'; c.stroke();
+    c.globalAlpha = 0.45; palo(c, x, y, s * 1.2, false, t);
+  }
+  // encendida (reventada): sin aro, más grande, a todo color, con un resplandor que late y chispas que suben
+  function encendida(c, x, y, s, t) {
+    const r = s * (1.35 + 0.12 * Math.sin(t * 6)), luz = c.createRadialGradient(x, y - s * 0.2, s * 0.2, x, y - s * 0.2, r);
+    luz.addColorStop(0, 'rgba(255,255,210,1)'); luz.addColorStop(0.55, 'rgba(255,190,30,0.9)'); luz.addColorStop(1, 'rgba(255,120,20,0)');
+    circulo(c, x, y - s * 0.2, r); c.fillStyle = luz; c.fill();
+    palo(c, x, y - s * 0.2, s * (2 + 0.08 * Math.sin(t * 9 + x)), true, t);
+    c.fillStyle = '#fff3a0';
+    for (let k = 0; k < 3; k++) {
+      const f = (t * 0.9 + k / 3) % 1;
+      c.globalAlpha = 1 - f; circulo(c, x + (k - 1) * s * 0.55, y - s * (0.35 + f * 0.9), s * 0.09); c.fill();
     }
+  }
+  // una antorcha en su casilla: apagada mientras la burbuja sigue arriba; al reventar, encendida
+  function antorcha(c, T, g, i, t) {
+    const [x, y] = ppCentro(g, i);
+    c.save();
+    (T.up[i] ? apagada : encendida)(c, x, y, g.celda, t);
     c.restore();
   }
   function antorchas(c, T, g, t) { for (const i of T.mec.antorchas) antorcha(c, T, g, i, t); }

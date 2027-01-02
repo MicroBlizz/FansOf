@@ -74,6 +74,7 @@ const PP_AGENDA_DATOS = (() => {
       p('mec_grua', 'La grúa imán', 'f-chatarra-tuerca'), p('mec_muralla', 'La muralla', 'f-altar-antorcha'),
       p('mec_charco', 'Los charcos', 'f-circuito-kart'), p('mec_horda', 'Subir de nivel', 'f-horda-carta'),
       p('mec_espejo', 'Las islas espejo', 'f-cielo-isla'), p('mec_serpiente', 'La serpiente', 'f-serpiente-manzana'),
+      p('mec_torre', 'Tu torre', 'f-laberinto-torre'), p('mec_cartas', 'Las cartas', 'f-jefazo-carta'),
     ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),

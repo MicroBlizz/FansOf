@@ -1,13 +1,13 @@
 // Fans of Pop · LAS MECÁNICAS DE MUNDO: la BOLA DE NIEVE (mundo 41), el CARRUSEL (44) y la TETERA (45) de la región 5 (tarea 1012), y el CAMUFLAJE (51),
 // los EXPEDIENTES EN ORDEN (52), la GRÚA IMÁN (53), la MURALLA Y LAS ANTORCHAS (54), el CHARCO DE ACEITE (55) y SUBES DE NIVEL (56; estos dos, en charco-horda.js), las ISLAS ESPEJO (57) y la
-// SERPIENTE (58; en espejo-serpiente.js) de la región 6. Aquí solo las reglas: qué estado llevan y qué hace cada toque sobre `falta` (los golpes que le quedan a
+// SERPIENTE (58; en espejo-serpiente.js) y la TORRE (59) y las CARTAS (60; las dos en torres-cartas.js) de la región 6. Aquí solo las reglas: qué estado llevan y qué hace cada toque sobre `falta` (los golpes que le quedan a
 // cada casilla) y `esp`. Lógica pura: sin azar, reloj, guardado ni pantalla.
 // El nivel lleva `mec` = { tipo, c } (la casilla de la bola, la tetera o el centro del carrusel; -1 si no hay), y además `ocultas` (camuflaje), `nums`
 // (orden: las casillas 1, 2 y 3) o `muro` y `antorchas` (muralla); la partida, el estado de `nueva(mec)`. Las listas del estado no se cambian en el sitio: se sustituyen (vale `copia`).
 // Una jugada es una casilla (>= 0) o, con la tetera llena, un chorro a la fila y (-1 - y), que no gasta toque.
 'use strict';
 const PP_MEC = (() => {
-  const POR_REGION = { 5: { 0: 'bola', 3: 'carrusel', 4: 'tetera' }, 6: { 0: 'camuflaje', 1: 'orden', 2: 'grua', 3: 'muralla', 4: 'charco', 5: 'horda', 6: 'espejo', 7: 'serpiente' } };   // región → número del mundo dentro de ella (0 a 9)
+  const POR_REGION = { 5: { 0: 'bola', 3: 'carrusel', 4: 'tetera' }, 6: { 0: 'camuflaje', 1: 'orden', 2: 'grua', 3: 'muralla', 4: 'charco', 5: 'horda', 6: 'espejo', 7: 'serpiente', 8: 'torre', 9: 'cartas' } };   // región → número del mundo dentro de ella (0 a 9)
   const BOLA_GRANDE = 8, TE_MAX = 12, TE_CHORRO = 6, TE_ALCANCE = 2, RADIO = 2;
   const ESCONDIDAS = [0.08, 0.115, 0.15];   // camuflaje: mínimo, lo que se busca y máximo de casillas escondidas
   const GRUA_USOS = 3, MURO = [0.12, 0.2];   // cambios de la grúa por nivel; parte del tablero tras la muralla (primer nivel y los demás)
@@ -83,7 +83,8 @@ const PP_MEC = (() => {
   const PONE = { camuflaje: t => ({ tipo: 'camuflaje', c: -1, ocultas: escondidas(t) }), orden: t => ({ tipo: 'orden', c: -1, nums: separadas(t, 'orden') }),
     grua: () => ({ tipo: 'grua', c: -1 }), muralla,
     charco: t => ({ tipo: 'charco', c: -1, charcos: PP_MEC_CH.charcos(t, baraja(t)) }), horda: () => ({ tipo: 'horda', c: -1 }),
-    espejo: t => PP_MEC_ES.ponEspejo(t, baraja(t)[0]), serpiente: t => PP_MEC_ES.ponSerpiente(t, baraja(t)[0]) };
+    espejo: t => PP_MEC_ES.ponEspejo(t, baraja(t)[0]), serpiente: t => PP_MEC_ES.ponSerpiente(t, baraja(t)[0]),
+    torre: () => PP_MEC_TC.ponTorre(), cartas: t => PP_MEC_TC.ponCartas(t, baraja(t)) };
   // pone la mecánica en un tablero recién armado. Deja `t.mec`
   function pon(tipo, t) { t.mec = PONE[tipo] ? PONE[tipo](t) : ponObjeto(tipo, t); }
   function nueva(n, mask, mec) {
@@ -96,7 +97,7 @@ const PP_MEC = (() => {
     if (mec.tipo === 'horda') Object.assign(e, PP_MEC_CH.horda());
     if (mec.tipo === 'espejo') e.suelto = false;
     if (mec.ruta) Object.assign(e, PP_MEC_ES.serpiente(mec));
-    return e;
+    return Object.assign(e, PP_MEC_TC.estado(mec));
   }
   const copia = e => ({ ...e });
   const objeto = e => (e.tipo === 'bola' || e.tipo === 'tetera' ? e.c : -1);
@@ -194,6 +195,7 @@ const PP_MEC = (() => {
     aplica(n, mask, esp, falta, e, r, alcanza(e, falta, celdas), apaga);
     if (suelto) { e.suelto = false; r.gasta = false; }
     if (e.ruta && !apaga) turno(e, falta, r, celdas);
+    if (e.torre >= 0 && !apaga) PP_MEC_TC.turno(n, mask, esp, falta, e, r);
     return r;
   }
   // dónde acaba de verdad el toque: la casilla a la que resbala o su reflejo en la otra isla
@@ -228,8 +230,10 @@ const PP_MEC = (() => {
   // Devuelve { pops, grietas, subes, gasta, camino, desde, chorro, gira, destapadas } o null si la jugada no vale (tocar la bola, la tetera, una
   // escondida o una cerrada, o un chorro sin té)
   function juega(n, mask, esp, falta, e, i, apaga = false) {
-    const r = { pops: [], grietas: [], subes: [], gasta: true, camino: null, desde: e.c, chorro: null, gira: false, destapadas: [], resbala: null, espejo: null, serpiente: null };
+    const r = { pops: [], grietas: [], subes: [], gasta: true, camino: null, desde: e.c, chorro: null, gira: false, destapadas: [], resbala: null, espejo: null, serpiente: null, tc: null };
     if (i < 0) return chorro(n, mask, falta, e, r, -1 - i);
+    const otra = apaga ? undefined : PP_MEC_TC.previa(n, mask, falta, e, r, i);   // girar una carta o colocar la torre
+    if (otra !== undefined) return otra;
     if (i === objeto(e) || !tocable(e, falta, i)) return null;
     if (e.poder && !apaga) return conPoder(n, mask, esp, falta, e, r, i);
     const dir = apaga ? null : direccion(n, mask, e, i);

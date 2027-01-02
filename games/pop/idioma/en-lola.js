@@ -221,5 +221,11 @@ IDIOMA.add({
   "¡Un toque suelto y gratis!": "One free tap, no mirror!",
   "¡Dulces sueños, serpiente!": "Sweet dreams, snake!",
   "¡En la cabeza!": "Right on the head!",
-  "¡La serpiente se ha cansado!": "The snake is worn out!"
+  "¡La serpiente se ha cansado!": "The snake is worn out!",
+  "Elige bien el sitio de tu torre.": "Pick a good spot for your tower.",
+  "¿Regalo o trampa? ¡Gírala!": "Gift or trap? Flip it!",
+  "¡Coloca tu torre!": "Place your tower!",
+  "¡Regalo! +2 toques": "Gift! +2 taps",
+  "¡Trampa! Se inflan las de al lado": "Trap! The ones around puff back up",
+  "¡Carta vista!": "Card peeked!"
 });

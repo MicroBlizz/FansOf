@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 59 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-7.js (construir, ADR 276): 60 archivos; la tabla de líneas va en games/pop/paquetes/juego-7.js.lineas.json
 // Fans of Pop · PINTAR: todo lo que va en el lienzo (PP_V.W de ancho, PP_V.H de alto; dónde va cada cosa, js/comun/disposicion/disposicion-reglas.js). La bandeja de silicona y sus burbujas
 // (dibujos de Yoshi: img/tablero.png y img/b-<color>-arriba|abajo.png, que aquí se aplastan y estiran), los slimes dentro, el marcador de arriba (corazones, toques y equipo),
 // (la portada está en js/comun/pantallas/portada-azar.js y el mapa en js/comun/camino/mapa.js). Los dibujos de Yoshi se usan si están (sprites.js); si no, el repuesto pintado.
@@ -249,6 +249,7 @@ function ppPintaSala(c, t) {
   PP_GRUA.pinta(c, T);   // mundo 53: el contador de cambios (js/comun/partida/grua.js)
   PP_MEC_R6B_DIBUJO.marcador(c, T);   // mundo 56: cuánto falta para subir de nivel (mecanicas-r6b-dibujo.js)
   PP_MEC_R6C_DIBUJO.marcador(c, T);   // mundos 57 y 58: el toque suelto o lo que le queda a la serpiente
+  PP_MEC_R6D_DIBUJO.marcador(c, T);   // mundo 59: cuántos toques faltan para que dispare la torre
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
   ppEventoPintaJefe(c, T, t);   // el CEO Papá Noel sobre el tablero (js/comun/evento/evento-jefe-dibujo.js)
@@ -1561,8 +1562,8 @@ const PP_GIGANTE_DIBUJO = (() => {
 
 ;
 // Fans of Pop · el DIBUJO de las mecánicas de los mundos 53 y 54 (tarea 744): la grúa imán (el contador, las dos burbujas que se van a cambiar, el
-// destello del cambio y la manita que enseña a arrastrar) y la muralla con sus antorchas. La antorcha es la cosita f-altar-antorcha de Yoshi; si no
-// ha llegado, se pinta aquí. Las reglas, en mundos/mecanicas/mecanicas.js. Lo llaman mecanicas-dibujo.js y partida/grua.js.
+// destello del cambio y la manita que enseña a arrastrar) y la muralla con sus antorchas. La antorcha es la cosita f-altar-antorcha de Yoshi (pálida
+// hasta que se revienta su burbuja; después, encendida); si no ha llegado, se pinta aquí. Las reglas, en mundos/mecanicas/mecanicas.js. Lo llaman mecanicas-dibujo.js y partida/grua.js.
 'use strict';
 const PP_MEC_R6_DIBUJO = (() => {
   const CAMBIO = 0.35, IMAN = '#e8364f', TINTA = '#4a2a6a';
@@ -1646,19 +1647,38 @@ const PP_MEC_R6_DIBUJO = (() => {
       c.fillStyle = color; c.fill();
     }
   }
-  // una antorcha en su casilla: apagada mientras la burbuja sigue arriba (encima de ella, con un aro que la marca); al reventar, encendida
-  function antorcha(c, T, g, i, t) {
-    const [x, y] = ppCentro(g, i), s = g.celda, encendida = !T.up[i], im = PP_IMG['f-altar-antorcha'];
-    c.save();
-    if (encendida) { circulo(c, x, y, s * (0.75 + 0.06 * Math.sin(t * 6))); c.fillStyle = 'rgba(255,190,60,0.4)'; c.fill(); }
-    else { circulo(c, x, y, s * (0.72 + 0.07 * Math.sin(t * 5))); c.fillStyle = '#ffd64a'; c.fill(); c.lineWidth = s * 0.2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = s * 0.11; c.strokeStyle = '#e8364f'; c.stroke(); }
-    if (encendida && im) { const h = s * 1.5, w = h * im.width / im.height; c.drawImage(im, x - w / 2, y - h * 0.65, w, h); }
-    else {
-      c.beginPath(); c.moveTo(x - s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.12, y + s * 0.62); c.lineTo(x - s * 0.12, y + s * 0.62); c.closePath();
-      c.fillStyle = '#b8743a'; c.fill(); c.lineWidth = s * 0.1; c.strokeStyle = '#5a2a1a'; c.stroke();
-      if (encendida) llama(c, x, y - s * 0.4, s * 0.42, t);
-      else { circulo(c, x, y - s * 0.26, s * 0.23); c.fillStyle = '#4a3a4a'; c.fill(); c.stroke(); }
+  // la antorcha de Yoshi con alto `h`, centrada en (x, y); si el dibujo no ha llegado, la pintada por código (apagada o con llama)
+  function palo(c, x, y, h, encendida, t) {
+    const im = PP_IMG['f-altar-antorcha'];
+    if (im) { const w = h * im.width / im.height; c.drawImage(im, x - w / 2, y - h / 2, w, h); return; }
+    const s = h / 1.35;
+    c.beginPath(); c.moveTo(x - s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.3, y - s * 0.12); c.lineTo(x + s * 0.12, y + s * 0.62); c.lineTo(x - s * 0.12, y + s * 0.62); c.closePath();
+    c.fillStyle = '#b8743a'; c.fill(); c.lineWidth = s * 0.1; c.strokeStyle = '#5a2a1a'; c.stroke();
+    if (encendida) llama(c, x, y - s * 0.4, s * 0.42, t);
+    else { circulo(c, x, y - s * 0.26, s * 0.23); c.fillStyle = '#4a3a4a'; c.fill(); c.stroke(); }
+  }
+  // apagada (la burbuja sigue arriba): un aro amarillo de borde rojo que la marca y, dentro, la antorcha pálida
+  function apagada(c, x, y, s, t) {
+    circulo(c, x, y, s * (0.72 + 0.07 * Math.sin(t * 5))); c.fillStyle = '#ffd64a'; c.fill(); c.lineWidth = s * 0.2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = s * 0.11; c.strokeStyle = '#e8364f'; c.stroke();
+    c.globalAlpha = 0.45; palo(c, x, y, s * 1.2, false, t);
+  }
+  // encendida (reventada): sin aro, más grande, a todo color, con un resplandor que late y chispas que suben
+  function encendida(c, x, y, s, t) {
+    const r = s * (1.35 + 0.12 * Math.sin(t * 6)), luz = c.createRadialGradient(x, y - s * 0.2, s * 0.2, x, y - s * 0.2, r);
+    luz.addColorStop(0, 'rgba(255,255,210,1)'); luz.addColorStop(0.55, 'rgba(255,190,30,0.9)'); luz.addColorStop(1, 'rgba(255,120,20,0)');
+    circulo(c, x, y - s * 0.2, r); c.fillStyle = luz; c.fill();
+    palo(c, x, y - s * 0.2, s * (2 + 0.08 * Math.sin(t * 9 + x)), true, t);
+    c.fillStyle = '#fff3a0';
+    for (let k = 0; k < 3; k++) {
+      const f = (t * 0.9 + k / 3) % 1;
+      c.globalAlpha = 1 - f; circulo(c, x + (k - 1) * s * 0.55, y - s * (0.35 + f * 0.9), s * 0.09); c.fill();
     }
+  }
+  // una antorcha en su casilla: apagada mientras la burbuja sigue arriba; al reventar, encendida
+  function antorcha(c, T, g, i, t) {
+    const [x, y] = ppCentro(g, i);
+    c.save();
+    (T.up[i] ? apagada : encendida)(c, x, y, g.celda, t);
     c.restore();
   }
   function antorchas(c, T, g, t) { for (const i of T.mec.antorchas) antorcha(c, T, g, i, t); }
@@ -1854,14 +1874,102 @@ const PP_MEC_R6C_DIBUJO = (() => {
     if (e.suelto) chapa(c, T, 'casilla-cielo', '1', '#3a7ac0', 1);
     if (e.ruta) chapa(c, T, 'casilla-serpiente', e.quieta ? 'Zz' : String(e.energia), '#4a9a50', e.energia / T.d.mec.energia);
   }
-  return Object.freeze({ toque, espejo, serpiente, marcador });
+  return Object.freeze({ toque, espejo, serpiente, marcador, chapa });
+})();
+
+;
+// Fans of Pop · el DIBUJO de las mecánicas de los mundos 59 y 60 (tarea 744), con los dibujos de Yoshi: la TORRE con sus balas, su marcador y el
+// aviso de colocarla; y las CARTAS boca abajo, lo que el compañero ha mirado y el giro al tocarlas. Las reglas, en mundos/mecanicas/torres-cartas.js.
+// Lo llaman mecanicas-dibujo.js y pintar.js.
+'use strict';
+const PP_MEC_R6D_DIBUJO = (() => {
+  const TIRO = 0.4, GIRO = 0.7, TINTA = '#6a2a5a';
+  const CARA = Object.freeze({ regalo: { texto: '+2', color: '#2f9a4a', dibujo: 'f-jefazo-corona' }, trampa: { texto: '¡!', color: '#d8405a', dibujo: 'f-jefazo-bandera' } });
+  let tiro = null;   // el último disparo: { e, celdas, t0 }
+  let giro = null;   // la última carta girada: { e, i, que, t0 }
+  function dibujo(c, nombre, x, y, ancho) {
+    const im = PP_IMG[nombre]; if (!im) return false;
+    const h = ancho * im.height / im.width;
+    c.drawImage(im, x - ancho / 2, y - h / 2, ancho, h);
+    return true;
+  }
+  function toque(e, r) {
+    const tc = r.tc; if (!tc) return;
+    if (tc.disparo) { tiro = { e, celdas: tc.disparo, t0: null }; play('ppPista'); }
+    if (!tc.carta) return;
+    giro = { e, ...tc.carta, t0: null };
+    const regalo = tc.carta.que === 'regalo';
+    ppFlota(regalo ? tr('¡Regalo! +2 toques') : tr('¡Trampa! Se inflan las de al lado'), null, 'medio', CARA[tc.carta.que].color);
+    play(regalo ? 'ppPremio' : 'ppUnpop');
+  }
+  // un rótulo con borde blanco, centrado en (x, y)
+  function rotulo(c, texto, x, y, alto, color) {
+    c.save(); c.font = `700 ${Math.round(alto)}px ${PP_FUENTE}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineJoin = 'round'; c.lineWidth = alto * 0.28; c.strokeStyle = '#fff'; c.strokeText(texto, x, y); c.fillStyle = color; c.fillText(texto, x, y);
+    c.restore();
+  }
+  function balas(c, e, g, t) {
+    if (!tiro || tiro.e !== e) return;
+    if (tiro.t0 === null) tiro.t0 = t;
+    const f = (t - tiro.t0) / TIRO; if (f >= 1) { tiro = null; return; }
+    const [ax, ay] = ppCentro(g, e.torre);
+    for (const j of tiro.celdas) {
+      const [bx, by] = ppCentro(g, j);
+      dibujo(c, 'f-laberinto-bala', ax + (bx - ax) * f, ay + (by - ay) * f - Math.sin(f * Math.PI) * g.celda, g.celda * 0.7);
+    }
+  }
+  function torre(c, T, g, t) {
+    const e = T.mec;
+    if (e.torre === -1) { if (!T.hecho) rotulo(c, tr('¡Coloca tu torre!'), g.x + g.n * g.celda / 2, g.y + g.celda * 0.6, g.celda * 1.1, TINTA); return; }
+    const [x, y] = ppCentro(g, e.torre), salta = tiro && tiro.e === e ? 1.12 : 1 + 0.03 * Math.sin(t * 3);
+    if (!dibujo(c, 'f-laberinto-torre', x, y - g.celda * 0.45, g.celda * 1.9 * salta)) { c.beginPath(); c.arc(x, y, g.celda * 0.6, 0, Math.PI * 2); c.fillStyle = '#ff9ac0'; c.fill(); }
+    rotulo(c, String(PP_MEC_TC.CADA - e.cuenta), x + g.celda * 0.8, y + g.celda * 0.4, g.celda * 0.9, TINTA);
+    balas(c, e, g, t);
+  }
+  function carta(c, x, y, ancho) {
+    if (dibujo(c, 'casilla-jefazo', x, y, ancho)) return;
+    c.beginPath(); c.roundRect(x - ancho * 0.4, y - ancho * 0.5, ancho * 0.8, ancho, ancho * 0.12); c.fillStyle = '#ffd64a'; c.fill(); c.lineWidth = ancho * 0.08; c.strokeStyle = TINTA; c.stroke();
+  }
+  // lo que hay por la otra cara (la que ha mirado el compañero, o la recién girada)
+  function cara(c, que, x, y, ancho) {
+    const k = CARA[que];
+    dibujo(c, k.dibujo, x, y - ancho * 0.2, ancho * 0.8);
+    rotulo(c, k.texto, x, y + ancho * 0.25, ancho * 0.6, k.color);
+  }
+  // la carta recién girada: se estrecha, enseña su cara y se va
+  function girando(c, e, g, t) {
+    if (!giro || giro.e !== e) return;
+    if (giro.t0 === null) giro.t0 = t;
+    const f = (t - giro.t0) / GIRO; if (f >= 1) { giro = null; return; }
+    const [x, y] = ppCentro(g, giro.i), ancho = g.celda * 1.9;
+    c.save(); c.translate(x, y - f * g.celda); c.scale(Math.max(0.05, Math.abs(Math.cos(Math.min(1, f * 2) * Math.PI))), 1);
+    if (f < 0.25) carta(c, 0, 0, ancho); else cara(c, giro.que, 0, 0, ancho);
+    c.restore();
+  }
+  function cartas(c, T, g, t) {
+    const e = T.mec;
+    Object.keys(e.cartas).map(Number).forEach((i, k) => {
+      const [x, y] = ppCentro(g, i), ancho = g.celda * 1.5 * (1 + 0.05 * Math.sin(t * 3 + k));
+      carta(c, x, y, ancho);
+      if (e.vistas.includes(i)) cara(c, e.cartas[i], x, y, ancho);
+    });
+    girando(c, e, g, t);
+  }
+  // el botón redondo junto al tablero: los toques que faltan para el disparo
+  function marcador(c, T) {
+    const e = T && T.mec;
+    if (!e || e.torre === undefined || T.nim || T.hecho || T.repite) return;
+    const faltan = PP_MEC_TC.CADA - e.cuenta;
+    PP_MEC_R6C_DIBUJO.chapa(c, T, 'casilla-laberinto', e.torre < 0 ? '?' : String(faltan), '#c0508a', e.torre < 0 ? 1 : e.cuenta / PP_MEC_TC.CADA);
+  }
+  return Object.freeze({ toque, torre, cartas, marcador });
 })();
 
 ;
 // Fans of Pop · el DIBUJO de las mecánicas de mundo (tarea 1012): la bola de nieve y sus flechas, el aro del carrusel y la tetera con su nivel de té;
 // de la región 6 (tarea 744), las escondidas, los números de los expedientes, las cerradas atenuadas y el destello al destaparse
 // (la muralla, las antorchas y la grúa, en mecanicas-r6-dibujo.js; los charcos, en mecanicas-r6b-dibujo.js; las islas espejo y
-// la serpiente, en mecanicas-r6c-dibujo.js).
+// la serpiente, en mecanicas-r6c-dibujo.js; la torre y las cartas, en mecanicas-r6d-dibujo.js).
 // Con los dibujos de Yoshi (mec-bola, mec-tetera, mec-carrusel) si han llegado; si no, pintados aquí. Las reglas, en mundos/mecanicas/mecanicas.js.
 // Lo llaman ppPintaTablero (pintar.js: pinta y centro) y ppFxToque (efectos.js: toque).
 'use strict';
@@ -1885,6 +1993,7 @@ const PP_MEC_DIBUJO = (() => {
     if (r.destapadas) destapa(T, r.destapadas);
     if (r.resbala) PP_MEC_R6B_DIBUJO.resbala(e, r.resbala);
     PP_MEC_R6C_DIBUJO.toque(e, r);
+    PP_MEC_R6D_DIBUJO.toque(e, r);
     if (r.camino) anim = { e, tipo: 'rueda', desde: r.desde, t0: null };
     else if (r.chorro !== null) anim = { e, tipo: 'chorro', fila: r.chorro, t0: null };
     else if (r.gira) anim = { e, tipo: 'gira', t0: null };
@@ -2030,6 +2139,8 @@ const PP_MEC_DIBUJO = (() => {
     horda: () => {},   // lo suyo va fuera del tablero: el marcador (ppPintaSala) y la ventana (partida/horda.js)
     espejo: (c, T, g, t) => PP_MEC_R6C_DIBUJO.espejo(c, T, g, t),
     serpiente: (c, T, g, t) => PP_MEC_R6C_DIBUJO.serpiente(c, T, g, t),
+    torre: (c, T, g, t) => PP_MEC_R6D_DIBUJO.torre(c, T, g, t),
+    cartas: (c, T, g, t) => PP_MEC_R6D_DIBUJO.cartas(c, T, g, t),
   };
   function pinta(c, T, g, t) { if (T.mec) PINTA[T.mec.tipo](c, T, g, t); }
   return Object.freeze({ pinta, centro, toque, tapa, destapa });
@@ -2516,7 +2627,7 @@ const PP_BLOQUEADO = (() => {
     c.lineWidth = s * 0.05; c.beginPath(); c.arc(0, s * 0.2, s * 0.09, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();   // la sonrisa
     c.restore();
   }
-  return Object.freeze({ pinta, candado });
+  return Object.freeze({ pinta, candado, dibujoDeMundo });
 })();
 
 ;

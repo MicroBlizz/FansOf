@@ -38,7 +38,7 @@ const PP_TUTO = {
   diagonal: [{ t: '¡En el Valle también vale en diagonal!' }],
   mania_tope3: [{ t: 'Manía del jefe: como mucho 3 por turno.' }],
   mania_minimo2: [{ t: 'Manía del jefe: 2 o más por turno, si quedan.' }],
-  mania_candado: [{ t: 'Manía del jefe: no repitas su línea.' }],
+  mania_candado: [{ t: 'Manía del jefe: no repitas su línea. ¡Cruzarla sí vale!' }],
   mania_dorada: [{ t: 'Quien haga pop en la dorada repite turno.' }],
   mania_dosfilas: [{ t: 'Manía del jefe: puedes jugar en dos líneas.' }],
   mania_duras: [{ t: 'Las de nata del jefe aguantan un pop.' }],
@@ -126,6 +126,8 @@ const PP_TUTO = {
   mec_horda: [{ t: '¡Subes de nivel! Elige tu poder.' }],
   mec_espejo: [{ t: 'Mira las dos islas antes de tocar.' }],
   mec_serpiente: [{ t: '¡Que no te deshaga el trabajo! Dale en la cabeza.' }],
+  mec_torre: [{ t: 'Elige bien el sitio de tu torre.' }],
+  mec_cartas: [{ t: '¿Regalo o trampa? ¡Gírala!' }],
   // la regla de la Pesadilla del Valle Arcoíris (tarea 574, js/comun/mundos/pesadilla-lola.js): la primera vez de cada una; la manita señala una burbuja y brillan las que cambian
   pes_aspa: [{ t: '¡Aspa! Cambian las esquinas, no los lados.', toque: true }],
   pes_grande: [{ t: '¡Aspa grande! Llega a 2 casillas.', toque: true }],

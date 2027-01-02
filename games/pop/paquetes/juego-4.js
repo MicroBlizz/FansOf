@@ -1,4 +1,4 @@
-// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 54 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
+// Fans Of · paquete games/pop/paquetes/juego-4.js (construir, ADR 276): 55 archivos; la tabla de líneas va en games/pop/paquetes/juego-4.js.lineas.json
 // Fans of Pop · JEFES DISFRAZADOS DE CADA MUNDO (tarea 152, nodo A10; diseño en docs/pop/tarea-152/region-2-diseno.md): desde la región 2, cada mundo
 // tiene su jefe (un villano de Microblizz o de Phony disfrazado del mundo) en vez del CEO de siempre. Aquí está la lista y cómo se consulta;
 // los datos de cada región van en su archivo (js/comun/mundos/regiones/r02-jefes.js). Un jefe es un rival más: ppSlimeDe lo encuentra aquí
@@ -60,7 +60,7 @@ const PP_TRUCOS = {
   setos: { nombre: 'Setos', aplica: null },
   gemelos: { nombre: 'Agujeros gemelos', aplica: t => ppPonGemelos(t) },   // región 4 (js/comun/mundos/regiones/espacio.js)
   gigante: { nombre: 'Gigante 2x2', aplica: t => (PP_MEC.deMundo(t.mr) ? PP_MEC.pon(PP_MEC.deMundo(t.mr), t) : ppPonGigantes(t)) },   // región 5 (regiones/gigante.js); los mundos con mecánica propia (mecanicas/mecanicas.js), sin ella
-  fans: { nombre: 'Una regla por mundo', aplica: t => PP_MEC.pon(PP_MEC.deMundo(t.mr, 6), t) },   // región 6: camuflaje, expedientes, grúa, muralla, charco, horda, espejo y serpiente (mecanicas/mecanicas.js)
+  fans: { nombre: 'Una regla por mundo', aplica: t => PP_MEC.pon(PP_MEC.deMundo(t.mr, 6), t) },   // región 6: camuflaje, expedientes, grúa, muralla, charco, horda, espejo, serpiente, torre y cartas (mecanicas/mecanicas.js)
   espejo: { nombre: 'Espejo', aplica: null },
   color: { nombre: 'Color del nivel', aplica: null },
   saltarina: { nombre: 'Saltarina', aplica: null },
@@ -624,16 +624,99 @@ const PP_MEC_ES = (() => {
 })();
 
 ;
+// Fans of Pop · las reglas del LABERINTO DE LAS TORRES (mundo 59) y de la TORRE DEL JEFAZO (mundo 60) de la región 6 (tarea 744). Las usa PP_MEC
+// (mecanicas.js, que se carga después). Lógica pura: sin azar, reloj, guardado ni pantalla.
+// TORRE: antes de nada colocas tu torre (`torre`: -1 sin colocar, -2 sin torre, para medir): su burbuja revienta y no gasta toque. Cada CADA toques
+// tuyos dispara a lo que tiene a RADIO casillas (un golpe; el hielo no). La casilla se sigue pudiendo tocar y la torre solo quita golpes, así que
+// no hay bloqueo: lo que se gana sin torre se gana con ella puesta donde sea.
+// CARTAS: `cartas` = { casilla: 'regalo' | 'trampa' }, fijas para cada tablero; bajo una carta no hay burbuja. Girarla no gasta toque: el regalo da
+// REGALO toques (los suma quien lleva la partida) y la trampa infla un golpe las 8 vecinas. Nunca hace falta girarlas para ganar.
+'use strict';
+const PP_MEC_TC = (() => {
+  const RADIO = 2, CADA = 3, REGALO = 2, TOPE_GOLPES = 3, SEPARA = 5;
+  const CARTAS = [3, 5];   // primer nivel y los demás
+  const lejos = (n, a, b) => Math.max(Math.abs(a % n - b % n), Math.abs(Math.floor(a / n) - Math.floor(b / n)));
+  const alrededor = (n, mask, c, radio) => [...Array(n * n).keys()].filter(j => mask[j] && lejos(n, c, j) <= radio);
+  // lo que alcanza un disparo de la torre puesta en c
+  const area = (n, mask, esp, c) => alrededor(n, mask, c, RADIO).filter(j => !(esp && ppEsHielo(esp[j])));
+  // dónde ponerla: con `az`, cualquiera (quien juega sin pensarlo); sin él, la que más golpes tiene a tiro
+  function sitio(n, mask, esp, falta, az) {
+    const v = [...Array(n * n).keys()].filter(i => mask[i] && falta[i] > 0);
+    if (az) return v[Math.floor(az() * v.length)];
+    const nota = c => area(n, mask, esp, c).reduce((a, j) => a + falta[j], 0);
+    return v.reduce((a, b) => (nota(b) > nota(a) ? b : a));
+  }
+  function ponTorre() { return { tipo: 'torre', c: -1 }; }
+  // las casillas de las cartas (`orden`: las del tablero barajadas): en burbujas normales y separadas. Alternan regalo y trampa (la primera, regalo)
+  function ponCartas(t, orden) {
+    const cuantas = CARTAS[t.l === 1 ? 0 : 1], v = [];
+    for (let d = SEPARA; d > 0 && v.length < cuantas; d--)
+      for (const i of orden) if (v.length < cuantas && !(t.esp && t.esp[i]) && !v.includes(i) && v.every(j => lejos(t.n, i, j) >= d)) v.push(i);
+    const cartas = {};
+    v.forEach((i, k) => { cartas[i] = k % 2 ? 'trampa' : 'regalo'; t.need[i] = 0; });
+    return { tipo: 'cartas', c: -1, cartas };
+  }
+  function estado(mec) {
+    if (mec.tipo === 'torre') return { torre: -1, cuenta: 0 };
+    return mec.tipo === 'cartas' ? { cartas: { ...mec.cartas }, vistas: [] } : {};
+  }
+  function coloca(falta, e, r, i) {
+    if (!(falta[i] > 0)) return null;
+    falta[i] = 0; e.torre = i;
+    r.pops = [i]; r.gasta = false; r.tc = { colocada: i };
+    return r;
+  }
+  // la torre dispara: un golpe a todo lo que siga arriba en su área
+  function dispara(n, mask, esp, falta, e, r) {
+    const celdas = area(n, mask, esp, e.torre).filter(j => falta[j] > 0);
+    if (!celdas.length) return r;
+    const hecho = PP_COHETES.aplica(n, mask, esp, falta, celdas);
+    r.pops = r.pops.concat(hecho.pops); r.grietas = r.grietas.concat(hecho.grietas);
+    r.tc = { ...r.tc, disparo: celdas };
+    return r;
+  }
+  // un toque tuyo más: al tercero, dispara
+  function turno(n, mask, esp, falta, e, r) {
+    e.cuenta = (e.cuenta + 1) % CADA;
+    if (!e.cuenta) dispara(n, mask, esp, falta, e, r);
+  }
+  function voltea(n, mask, falta, e, r, i) {
+    const que = e.cartas[i], quedan = { ...e.cartas };
+    delete quedan[i];
+    e.cartas = quedan;
+    if (que === 'trampa') {
+      r.subes = alrededor(n, mask, i, 1).filter(j => j !== i && !quedan[j] && falta[j] < TOPE_GOLPES);
+      for (const j of r.subes) falta[j]++;
+    }
+    r.gasta = false; r.tc = { carta: { i, que } };
+    return r;
+  }
+  // lo que un toque tuyo en i hace en vez de reventar: girar una carta o colocar la torre. undefined si es un toque normal
+  function previa(n, mask, falta, e, r, i) {
+    if (e.cartas && e.cartas[i]) return voltea(n, mask, falta, e, r, i);
+    return e.torre === -1 ? coloca(falta, e, r, i) : undefined;
+  }
+  // el compañero mira una carta que no haya visto. Devuelve su casilla o -1
+  function mira(e) {
+    const c = Object.keys(e.cartas || {}).map(Number).find(i => !e.vistas.includes(i));
+    if (c === undefined) return -1;
+    e.vistas = e.vistas.concat(c);
+    return c;
+  }
+  return Object.freeze({ area, sitio, ponTorre, ponCartas, estado, previa, turno, dispara, mira, CADA, REGALO });
+})();
+
+;
 // Fans of Pop · LAS MECÁNICAS DE MUNDO: la BOLA DE NIEVE (mundo 41), el CARRUSEL (44) y la TETERA (45) de la región 5 (tarea 1012), y el CAMUFLAJE (51),
 // los EXPEDIENTES EN ORDEN (52), la GRÚA IMÁN (53), la MURALLA Y LAS ANTORCHAS (54), el CHARCO DE ACEITE (55) y SUBES DE NIVEL (56; estos dos, en charco-horda.js), las ISLAS ESPEJO (57) y la
-// SERPIENTE (58; en espejo-serpiente.js) de la región 6. Aquí solo las reglas: qué estado llevan y qué hace cada toque sobre `falta` (los golpes que le quedan a
+// SERPIENTE (58; en espejo-serpiente.js) y la TORRE (59) y las CARTAS (60; las dos en torres-cartas.js) de la región 6. Aquí solo las reglas: qué estado llevan y qué hace cada toque sobre `falta` (los golpes que le quedan a
 // cada casilla) y `esp`. Lógica pura: sin azar, reloj, guardado ni pantalla.
 // El nivel lleva `mec` = { tipo, c } (la casilla de la bola, la tetera o el centro del carrusel; -1 si no hay), y además `ocultas` (camuflaje), `nums`
 // (orden: las casillas 1, 2 y 3) o `muro` y `antorchas` (muralla); la partida, el estado de `nueva(mec)`. Las listas del estado no se cambian en el sitio: se sustituyen (vale `copia`).
 // Una jugada es una casilla (>= 0) o, con la tetera llena, un chorro a la fila y (-1 - y), que no gasta toque.
 'use strict';
 const PP_MEC = (() => {
-  const POR_REGION = { 5: { 0: 'bola', 3: 'carrusel', 4: 'tetera' }, 6: { 0: 'camuflaje', 1: 'orden', 2: 'grua', 3: 'muralla', 4: 'charco', 5: 'horda', 6: 'espejo', 7: 'serpiente' } };   // región → número del mundo dentro de ella (0 a 9)
+  const POR_REGION = { 5: { 0: 'bola', 3: 'carrusel', 4: 'tetera' }, 6: { 0: 'camuflaje', 1: 'orden', 2: 'grua', 3: 'muralla', 4: 'charco', 5: 'horda', 6: 'espejo', 7: 'serpiente', 8: 'torre', 9: 'cartas' } };   // región → número del mundo dentro de ella (0 a 9)
   const BOLA_GRANDE = 8, TE_MAX = 12, TE_CHORRO = 6, TE_ALCANCE = 2, RADIO = 2;
   const ESCONDIDAS = [0.08, 0.115, 0.15];   // camuflaje: mínimo, lo que se busca y máximo de casillas escondidas
   const GRUA_USOS = 3, MURO = [0.12, 0.2];   // cambios de la grúa por nivel; parte del tablero tras la muralla (primer nivel y los demás)
@@ -709,7 +792,8 @@ const PP_MEC = (() => {
   const PONE = { camuflaje: t => ({ tipo: 'camuflaje', c: -1, ocultas: escondidas(t) }), orden: t => ({ tipo: 'orden', c: -1, nums: separadas(t, 'orden') }),
     grua: () => ({ tipo: 'grua', c: -1 }), muralla,
     charco: t => ({ tipo: 'charco', c: -1, charcos: PP_MEC_CH.charcos(t, baraja(t)) }), horda: () => ({ tipo: 'horda', c: -1 }),
-    espejo: t => PP_MEC_ES.ponEspejo(t, baraja(t)[0]), serpiente: t => PP_MEC_ES.ponSerpiente(t, baraja(t)[0]) };
+    espejo: t => PP_MEC_ES.ponEspejo(t, baraja(t)[0]), serpiente: t => PP_MEC_ES.ponSerpiente(t, baraja(t)[0]),
+    torre: () => PP_MEC_TC.ponTorre(), cartas: t => PP_MEC_TC.ponCartas(t, baraja(t)) };
   // pone la mecánica en un tablero recién armado. Deja `t.mec`
   function pon(tipo, t) { t.mec = PONE[tipo] ? PONE[tipo](t) : ponObjeto(tipo, t); }
   function nueva(n, mask, mec) {
@@ -722,7 +806,7 @@ const PP_MEC = (() => {
     if (mec.tipo === 'horda') Object.assign(e, PP_MEC_CH.horda());
     if (mec.tipo === 'espejo') e.suelto = false;
     if (mec.ruta) Object.assign(e, PP_MEC_ES.serpiente(mec));
-    return e;
+    return Object.assign(e, PP_MEC_TC.estado(mec));
   }
   const copia = e => ({ ...e });
   const objeto = e => (e.tipo === 'bola' || e.tipo === 'tetera' ? e.c : -1);
@@ -820,6 +904,7 @@ const PP_MEC = (() => {
     aplica(n, mask, esp, falta, e, r, alcanza(e, falta, celdas), apaga);
     if (suelto) { e.suelto = false; r.gasta = false; }
     if (e.ruta && !apaga) turno(e, falta, r, celdas);
+    if (e.torre >= 0 && !apaga) PP_MEC_TC.turno(n, mask, esp, falta, e, r);
     return r;
   }
   // dónde acaba de verdad el toque: la casilla a la que resbala o su reflejo en la otra isla
@@ -854,8 +939,10 @@ const PP_MEC = (() => {
   // Devuelve { pops, grietas, subes, gasta, camino, desde, chorro, gira, destapadas } o null si la jugada no vale (tocar la bola, la tetera, una
   // escondida o una cerrada, o un chorro sin té)
   function juega(n, mask, esp, falta, e, i, apaga = false) {
-    const r = { pops: [], grietas: [], subes: [], gasta: true, camino: null, desde: e.c, chorro: null, gira: false, destapadas: [], resbala: null, espejo: null, serpiente: null };
+    const r = { pops: [], grietas: [], subes: [], gasta: true, camino: null, desde: e.c, chorro: null, gira: false, destapadas: [], resbala: null, espejo: null, serpiente: null, tc: null };
     if (i < 0) return chorro(n, mask, falta, e, r, -1 - i);
+    const otra = apaga ? undefined : PP_MEC_TC.previa(n, mask, falta, e, r, i);   // girar una carta o colocar la torre
+    if (otra !== undefined) return otra;
     if (i === objeto(e) || !tocable(e, falta, i)) return null;
     if (e.poder && !apaga) return conPoder(n, mask, esp, falta, e, r, i);
     const dir = apaga ? null : direccion(n, mask, e, i);
@@ -875,7 +962,7 @@ const PP_MEC_MEDIR = (() => {
   function jugadas(n, mask, esp, falta, e) {
     const v = [];
     for (let i = 0; i < n * n; i++) {
-      if (!mask[i] || i === PP_MEC.objeto(e) || !PP_MEC.tocable(e, falta, i)) continue;
+      if (!mask[i] || i === PP_MEC.objeto(e) || (e.cartas && e.cartas[i]) || !PP_MEC.tocable(e, falta, i)) continue;   // (una carta se gira, no revienta)
       const dir = PP_MEC.direccion(n, mask, e, i);
       if ((dir ? PP_MEC.camino(n, mask, e, dir).celdas : PP_MEC.alcanza(e, falta, PP_MEC.efecto(n, mask, esp, e, falta, i))).some(j => falta[j] > 0)) v.push(i);
     }
@@ -888,14 +975,16 @@ const PP_MEC_MEDIR = (() => {
   }
   // (sin el poder armado de la horda ni el toque suelto del espejo: se mide sin ayudas, y con ellos un toque puede no valer)
   const inicio = (falta, esp, e) => ({ falta: Array.from(falta), esp: esp ? Array.from(esp) : null, e: { ...PP_MEC.copia(e), poder: null, suelto: false }, pago: 0, plan: [], queda: golpes(falta) });
+  // con la torre sin colocar, lo primero es ponerla: donde más tiene a tiro o, con `az`, donde caiga
+  const opciones = (n, mask, p, az) => (p.e.torre === -1 ? [PP_MEC_TC.sitio(n, mask, p.esp, p.falta, az)] : jugadas(n, mask, p.esp, p.falta, p.e));
   // hasta vaciar el tablero eligiendo cada vez lo que más quita (un chorro de té es gratis: va delante en los empates); con `az`, a veces se despista
   function plan(n, mask, esp, falta, e, az = null) {
     let p = inicio(falta, esp, e);
     while (p.queda > 0 && p.plan.length < TOPE) {
-      const hijos = jugadas(n, mask, p.esp, p.falta, p.e).map(i => prueba(n, mask, p, i));
+      const hijos = opciones(n, mask, p, az).map(i => prueba(n, mask, p, i));
       if (!hijos.length) break;
       const orden = h => h.queda - (h.e.quieta || 0) + (h.pago > p.pago ? 0 : -1);   // (la serpiente aturdida no vuelve a inflar: cuenta a favor)
-      if (az && az() < DESPISTE) p = hijos[Math.floor(az() * hijos.length)];
+      if (az && p.e.torre !== -1 && az() < DESPISTE) p = hijos[Math.floor(az() * hijos.length)];
       else {
         const mejor = Math.min(...hijos.map(orden)), v = hijos.filter(h => orden(h) === mejor);
         p = v[az ? Math.floor(az() * v.length) : 0];
@@ -911,8 +1000,10 @@ const PP_MEC_MEDIR = (() => {
     const guia = plan(n, mk, esp, need, e), mejor = [guia, ...partidas].reduce((a, b) => (b.pago < a.pago ? b : a));
     const tiradas = partidas.map(p => p.pago), pasaCon = lim => tiradas.filter(x => x <= lim).length / tiradas.length;
     const sobra = l <= 2 && !dif ? 8 : l <= 5 && !dif ? 4 : dif ? 1 : 2;
+    // con la torre, además, se gana siguiendo la pista sin ella, la pongas donde la pongas (y 2 de margen: la pista no siempre la repite igual)
+    const sinTorre = e.torre === -1 ? plan(n, mk, esp, need, { ...e, torre: -2 }).pago + 2 : 0;
     // con la serpiente, además, siguiendo la pista (la jugadora sin despistes) siempre se gana
-    const limite = Math.max(ppLimiteCercano(tiradas, ppObjetivo(g, dif), pasaCon), mejor.pago + sobra, e.ruta ? guia.pago : 0);
+    const limite = Math.max(ppLimiteCercano(tiradas, ppObjetivo(g, dif), pasaCon), mejor.pago + sobra, e.ruta ? guia.pago : 0, sinTorre);
     return { opt: mejor.toques, minimo: mejor.pago, limite, pasa: pasaCon(limite) };
   }
   return { jugadas, plan, mide };
@@ -1226,9 +1317,9 @@ if (ppEsPruebas()) ppRegistraRegion(5, [
 // Fans of Pop · REGIÓN 6, «Mundo Fans Of» (mundos 51 a 60; tarea 744). Cada mundo trae su mecánica (PP_MEC, mundos/mecanicas/mecanicas.js; la pone el
 // truco `fans`, regiones/trucos.js): el 51, el CAMUFLAJE (burbujas escondidas); el 52, los EXPEDIENTES EN ORDEN (numeradas 1, 2 y 3); el 53, la GRÚA IMÁN
 // (arrastrar para cambiar dos vecinas); el 54, la MURALLA Y LAS ANTORCHAS; el 55,
-// el CHARCO DE ACEITE; el 56, SUBES DE NIVEL (un poder a elegir cada 25 burbujas); el 57, las ISLAS ESPEJO; el 58, la SERPIENTE. Mezclan
+// el CHARCO DE ACEITE; el 56, SUBES DE NIVEL (un poder a elegir cada 25 burbujas); el 57, las ISLAS ESPEJO; el 58, la SERPIENTE; el 59, TU TORRE; el 60, las CARTAS
+// boca abajo. Mezclan
 // las especiales de siempre, cada vez más. Tableros de 16x16 (Pepins), con las formas de js/comun/dibujo/formas-region6.js.
-// VA A MEDIAS: solo están del 51 al 58; los mundos 59 y 60 se añaden al final de esta lista (los números de nivel no cambian).
 // SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js). Mismas claves que la región 5 (r05-pueblo-estaciones.js).
 'use strict';
 if (ppEsPruebas()) ppRegistraRegion(6, [
@@ -1240,7 +1331,9 @@ if (ppEsPruebas()) ppRegistraRegion(6, [
   { nombre: 'Pradera de la Horda', art: 'la', fondo: 'fondo-horda', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 56: subes de nivel
   { nombre: 'Cielo de las Islas', art: 'el', fondo: 'fondo-cielo', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 57: islas espejo
   { nombre: 'Tablero de la Serpiente', art: 'el', fondo: 'fondo-serpiente', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 58: la serpiente
-], { aMedias: true });
+  { nombre: 'Laberinto de las Torres', art: 'el', fondo: 'fondo-laberinto', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 59: tu torre
+  { nombre: 'Torre del Jefazo', art: 'la', fondo: 'fondo-jefazo', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 60: cartas boca abajo
+]);
 
 ;
 // Fans of Pop · LOS 10 JEFES DE LA REGIÓN 2 «Valle Arcoíris» (tarea 152, nodo A10): villanos de Microblizz y Phony disfrazados de su mundo (elegido por
@@ -1328,6 +1421,9 @@ PP_JEFES.registra([
   { id: 'jefe-horda', mundo: 'horda', mania: 'duras', nombre: 'Don Plantilla', color: '#c8e4f0', color2: '#d8405a', frase: 'Hay cola para tu puesto.', titulo: 'Jefe de la horda' },
   { id: 'jefe-cielo', mundo: 'cielo', mania: 'dosfilas', nombre: 'Hélice', color: '#c8d4e0', color2: '#8a5a3a', frase: 'Aquí vuelo yo dos veces.', titulo: 'Piloto de las islas' },
   { id: 'jefe-serpiente', mundo: 'serpiente', mania: 'rebrote', nombre: 'Flautín', color: '#ffc078', color2: '#2aa890', frase: 'Ella baila cuando yo toco.', titulo: 'Encantador de serpientes' },
+  { id: 'jefe-laberinto', mundo: 'laberinto', mania: 'dorada', nombre: 'Atajo', color: '#f0d0e0', color2: '#4a4a52', frase: 'Por aquí ya no sales.', titulo: 'Guardián del laberinto' },
+  // el jefe grande del final de la región: dos asaltos
+  { id: 'jefe-jefazo', mundo: 'jefazo', manias: ['duras', 'dosfilas'], nombre: 'El CEO coronado', color: '#6a6a72', color2: '#d8405a', frase: 'La última planta es mía.', titulo: 'Jefazo de la Torre' },
 ]);
 
 ;
@@ -1557,7 +1653,7 @@ PP_ELECCIONES.r5 = {
 
 ;
 // Fans of Pop · TABLA DE MEDIDAS de la región 6 (la escribe herramientas/pruebas/pop/medidas-r6.mjs: NO se edita a mano; ver js/comun/mundos/regiones/elecciones.js, ppMedida).
-// Clave 0 fácil y 1 difícil; una cadena por mundo (51 a 58) con sus 20 niveles separados por un espacio: «<elección><mínimo>/<límite>/<% que lo pasa>» (elección: cifra = intento
+// Clave 0 fácil y 1 difícil; una cadena por mundo (51 a 60) con sus 20 niveles separados por un espacio: «<elección><mínimo>/<límite>/<% que lo pasa>» (elección: cifra = intento
 // de ppConstruye, letra = forma de ppFormasNuevo) o «-» si es un duelo. Siempre con equipo (la nueva dificultad). ppNivelMedido (regiones/limite.js) arma solo ese tablero.
 'use strict';
 PP_ELECCIONES.r6 = {
@@ -1570,6 +1666,8 @@ PP_ELECCIONES.r6 = {
     '040/48/100 054/62/100 058/65/53 463/68/57 560/67/63 045/51/67 152/55/53 157/62/57 374/79/57 065/70/57 261/65/67 255/58/57 569/74/57 359/68/57 078/85/57 169/76/67 280/87/53 172/76/57 366/71/57 -',
     '025/33/100 024/32/100 323/27/43 123/27/77 222/26/60 026/30/67 123/26/60 129/32/53 226/29/50 427/30/57 522/24/60 431/33/57 524/26/57 034/37/57 534/37/50 429/32/63 228/31/53 336/39/53 431/34/53 -',
     '063/71/100 069/82/100 282/87/50 358/62/53 170/75/50 068/74/63 556/65/50 257/62/50 072/76/50 386/94/50 171/77/63 267/72/50 376/82/53 170/78/50 260/66/53 178/88/60 179/87/53 467/74/50 061/67/53 -',
+    '054/66/100 062/76/100 064/71/57 465/77/57 066/82/90 471/79/73 568/75/60 066/76/47 363/76/47 071/83/50 377/84/50 372/85/60 274/83/57 168/82/47 274/83/57 158/66/57 274/84/53 278/89/50 376/87/50 -',
+    '060/68/100 050/62/100 059/64/47 062/66/43 268/72/47 162/70/57 265/68/47 257/60/50 074/79/47 163/69/47 266/70/57 168/71/43 070/74/47 558/63/47 070/72/43 265/71/57 070/74/47 082/88/47 068/73/47 -',
   ],   // fácil
   1: [
     '260/64/57 076/80/50 377/83/47 454/57/50 - 253/59/57 158/61/47 054/59/47 563/67/47 - 573/76/53 2101/106/50 188/93/47 472/77/47 - 259/64/57 261/62/47 365/68/47 290/93/47 -',
@@ -1580,6 +1678,8 @@ PP_ELECCIONES.r6 = {
     '282/87/47 356/58/40 575/81/40 451/55/40 - 277/82/47 159/62/37 263/66/37 168/71/40 - 594/100/47 388/96/40 194/100/40 069/73/37 - 1112/118/47 496/101/40 463/65/40 162/68/40 -',
     '132/35/47 231/34/37 043/46/37 239/42/37 - 444/47/43 442/44/43 235/37/37 336/38/40 - 032/34/43 550/52/37 045/47/37 140/41/30 - 441/43/43 535/37/37 042/45/37 239/41/30 -',
     '376/81/47 297/103/37 081/90/37 098/104/33 - 272/79/43 483/95/37 086/91/37 394/101/37 - 094/101/43 0114/118/37 066/73/33 090/96/37 - 398/105/43 169/74/37 2116/123/37 0104/108/37 -',
+    '078/87/60 062/74/73 057/70/77 368/77/83 - 178/87/77 376/88/40 175/88/73 193/104/37 - 378/89/80 394/105/47 487/96/47 596/107/33 - 398/108/67 262/77/87 583/96/70 585/100/80 -',
+    '278/84/43 158/60/37 153/54/37 173/77/33 - 076/80/40 070/73/37 154/58/33 286/88/33 - 2106/110/37 183/86/37 2104/112/37 0105/112/37 - 174/77/43 196/99/37 095/98/37 095/99/37 -',
   ],   // difícil
 };
 
@@ -3420,7 +3520,7 @@ const PP_RESCATES = Object.freeze([[], ['copia', 'ceo'], ['copito'], ['medusa'],
   ['minerito'], ['tucanloco'], ['cactuspinchudo'], ['dinogominola'], ['bolitanieve'], ['piratapeque'], ['juguetecuerda'], ['aprendizmago'], ['gamerjoystick'], ['caballerito'],
   ['nebulin'], ['anillin'], ['meteorin'], ['cadete'], ['cometin'], ['gominolo'], ['gemelin'], ['galaxin'], ['estrellin'], ['constelin'],
   ['bufandin'], ['cacaolin'], ['tictaquin'], ['tiovivin'], ['tacita'], ['espiguin'], ['bellotin'], ['lunita'], ['cometina'], ['brotin'],
-  ['linternin'], ['sellin'], ['imantin'], ['chispin'], ['derrapin'], ['naipin'], ['helicin'], ['manzanin']]);   // del mundo 11 al 20 la región 2, del 21 al 30 la 3, del 31 al 40 la 4, del 41 al 50 la 5 y del 51 al 58 de la 6 (nivel 7 de cada uno; solo salen donde existe su región)
+  ['linternin'], ['sellin'], ['imantin'], ['chispin'], ['derrapin'], ['naipin'], ['helicin'], ['manzanin'], ['torrecin'], ['coronin']]);   // del mundo 11 al 20 la región 2, del 21 al 30 la 3, del 31 al 40 la 4, del 41 al 50 la 5 y del 51 al 60 de la 6 (nivel 7 de cada uno; solo salen donde existe su región)
 const ppRescateFijo = d => { const k = PP_MUNDOS[d.mundo].amigos.indexOf(d.l); return k < 0 ? null : (PP_RESCATES[d.mundo] || [])[k] || null; };
 // el atrapado del nivel: el fijo si aún no lo tienes (si ya lo tienes, nadie); en el hueco `copia`, `fx.copia` (uno que ya tienes) o, sin colección, uno de los que no llevas. { id, copia } o null
 function ppAtrapado(d, fx, libres) {
@@ -3471,14 +3571,15 @@ function ppToca(T, i, slime = false) {
   const monedas = pops.filter(j => T.esp && T.esp[j] === PP_ESP.moneda).length;   // las monedas píxel que revientan del todo regalan un toque (regiones/moneda.js)
   T.limite += monedas;
   const golpes = pops.length + grietas.length;
-  if (!slime) T.combo = golpes >= 3 ? T.combo + 1 : 0;
+  if (!slime && !hecho.previa) T.combo = golpes >= 3 ? T.combo + 1 : 0;   // colocar la torre o girar una carta ni sube ni rompe el combo
   T.hecho = ppResuelto(T);
   // lo que falta, con el mínimo de toques: para la pista de Lola, la manita y los amigos que saltan
   if (!T.mec) T.sol = new Set(T.hecho ? [] : ppOptimo(T.n, T.mask, Array.from(T.up), 80000, T.esp));
   if (T.mec) { ppMecResuelve(T); if (T.pista !== null && T.pista !== ppMecPista(T)) T.pista = null; }
   else if (T.pista !== null && (!T.sol.has(T.pista) || (ppSolEnOrden(T) && T.pista !== [...T.sol][0]))) T.pista = null;
   const sinToques = !T.hecho && T.toques >= T.limite && T.gratis === 0;
-  return { pops, grietas, subes, castigo: 0, hecho: T.hecho, libre, slime, golpes, sinToques, monedas, camino: hecho.camino, desde: hecho.desde, chorro: hecho.chorro ?? null, gira: !!hecho.gira, recien: !!hecho.recien };
+  return { pops, grietas, subes, castigo: 0, hecho: T.hecho, libre, slime, golpes, sinToques, monedas, camino: hecho.camino, desde: hecho.desde, chorro: hecho.chorro ?? null, gira: !!hecho.gira, recien: !!hecho.recien, previa: !!hecho.previa, tc: hecho.tc || null,
+    destapadas: hecho.destapadas ?? null, resbala: hecho.resbala ?? null, espejo: hecho.espejo ?? null, serpiente: hecho.serpiente ?? null };   // lo que la mecánica anima y avisa
 }
 // MODO PESADILLA («Lights Out», el primer boceto): tocar le da la vuelta a la burbuja y a sus vecinas; las hundidas vuelven a subir.
 // La solución que queda se lleva al día como en el prototipo: tocar una de la solución la quita; tocar otra, la añade.
@@ -3520,6 +3621,7 @@ function ppMecJuega(T, i, apaga) {
   const e = T.mec, lleno = e.te >= PP_MEC.TE_CHORRO;
   const r = PP_MEC.juega(T.n, T.mask, T.esp, T.up, e, i, apaga);
   if (!r) return null;
+  if (r.tc) ppMecTc(T, r);
   if (r.gira) {
     const sigue = new Map(e.aro.map((c, k) => [c, e.aro[(k + 1) % e.aro.length]])), a = j => (sigue.has(j) ? sigue.get(j) : j);
     const atrapados = {}; for (const [j, id] of Object.entries(T.slimes)) atrapados[a(+j)] = id;
@@ -3528,6 +3630,13 @@ function ppMecJuega(T, i, apaga) {
   }
   r.recien = e.tipo === 'tetera' && !lleno && e.te >= PP_MEC.TE_CHORRO;   // acaba de llenarse para un chorro
   return r;
+}
+// torre y cartas (mundos 59 y 60): con el compañero de la torre, dispara nada más colocarla; un regalo da sus toques
+function ppMecTc(T, r) {
+  const { colocada, carta } = r.tc;
+  r.previa = colocada !== undefined || !!carta;   // no es un pop: ni «¡Gratis!» ni decide la burbuja arcoíris
+  if (colocada !== undefined && typeof ppEquipoNivel === 'function' && ppEquipoNivel(T.d).some(id => ppFxDe(id).torre)) PP_MEC_TC.dispara(T.n, T.mask, T.esp, T.up, T.mec, r);
+  if (carta && carta.que === 'regalo') T.limite += PP_MEC_TC.REGALO;
 }
 // lo que queda por hacer tras una jugada
 // (antes, lo que una ayuda o un místico haya dejado al descubierto: cambian `up` sin pasar por PP_MEC.juega)
@@ -3588,6 +3697,11 @@ const PP_MEC_COMPANERO = Object.freeze({
     ppFlota(tr('¡Dulces sueños, serpiente!'), null, 'medio', '#4a9a50');
     return true;
   },
+  cartas: (T, e) => {
+    if (PP_MEC_TC.mira(e) < 0) return false;
+    ppFlota(tr('¡Carta vista!'), null, 'medio', '#c98a12');
+    return true;
+  },
 });
 // el compañero de una mecánica (`fx.mecanica`, companeros-region6.js): al saltar en un nivel de la suya, hace lo suyo.
 // false si aquí no tiene nada que hacer (salta como cualquiera)
@@ -3609,17 +3723,30 @@ function ppMecCambia(T, a, b) {
   ppMecResuelve(T); T.pista = null; ppManitaSigue(T);
   return true;
 }
+// primer nivel (`T.mano`): lo que la manita enseña de cada mecánica, o undefined si ya toca seguir la solución
+const PP_MEC_ENSENA = Object.freeze({
+  charco: (T, e) => (T.toques ? undefined : Object.keys(e.charcos).map(Number).find(i => T.up[i] && T.up[e.charcos[i]])),
+  muralla: (T, e) => (e.muro.length ? e.antorchas.find(i => T.up[i]) ?? null : undefined),
+  serpiente: (T, e) => (T.toques ? undefined : PP_MEC_ES.cabeza(e)),
+  // la carta con regalo, mientras no se haya girado ninguna
+  cartas: (T, e) => {
+    const al = T.d.mec.cartas;
+    if (T.toques || Object.keys(e.cartas).length < Object.keys(al).length) return undefined;
+    return Object.keys(e.cartas).map(Number).find(i => e.cartas[i] === 'regalo');
+  },
+});
+// la primera jugada de la solución ya no haría nada (toque suelto del espejo o poder de la horda): mejor cualquiera que siga arriba
+function ppMecEnVano(T, e, s) {
+  if (s === null) return false;
+  if (e.suelto) return !ppEfecto(T.n, T.mask, T.esp, s).some(j => T.up[j]);
+  return !!e.poder && !PP_MEC_CH.alcance(T.n, T.mask, T.esp, e.poder, s).some(j => T.up[j]);
+}
 // la casilla que se señala: la de la primera jugada; si es un chorro, la tetera y, ya inclinada, la mitad de su fila
 function ppMecPista(T) {
   const e = T.mec, s = e.sig;
-  const charco = T.mano && !T.toques && e.charcos ? Object.keys(e.charcos).map(Number).find(i => T.up[i] && T.up[e.charcos[i]]) : undefined;
-  if (charco !== undefined) return charco;   // primer nivel: la manita enseña un charco
-  if (T.mano && e.muro && e.muro.length) return e.antorchas.find(i => T.up[i]) ?? null;   // primer nivel: la manita enseña las antorchas
-  if (T.mano && !T.toques && e.ruta) return PP_MEC_ES.cabeza(e);   // primer nivel: la manita enseña la cabeza
-  // con un toque suelto que en esa no haría nada, cualquiera que siga arriba
-  if (e.suelto && s !== null && !ppEfecto(T.n, T.mask, T.esp, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
-  // con un poder armado que en esa no haría nada, cualquiera que siga arriba
-  if (e.poder && s !== null && !PP_MEC_CH.alcance(T.n, T.mask, T.esp, e.poder, s).some(j => T.up[j])) return T.up.findIndex(v => v > 0);
+  const ensena = T.mano && PP_MEC_ENSENA[e.tipo] ? PP_MEC_ENSENA[e.tipo](T, e) : undefined;
+  if (ensena !== undefined) return ensena;
+  if (ppMecEnVano(T, e, s)) return T.up.findIndex(v => v > 0);
   if (s === null || s >= 0) return s === null ? [...T.sol][0] ?? null : s;
   if (!e.armada) return e.c;
   const fila = PP_MEC.fila(T.n, T.mask, -1 - s);
@@ -3648,5 +3775,5 @@ function ppTutorialesMecanica(d) {
   const T = PP_P && PP_P.T;
   if (!T || !T.mec || !T.mano) return;
   if (T.mec.tipo === 'grua') { T.mec.demo = true; T.pista = null; }   // primero la manita arrastrando (dibujo/mecanicas-r6-dibujo.js)
-  if (['muralla', 'charco', 'serpiente'].includes(T.mec.tipo)) T.pista = ppMecPista(T);
+  if (['muralla', 'charco', 'serpiente', 'cartas'].includes(T.mec.tipo)) T.pista = ppMecPista(T);
 }

@@ -248,6 +248,7 @@ function ppPintaSala(c, t) {
   PP_GRUA.pinta(c, T);   // mundo 53: el contador de cambios (js/comun/partida/grua.js)
   PP_MEC_R6B_DIBUJO.marcador(c, T);   // mundo 56: cuánto falta para subir de nivel (mecanicas-r6b-dibujo.js)
   PP_MEC_R6C_DIBUJO.marcador(c, T);   // mundos 57 y 58: el toque suelto o lo que le queda a la serpiente
+  PP_MEC_R6D_DIBUJO.marcador(c, T);   // mundo 59: cuántos toques faltan para que dispare la torre
   if (M.pinta('marcador')) ppPintaMarcador(c, t);
   M.marca('marcador');   // con la fila del duelo del nivel
   ppEventoPintaJefe(c, T, t);   // el CEO Papá Noel sobre el tablero (js/comun/evento/evento-jefe-dibujo.js)

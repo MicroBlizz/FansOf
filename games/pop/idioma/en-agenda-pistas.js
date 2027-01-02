@@ -134,5 +134,7 @@ IDIOMA.add({
   "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
   "Entra en la Pradera de la Horda.": "Visit Horde Meadow.",
   "Entra en el Cielo de las Islas.": "Visit Island Skies.",
-  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board."
+  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board.",
+  "Entra en el Laberinto de las Torres.": "Visit the Tower Maze.",
+  "Entra en la Torre del Jefazo.": "Visit Big Boss Tower."
 });

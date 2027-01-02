@@ -40,7 +40,7 @@ const SERVIDOR_PUBLICO = (() => {
 //   oculta     → fuera de la portada (hidden).
 'use strict';
 const PORTADA_JUEGOS_REGLA = (() => {
-  const TEXTO_ARCHIVO = 'Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vota aquí.';   // su inglés, en biblioteca/en.js
+  const TEXTO_ARCHIVO = 'Archivado: ya no lo mantenemos. Se juega tal cual está, sin arreglos. Si quieres que vuelva, vótalo.';   // su inglés, en biblioteca/en.js
 
   const estadoDe = r => {
     if (r.tipo === 'Archivo') return 'archivo';
@@ -979,25 +979,26 @@ const GRUPOS = (() => {
 })();
 
 ;
-// Fans Of · LA WEB · el podio de «Tú decides cuál evoluciona» (tarea 925): los tres prototipos con más votos, con su dibujo y su puesto. Sale en la portada y en /juegos/.
-// Quién sube lo decide GRUPOS.masPedidos (grupos.js). Tocar uno abre su ficha, donde se vota. Con menos de tres votados no hay podio y queda solo el texto.
+// Fans Of · LA WEB · el podio de «Tú decides cuál evoluciona» (tarea 925): los tres prototipos con más votos, con su dibujo, sus puntos y su puesto. Sale en la portada y en /juegos/.
+// Usa t() (textos-web.js), así que se pinta con el diccionario ya cargado. Quién sube lo decide GRUPOS.masPedidos (grupos.js). Tocar uno abre su ficha, donde se vota. Con menos de tres votados no hay podio y queda solo el texto.
 'use strict';
 const PODIO = (() => {
   const PUESTOS = 3;
-  function escalon(j, puesto) {
-    const a = document.createElement('a'), im = document.createElement('img'), nombre = document.createElement('span'), n = document.createElement('b');
+  function escalon(j, puesto, puntos) {
+    const a = document.createElement('a'), im = document.createElement('img'), nombre = document.createElement('span'), p = document.createElement('small'), n = document.createElement('b');
     a.className = 'ev-p' + puesto; a.href = j.ficha;
     im.alt = ''; im.width = 1280; im.height = 720; im.src = j.cartel;
     nombre.textContent = j.nombre.replace(/^FANS OF /, ''); nombre.translate = false;
+    p.textContent = puntos === 1 ? t('1 punto') : t('{p} puntos', { p: puntos });
     n.textContent = puesto;
-    a.append(im, nombre, n);
+    a.append(im, nombre, p, n);
     return a;
   }
   // los tres primeros, del 1.º al 3.º; el orden en pantalla (2, 1, 3) lo pone el CSS, así el teclado y el lector de pantalla van por puesto
   function pinta(caja, juegos, votos) {
     const prototipos = juegos.filter(j => j.seccion === 'prototipos');
     const top = GRUPOS.masPedidos(votos, prototipos.map(j => j.id), PUESTOS);
-    caja.replaceChildren(...(top.length < PUESTOS ? [] : top.map((x, i) => escalon(prototipos.find(j => j.id === x.id), i + 1))));
+    caja.replaceChildren(...(top.length < PUESTOS ? [] : top.map((x, i) => escalon(prototipos.find(j => j.id === x.id), i + 1, x.puntos))));
   }
   return Object.freeze({ pinta });
 })();
@@ -1063,7 +1064,7 @@ const APUNTA_JUGADOS = (() => {
   lee().then(() => {
     addEventListener('pageshow', pinta);   // al volver de un juego con «atrás», la página puede venir de la caché tal cual
     JUEGOS_PORTADA_DATOS.alCambiar(lee);   // los cambios de /gestion → Juegos pueden llegar después del catálogo
-    SERVIDOR_PUBLICO.pide('votos_destacados', v => { votos = v; pinta(); });
+    SERVIDOR_PUBLICO.pide('votos_destacados', v => PUERTA_CARGA.alCodigo(() => { votos = v; pinta(); }));   // el podio lleva texto: espera al diccionario
   }).catch(e => console.warn('portada: no ha llegado el catálogo de juegos; sale sin SIGUE JUGANDO ni podio', e));
 })();
 

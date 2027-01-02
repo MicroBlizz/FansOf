@@ -363,6 +363,7 @@ function ppEscAbreLucha(T, b) {
 // si era cualquier otra cosa, la burbuja se escapa. Lo que pase después ya no cuenta
 function ppEscTrasToque(T, r) {
   const e = T.esc; if (!e || e.gastada) return;
+  if (r.previa && !(e.brillo && e.toque === e.brillo.i)) return;   // colocar la torre o girar una carta no cuenta (mundos 59 y 60), salvo la torre puesta en la propia burbuja
   ppEscGasta(T);
   const b = e.brillo; if (!b) return;
   if (PP_ESC.primera(b, e.toque) === 'regalo' && r.pops.includes(b.i)) { ppEscRevienta(T, b); PP_ESC_DATOS.estado(b.dato, 'regalo'); }

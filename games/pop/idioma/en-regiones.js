@@ -189,5 +189,13 @@ IDIOMA.add({
   "Piloto de las islas": "Island pilot",
   "Flautín": "Piper",
   "Ella baila cuando yo toco.": "She dances when I play.",
-  "Encantador de serpientes": "Snake charmer"
+  "Encantador de serpientes": "Snake charmer",
+  "Laberinto de las Torres": "Tower Maze",
+  "Torre del Jefazo": "Big Boss Tower",
+  "Atajo": "Shortcut",
+  "Por aquí ya no sales.": "No way out from here.",
+  "Guardián del laberinto": "Maze keeper",
+  "El CEO coronado": "The crowned CEO",
+  "La última planta es mía.": "The top floor is mine.",
+  "Jefazo de la Torre": "Big boss of the Tower"
 });

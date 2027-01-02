@@ -5,3 +5,9 @@ main > section.sec#evoluciona { padding-top: 88px; }
 .pn-catalogo { width: 100%; margin-top: 0; }
 .ev-archivo { margin: 0; padding: 26px 0; text-align: center; }
 .ev-archivo a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-weight: 700; font-size: 16px; text-underline-offset: 4px; }
+/* en el móvil, los juegos cuanto antes: el podio ya sale en la portada */
+@media (max-width: 700px) {
+  #evoluciona .ev-votos { display: none; }
+  #evoluciona .ev { padding: 16px 18px; }
+  #evoluciona .ev-t { font-size: 22px; }
+}

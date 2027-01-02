@@ -10,4 +10,7 @@ PP_JEFES.registra([
   { id: 'jefe-horda', mundo: 'horda', mania: 'duras', nombre: 'Don Plantilla', color: '#c8e4f0', color2: '#d8405a', frase: 'Hay cola para tu puesto.', titulo: 'Jefe de la horda' },
   { id: 'jefe-cielo', mundo: 'cielo', mania: 'dosfilas', nombre: 'Hélice', color: '#c8d4e0', color2: '#8a5a3a', frase: 'Aquí vuelo yo dos veces.', titulo: 'Piloto de las islas' },
   { id: 'jefe-serpiente', mundo: 'serpiente', mania: 'rebrote', nombre: 'Flautín', color: '#ffc078', color2: '#2aa890', frase: 'Ella baila cuando yo toco.', titulo: 'Encantador de serpientes' },
+  { id: 'jefe-laberinto', mundo: 'laberinto', mania: 'dorada', nombre: 'Atajo', color: '#f0d0e0', color2: '#4a4a52', frase: 'Por aquí ya no sales.', titulo: 'Guardián del laberinto' },
+  // el jefe grande del final de la región: dos asaltos
+  { id: 'jefe-jefazo', mundo: 'jefazo', manias: ['duras', 'dosfilas'], nombre: 'El CEO coronado', color: '#6a6a72', color2: '#d8405a', frase: 'La última planta es mía.', titulo: 'Jefazo de la Torre' },
 ]);

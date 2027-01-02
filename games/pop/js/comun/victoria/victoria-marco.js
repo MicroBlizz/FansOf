@@ -73,6 +73,8 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-horda': pvMarco('#c8ec9a', '#e07aa0', 'estrellas', ['f-horda-carta', 'f-horda-conejo', 'f-horda-cafe']),
   'fondo-cielo': pvMarco('#bfe8f8', '#2aa0c0', 'nubes', ['f-cielo-avion', 'f-cielo-isla', 'f-cielo-nube']),
   'fondo-serpiente': pvMarco('#c8eea0', '#d8405a', 'hojas', ['f-serpiente-manzana', 'f-serpiente-cola', 'f-serpiente-dorada']),
+  'fondo-laberinto': pvMarco('#c8ec9a', '#c0508a', 'hojas', ['f-laberinto-torre', 'f-laberinto-canon', 'f-laberinto-robot']),
+  'fondo-jefazo': pvMarco('#ffd64a', '#d8405a', 'estrellas', ['f-jefazo-corona', 'f-jefazo-carta', 'f-jefazo-bandera']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas

@@ -482,6 +482,29 @@ IDIOMA.add({
 // Fans of Pop · Inglés: el perfil de jugador (tarea #41): la pantalla «Mi perfil» y los nombres de su catálogo (js/comun/coleccion/perfil-catalogo.js).
 'use strict';
 IDIOMA.add({
+  "Cazacolados": "Gatecrasher hunter",
+  "Andén nocturno": "Night platform",
+  "Sin papeleo pendiente": "Paperwork all done",
+  "Carpeta sellada": "Stamped folder",
+  "Chatarra con estilo": "Scrap with style",
+  "Imán espacial": "Space magnet",
+  "Luz de las runas": "Light of the runes",
+  "Runas encendidas": "Glowing runes",
+  "Derrape perfecto": "Perfect drift",
+  "Bandera a cuadros": "Chequered flag",
+  "Horda domada": "Horde tamed",
+  "Pradera salvaje": "Wild meadow",
+  "Vuelo en espejo": "Mirror flight",
+  "Islas flotantes": "Floating islands",
+  "Encantadora de serpientes": "Snake charmer",
+  "Escamas de oro": "Golden scales",
+  "Torre en guardia": "Tower on guard",
+  "Por encima del Jefazo": "Above the Big Boss",
+  "Corona del Jefazo": "Big Boss's crown",
+  "Postal del Mundo Fans Of": "Fans Of World Postcard",
+  "Mundo {n}": "World {n}",
+  "Se gana al pasar el mundo {n}.": "You get it by clearing world {n}.",
+  "Se gana al vencer al jefe del mundo {n} en pesadilla.": "You get it by beating world {n}'s boss in nightmare.",
   "Las Estaciones": "The Seasons",
   "Postal de las Estaciones": "Seasons Postcard",
   "PERFIL": "PROFILE",
@@ -941,7 +964,13 @@ IDIOMA.add({
   "¡Un toque suelto y gratis!": "One free tap, no mirror!",
   "¡Dulces sueños, serpiente!": "Sweet dreams, snake!",
   "¡En la cabeza!": "Right on the head!",
-  "¡La serpiente se ha cansado!": "The snake is worn out!"
+  "¡La serpiente se ha cansado!": "The snake is worn out!",
+  "Elige bien el sitio de tu torre.": "Pick a good spot for your tower.",
+  "¿Regalo o trampa? ¡Gírala!": "Gift or trap? Flip it!",
+  "¡Coloca tu torre!": "Place your tower!",
+  "¡Regalo! +2 toques": "Gift! +2 taps",
+  "¡Trampa! Se inflan las de al lado": "Trap! The ones around puff back up",
+  "¡Carta vista!": "Card peeked!"
 });
 
 ;
@@ -1099,7 +1128,9 @@ IDIOMA.add({
   "Los charcos": "The puddles",
   "Subir de nivel": "Levelling up",
   "Las islas espejo": "The mirror islands",
-  "La serpiente": "The snake"
+  "La serpiente": "The snake",
+  "Tu torre": "Your tower",
+  "Las cartas": "The cards"
 });
 
 ;
@@ -1239,7 +1270,9 @@ IDIOMA.add({
   "Entra en el Circuito de los Karts.": "Visit Kart Circuit.",
   "Entra en la Pradera de la Horda.": "Visit Horde Meadow.",
   "Entra en el Cielo de las Islas.": "Visit Island Skies.",
-  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board."
+  "Entra en el Tablero de la Serpiente.": "Visit the Snake Board.",
+  "Entra en el Laberinto de las Torres.": "Visit the Tower Maze.",
+  "Entra en la Torre del Jefazo.": "Visit Big Boss Tower."
 });
 
 ;
@@ -1616,7 +1649,13 @@ IDIOMA.add({
   "Nana de siesta": "Nap lullaby",
   "Al saltar, duerme a la serpiente 3 toques.": "When it jumps, puts the snake to sleep for 3 taps.",
   "Helicín": "Whirly",
-  "Manzanín": "Pippin"
+  "Manzanín": "Pippin",
+  "Torre cargada": "Loaded tower",
+  "Si lo llevas, tu torre dispara nada más colocarla.": "Bring it and your tower fires as soon as you place it.",
+  "Ojo de rey": "King's eye",
+  "Al saltar, mira una carta boca abajo.": "When it jumps, peeks at a face-down card.",
+  "Torrecín": "Turret",
+  "Coronín": "Crowny"
 });
 
 ;
@@ -3196,7 +3235,15 @@ IDIOMA.add({
   "Piloto de las islas": "Island pilot",
   "Flautín": "Piper",
   "Ella baila cuando yo toco.": "She dances when I play.",
-  "Encantador de serpientes": "Snake charmer"
+  "Encantador de serpientes": "Snake charmer",
+  "Laberinto de las Torres": "Tower Maze",
+  "Torre del Jefazo": "Big Boss Tower",
+  "Atajo": "Shortcut",
+  "Por aquí ya no sales.": "No way out from here.",
+  "Guardián del laberinto": "Maze keeper",
+  "El CEO coronado": "The crowned CEO",
+  "La última planta es mía.": "The top floor is mine.",
+  "Jefazo de la Torre": "Big boss of the Tower"
 });
 
 ;
@@ -3205,7 +3252,7 @@ IDIOMA.add({
 IDIOMA.add({
   "Como mucho 3 por turno": "3 at most per turn",
   "Mínimo 2 por turno, si quedan": "At least 2 per turn, if there are",
-  "No vale la línea que acaba de usar el otro": "You can't use the line the other just used",
+  "No repitas su línea: cruzarla sí vale": "Don't repeat their line: crossing it is fine",
   "Quien hace pop en la dorada repite": "Whoever pops the golden one goes again",
   "Puedes jugar en dos líneas a la vez": "You can play on two lines at once",
   "¡Hoy GANA quien haga pop en la última!": "Today whoever pops the last one WINS!",
@@ -3230,7 +3277,7 @@ IDIOMA.add({
   "¡En el Valle también vale en diagonal!": "In the Valley, diagonals count too!",
   "Manía del jefe: como mucho 3 por turno.": "Boss quirk: 3 at most per turn.",
   "Manía del jefe: 2 o más por turno, si quedan.": "Boss quirk: at least 2 per turn, if there are.",
-  "Manía del jefe: no repitas su línea.": "Boss quirk: don't repeat their line.",
+  "Manía del jefe: no repitas su línea. ¡Cruzarla sí vale!": "Boss quirk: don't repeat their line. Crossing it is fine!",
   "Quien haga pop en la dorada repite turno.": "Whoever pops the golden one goes again.",
   "Manía del jefe: puedes jugar en dos líneas.": "Boss quirk: you can play on two lines.",
   "Las de nata del jefe aguantan un pop.": "The boss's cream bubbles take one pop.",
@@ -3245,6 +3292,7 @@ IDIOMA.add({
 // Fans of Pop · Inglés: los retos del mundo y el pasaporte de sellos (tarea #152, nodo A12; js/comun/retos/), lo que dice Lola de ellos y sus premios del perfil.
 'use strict';
 IDIOMA.add({
+  "Gana al CEO coronado sin perder un asalto": "Beat the crowned CEO without losing a round",
   "Haz pop en {n} burbujas gigantes": "Pop {n} giant bubbles",
   "Gana al CEO del árbol sin perder un asalto": "Beat the CEO of the Tree without losing a round",
   "3 estrellas en {n} niveles": "3 stars in {n} levels",

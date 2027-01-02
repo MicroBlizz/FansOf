@@ -359,6 +359,8 @@ const PP_VIC_MARCOS = Object.freeze({
   'fondo-horda': pvMarco('#c8ec9a', '#e07aa0', 'estrellas', ['f-horda-carta', 'f-horda-conejo', 'f-horda-cafe']),
   'fondo-cielo': pvMarco('#bfe8f8', '#2aa0c0', 'nubes', ['f-cielo-avion', 'f-cielo-isla', 'f-cielo-nube']),
   'fondo-serpiente': pvMarco('#c8eea0', '#d8405a', 'hojas', ['f-serpiente-manzana', 'f-serpiente-cola', 'f-serpiente-dorada']),
+  'fondo-laberinto': pvMarco('#c8ec9a', '#c0508a', 'hojas', ['f-laberinto-torre', 'f-laberinto-canon', 'f-laberinto-robot']),
+  'fondo-jefazo': pvMarco('#ffd64a', '#d8405a', 'estrellas', ['f-jefazo-corona', 'f-jefazo-carta', 'f-jefazo-bandera']),
 });
 // el fondo del mundo del nivel `T` (PP_MUNDOS[m].fondo; null si no es un nivel de un mundo): con él se elige el fondo de la victoria.
 // Un nivel del Mundo de Nieve lleva el de la nieve (tarea 1018, de momento en pruebas), no el de la Heladería que le presta las burbujas
@@ -866,6 +868,7 @@ function ppPfEstado(tipo, id) {
   if (PP_MI.loTengo(tipo, id)) return `<b class="pp-pf-tuyo">${tr(tipo === 'pegatina' ? 'Añadir' : 'Ponerlo')}</b>`;
   if (PP_MI.dato(tipo, id).evento) return `<b class="pp-pf-tuyo">${tr('Mundo de Nieve')}</b>`;   // premio del evento de Navidad (tarea 857)
   if (PP_MI.dato(tipo, id).agenda) return `<b class="pp-pf-tuyo">${tr('Agenda')}</b>`;   // el cofre de la agenda de Lola (tarea 823)
+  if (PP_MI.dato(tipo, id).mundo) return `<b class="pp-pf-tuyo">${tr('Mundo {n}', { n: PP_MI.dato(tipo, id).mundo })}</b>`;   // premio de un mundo de la región 6 (premios-mundo.js)
   if (PP_MI.dato(tipo, id).pasaporte) return `<b class="pp-pf-tuyo">${tr('Pasaporte')}</b>`;   // premio del pasaporte de una región (tarea #152, js/comun/retos/)
   if (PP_MI.dato(tipo, id).logro) return `<b class="pp-pf-tuyo">${tr('Con un logro')}</b>`;   // no se vende (tarea 396)
   if (PP_MI.dato(tipo, id).pref || PP_MI.dato(tipo, id).premio) return `<b class="pp-pf-tuyo">${tr('En la raid')}</b>`;   // tampoco: premio de la raid (tareas 448 y 626)
@@ -880,11 +883,14 @@ function ppPfCosa(tipo, d) {
   b.onclick = () => { play('select'); ppPerfilToca(tipo, id); };
   return b;
 }
+// cómo se gana el premio de un mundo: el marco, con su jefe en pesadilla; el fondo y el título, al pasarlo
+const ppPfAvisoMundo = d => tr(d.logro.startsWith('pes-') ? 'Se gana al vencer al jefe del mundo {n} en pesadilla.' : 'Se gana al pasar el mundo {n}.', { n: d.mundo });
 function ppPerfilToca(tipo, id) {
   if (PP_PF.ocupado) return;
   PP_PF.aviso = '';
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).evento) { PP_PF.aviso = tr('Es un premio del Mundo de Nieve: llega a su tramo de copos.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).agenda) { PP_PF.aviso = tr('Es el premio de la agenda de Lola: complétala entera.'); ppVentanaPerfil(); return; }
+  if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).mundo) { PP_PF.aviso = ppPfAvisoMundo(PP_MI.dato(tipo, id)); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pasaporte) { PP_PF.aviso = tr('Es el premio del pasaporte: consigue los 10 sellos de su región.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).logro) { PP_PF.aviso = PP_LOGROS.activo() ? tr('Se consigue con un logro: míralos en Mis logros.') : tr('Se consigue con un logro de combo: míralos en el Pase.'); ppVentanaPerfil(); return; }
   if (!PP_MI.loTengo(tipo, id) && PP_MI.dato(tipo, id).pref) { PP_PF.aviso = tr('Es el premio de la raid: haz {n} pops en una semana y es tuyo.', { n: PP_BARRA_REGLAS.cifra((PP_CFG.raid.escalones.find(e => e.marco) || { desde: 0 }).desde) }); ppVentanaPerfil(); return; }
@@ -1464,6 +1470,7 @@ const PP_AGENDA_DATOS = (() => {
       p('mec_grua', 'La grúa imán', 'f-chatarra-tuerca'), p('mec_muralla', 'La muralla', 'f-altar-antorcha'),
       p('mec_charco', 'Los charcos', 'f-circuito-kart'), p('mec_horda', 'Subir de nivel', 'f-horda-carta'),
       p('mec_espejo', 'Las islas espejo', 'f-cielo-isla'), p('mec_serpiente', 'La serpiente', 'f-serpiente-manzana'),
+      p('mec_torre', 'Tu torre', 'f-laberinto-torre'), p('mec_cartas', 'Las cartas', 'f-jefazo-carta'),
     ], 'fans'),
     cap('companeros', 'Compañeros', 'pg-gatito', '#8eeee4', [
       p('amigo', 'Tu amigo', 'sl-osito'), p('saltosGrande', 'Tableros grandes', 'sl-bunny'), p('arcoiris', 'La burbuja arcoíris', 'pg-arcoiris'), p('escondidos', 'Compañeros escondidos', 'sl-bunny'),
@@ -1579,6 +1586,7 @@ const PP_AGENDA_PISTAS = Object.freeze({
   mec_grua: 'Entra en la Chatarrería Espacial.', mec_muralla: 'Entra en el Altar de las Runas.',
   mec_charco: 'Entra en el Circuito de los Karts.', mec_horda: 'Entra en la Pradera de la Horda.',
   mec_espejo: 'Entra en el Cielo de las Islas.', mec_serpiente: 'Entra en el Tablero de la Serpiente.',
+  mec_torre: 'Entra en el Laberinto de las Torres.', mec_cartas: 'Entra en la Torre del Jefazo.',
   // los compañeros de rescate del espacio (tarea 747)
   r4_planeta: 'Rescata a Nebulín en la Nebulosa de Algodón.', r4_agujero: 'Rescata al Cadete en la Estación Orbital.',
   retosAgujero: 'Mira los retos de un mundo con agujeros.',

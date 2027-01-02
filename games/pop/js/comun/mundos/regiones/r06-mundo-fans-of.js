@@ -1,9 +1,9 @@
 // Fans of Pop · REGIÓN 6, «Mundo Fans Of» (mundos 51 a 60; tarea 744). Cada mundo trae su mecánica (PP_MEC, mundos/mecanicas/mecanicas.js; la pone el
 // truco `fans`, regiones/trucos.js): el 51, el CAMUFLAJE (burbujas escondidas); el 52, los EXPEDIENTES EN ORDEN (numeradas 1, 2 y 3); el 53, la GRÚA IMÁN
 // (arrastrar para cambiar dos vecinas); el 54, la MURALLA Y LAS ANTORCHAS; el 55,
-// el CHARCO DE ACEITE; el 56, SUBES DE NIVEL (un poder a elegir cada 25 burbujas); el 57, las ISLAS ESPEJO; el 58, la SERPIENTE. Mezclan
+// el CHARCO DE ACEITE; el 56, SUBES DE NIVEL (un poder a elegir cada 25 burbujas); el 57, las ISLAS ESPEJO; el 58, la SERPIENTE; el 59, TU TORRE; el 60, las CARTAS
+// boca abajo. Mezclan
 // las especiales de siempre, cada vez más. Tableros de 16x16 (Pepins), con las formas de js/comun/dibujo/formas-region6.js.
-// VA A MEDIAS: solo están del 51 al 58; los mundos 59 y 60 se añaden al final de esta lista (los números de nivel no cambian).
 // SOLO EN PRUEBAS (alfa y desarrollo: ppEsPruebas, partida/entorno.js). Mismas claves que la región 5 (r05-pueblo-estaciones.js).
 'use strict';
 if (ppEsPruebas()) ppRegistraRegion(6, [
@@ -15,4 +15,6 @@ if (ppEsPruebas()) ppRegistraRegion(6, [
   { nombre: 'Pradera de la Horda', art: 'la', fondo: 'fondo-horda', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 56: subes de nivel
   { nombre: 'Cielo de las Islas', art: 'el', fondo: 'fondo-cielo', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 57: islas espejo
   { nombre: 'Tablero de la Serpiente', art: 'el', fondo: 'fondo-serpiente', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 58: la serpiente
-], { aMedias: true });
+  { nombre: 'Laberinto de las Torres', art: 'el', fondo: 'fondo-laberinto', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 59: tu torre
+  { nombre: 'Torre del Jefazo', art: 'la', fondo: 'fondo-jefazo', niveles: 20, amigos: [7], lado: [16, 16], esp: { doble: [0.08, 0.16], hielo: [0.02, 0.06], concha: [0.01, 0.05], triple: [0.01, 0.06] } },   // 60: cartas boca abajo
+]);

@@ -27,6 +27,18 @@ const PP_PERFIL_CAT = Object.freeze({
     // el del Espacio Profundo (tarea 753; estrellas con los colores del espacio, elegido por Pepins): `alfa` hasta que la región se abra (755)
     { id: 'espacio-profundo', nombre: 'Espacio Profundo', colores: ['#7ec8ff', '#ff6fae', '#3fcf98'], adorno: 'estrella', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
     { id: 'estaciones', nombre: 'Las Estaciones', colores: ['#ffb347', '#ff8fc8', '#7be0a0', '#7ec8ff'], adorno: 'estrella', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
+    { id: 'mundo-fans', nombre: 'Mundo Fans Of', colores: ['#ff6fae', '#ffd166', '#3fcf98', '#7a6bff'], adorno: 'corazon', logro: 'pasaporte-r6', pasaporte: 6, alfa: true },
+    // los de la región 6 (tarea 744): uno por mundo, al ganar su jefe en pesadilla (premios-mundo.js; `mundo`: su etiqueta y su aviso en el perfil)
+    { id: 'jefe-colados', nombre: 'Andén nocturno', colores: ['#2f3f8f', '#7ec8ff', '#ffd166'], adorno: 'punto', logro: 'pes-51', mundo: 51, alfa: true },
+    { id: 'jefe-archivo', nombre: 'Carpeta sellada', colores: ['#f5d9a8', '#c98a5a', '#e0533f'], adorno: 'punto', logro: 'pes-52', mundo: 52, alfa: true },
+    { id: 'jefe-chatarra', nombre: 'Imán espacial', colores: ['#c9d2e8', '#8a5cd6', '#e8364f'], adorno: 'estrella', logro: 'pes-53', mundo: 53, alfa: true },
+    { id: 'jefe-altar', nombre: 'Runas encendidas', colores: ['#ffd64a', '#ff9f45', '#7a3fb0'], adorno: 'perla', logro: 'pes-54', mundo: 54, alfa: true },
+    { id: 'jefe-circuito', nombre: 'Bandera a cuadros', colores: ['#ffffff', '#e0533f', '#33304a'], adorno: 'punto', logro: 'pes-55', mundo: 55, alfa: true },
+    { id: 'jefe-horda', nombre: 'Pradera salvaje', colores: ['#c8f08a', '#5fbf7a', '#ffb347'], adorno: 'flor', logro: 'pes-56', mundo: 56, alfa: true },
+    { id: 'jefe-cielo', nombre: 'Islas flotantes', colores: ['#d9f4ff', '#45a9f0', '#7be0a0'], adorno: 'estrella', logro: 'pes-57', mundo: 57, alfa: true },
+    { id: 'jefe-serpiente', nombre: 'Escamas de oro', colores: ['#ffe07a', '#3fb57a', '#1f7a55'], adorno: 'perla', logro: 'pes-58', mundo: 58, alfa: true },
+    { id: 'jefe-laberinto', nombre: 'Almenas', colores: ['#b8c0e0', '#5a6fd6', '#ff8a2a'], adorno: 'punto', logro: 'pes-59', mundo: 59, alfa: true },
+    { id: 'jefe-jefazo', nombre: 'Corona del Jefazo', colores: ['#fff3a0', '#f0a400', '#c43a84'], adorno: 'estrella', logro: 'pes-60', mundo: 60, alfa: true },
     // el de la agenda de Lola (tarea 823): lo da el cofre de la agenda completa; en el borde, el sello del pasaporte de cada mundo como medalla
     // (`sellos`: lo pinta js/comun/coleccion/pintar-perfil.js; `agenda`: su etiqueta y su aviso en el perfil)
     { id: 'agenda', nombre: 'Agenda de Lola', colores: ['#ffd166', '#ff8cc6', '#7ec8ff', '#7be0a0'], sellos: true, logro: 'agenda', agenda: true },
@@ -61,6 +73,17 @@ const PP_PERFIL_CAT = Object.freeze({
     { id: 'trotamundos', texto: 'Trotamundos', logro: 'medalla-nivel', alfa: true },
     { id: 'iman', texto: 'Imán de amigos', logro: 'medalla-amigos', alfa: true },
     { id: 'rompejefes', texto: 'Terror de jefes', logro: 'medalla-jefes', alfa: true },
+    // los de la región 6 (tarea 744): uno al pasar cada mundo (premios-mundo.js)
+    { id: 'mundo-colados', texto: 'Cazacolados', logro: 'mundo-51', mundo: 51, alfa: true },
+    { id: 'mundo-archivo', texto: 'Sin papeleo pendiente', logro: 'mundo-52', mundo: 52, alfa: true },
+    { id: 'mundo-chatarra', texto: 'Chatarra con estilo', logro: 'mundo-53', mundo: 53, alfa: true },
+    { id: 'mundo-altar', texto: 'Luz de las runas', logro: 'mundo-54', mundo: 54, alfa: true },
+    { id: 'mundo-circuito', texto: 'Derrape perfecto', logro: 'mundo-55', mundo: 55, alfa: true },
+    { id: 'mundo-horda', texto: 'Horda domada', logro: 'mundo-56', mundo: 56, alfa: true },
+    { id: 'mundo-cielo', texto: 'Vuelo en espejo', logro: 'mundo-57', mundo: 57, alfa: true },
+    { id: 'mundo-serpiente', texto: 'Encantadora de serpientes', logro: 'mundo-58', mundo: 58, alfa: true },
+    { id: 'mundo-laberinto', texto: 'Torre en guardia', logro: 'mundo-59', mundo: 59, alfa: true },
+    { id: 'mundo-jefazo', texto: 'Por encima del Jefazo', logro: 'mundo-60', mundo: 60, alfa: true },
   ],
   pegatina: [
     { id: 'corazon', img: 'pg-corazon', serie: true },
@@ -104,6 +127,18 @@ const PP_PERFIL_CAT = Object.freeze({
     // la postal B de Yoshi (tarea 753; herramientas/comfyui/pop/preparar_region4.py), que solo se carga en pruebas (js/comun/dibujo/sprites.js)
     { id: 'postal-espacio-profundo', nombre: 'Postal del Espacio Profundo', img: 'postal-espacio-profundo', logro: 'pasaporte-r4', pasaporte: 4, alfa: true },
     { id: 'postal-estaciones', nombre: 'Postal de las Estaciones', img: 'postal-estaciones', logro: 'pasaporte-r5', pasaporte: 5, alfa: true },
+    { id: 'postal-mundo-fans', nombre: 'Postal del Mundo Fans Of', img: 'fondo-jefazo', logro: 'pasaporte-r6', pasaporte: 6, alfa: true },
+    // el fondo de cada mundo de la región 6 (tarea 744): al pasarlo (premios-mundo.js)
+    { id: 'mundo-colados', img: 'fondo-colados', logro: 'mundo-51', mundo: 51, alfa: true },
+    { id: 'mundo-archivo', img: 'fondo-archivo', logro: 'mundo-52', mundo: 52, alfa: true },
+    { id: 'mundo-chatarra', img: 'fondo-chatarra', logro: 'mundo-53', mundo: 53, alfa: true },
+    { id: 'mundo-altar', img: 'fondo-altar', logro: 'mundo-54', mundo: 54, alfa: true },
+    { id: 'mundo-circuito', img: 'fondo-circuito', logro: 'mundo-55', mundo: 55, alfa: true },
+    { id: 'mundo-horda', img: 'fondo-horda', logro: 'mundo-56', mundo: 56, alfa: true },
+    { id: 'mundo-cielo', img: 'fondo-cielo', logro: 'mundo-57', mundo: 57, alfa: true },
+    { id: 'mundo-serpiente', img: 'fondo-serpiente', logro: 'mundo-58', mundo: 58, alfa: true },
+    { id: 'mundo-laberinto', img: 'fondo-laberinto', logro: 'mundo-59', mundo: 59, alfa: true },
+    { id: 'mundo-jefazo', img: 'fondo-jefazo', logro: 'mundo-60', mundo: 60, alfa: true },
   ],
   entrada: [
     { id: 'normal', nombre: 'Normal', serie: true },

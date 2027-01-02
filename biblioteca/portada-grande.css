@@ -71,6 +71,7 @@ main > section.hero.pg-hero { --banda: #0f1f40; background: radial-gradient(elli
   .pg-juegos { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .pg-juego { flex-direction: row; }
   .pg-juego > img { width: 40%; flex: none; aspect-ratio: auto; }
+  .pg-karts > img { object-position: 64% 50%; }   /* que el conejo no salga cortado */
   .pg-juego > div { min-width: 0; padding: 12px 14px 14px; }
   .pg-juego h3 { font-size: 20px; }
   .pg-juego h3 + p { margin: 4px 0 10px; font-size: 15px; }
